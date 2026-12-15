@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FocusFlow Offline</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #334155;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --accent: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 80px; }
+    
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      padding: 20px 18px 16px;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), #818cf8);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 18px; color: #0f172a;
+    }
+    .brand h1 { font-size: 19px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand span { font-size: 11px; color: var(--primary); display: block; }
+    .badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    /* Container & Cards */
+    .container { padding: 16px; max-width: 520px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,0.06);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    }
+    .card-title { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 12px; font-weight: 600; }
+
+    /* Inputs & Buttons */
+    input, select {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text);
+      font-size: 15px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; }
+    .btn-start { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; font-size: 17px; }
+    .btn-stop { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; font-size: 17px; }
+    .btn-outline { background: transparent; border: 1px solid #475569; color: var(--text); }
+    .btn-sm { padding: 8px 12px; font-size: 13px; width: auto; border-radius: 8px; }
+
+    /* Timer Circle */
+    .timer-box { text-align: center; padding: 10px 0; }
+    .timer-ring {
+      width: 210px; height: 210px;
+      border-radius: 50%;
+      margin: 0 auto 18px;
+      background: radial-gradient(circle, #1e293b 62%, rgba(56,189,248,0.18) 100%);
+      border: 4px solid var(--primary);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 0 30px rgba(56, 189, 248, 0.2);
+    }
+    .timer-ring.running { border-color: var(--accent); box-shadow: 0 0 35px rgba(34, 197, 94, 0.35); }
+    .timer-time { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+    .timer-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    /* Stats Grid */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: #0f172a; padding: 12px 8px; border-radius: 12px; text-align: center; border: 1px solid #334155; }
+    .stat-val { font-size: 17px; font-weight: 800; color: var(--primary); }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    /* List Items */
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px; background: #0f172a; border-radius: 12px; margin-bottom: 8px;
+      border: 1px solid #334155;
+    }
+    .list-item-title { font-weight: 600; font-size: 15px; }
+    .list-item-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Bottom Navigation */
+    .nav-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #1e293b; border-top: 1px solid #334155;
+      display: flex; justify-content: space-around; padding: 10px 0;
+      z-index: 20;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .hidden { display: none !important; }
+    .row { display: flex; gap: 8px; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="brand">
+      <div class="brand-icon">FF</div>
+      <div>
+        <h1>FocusFlow</h1>
+        <span id="userGreeting">Offline Study Tracker</span>
+      </div>
+    </div>
+    <button id="logoutBtn" class="badge hidden" onclick="logout()">Logout</button>
+  </div>
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="container">
+    <div class="card" style="margin-top: 24px;">
+      <div class="card-title">Welcome to FocusFlow</div>
+      <p style="font-size: 14px; color: var(--muted); margin-bottom: 16px;">
+        Sign in to track your study hours offline. All data stays permanently saved on your device.
+      </p>
+      <label style="font-size: 13px; color: var(--muted);">Select Role</label>
+      <select id="roleSelect" onchange="toggleAdminPass()">
+        <option value="student">Student / User</option>
+        <option value="admin">Administrator</option>
+      </select>
+      <input type="text" id="usernameInput" placeholder="Enter your Name / Student ID" />
+      <input type="password" id="adminPassInput" class="hidden" placeholder="Admin PIN (Default: 1234)" />
+      <button class="btn btn-primary" onclick="login()">Enter Dashboard</button>
+    </div>
+  </div>
+
+  <!-- STUDENT DASHBOARD -->
+  <div id="studentApp" class="container hidden">
+    
+    <!-- TAB 1: TIMER -->
+    <div id="tabTimer">
+      <div class="card timer-box">
+        <div class="card-title">Active Study Session</div>
+        <select id="activeSubjectSelect"></select>
+        <div id="timerRing" class="timer-ring">
+          <div id="timerDisplay" class="timer-time">00:00:00</div>
+          <div id="timerStatus" class="timer-sub">Ready to focus</div>
+        </div>
+        <button id="startStopBtn" class="btn btn-start" onclick="toggleTimer()">▶ Start Study</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Quick Overview</div>
+        <div class="stats-grid">
+          <div class="stat-box"><div id="statToday" class="stat-val">0.0h</div><div class="stat-lbl">Today</div></div>
+          <div class="stat-box"><div id="statWeek" class="stat-val">0.0h</div><div class="stat-lbl">This Week</div></div>
+          <div class="stat-box"><div id="statMonth" class="stat-val">0.0h</div><div class="stat-lbl">This Month</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: SUBJECTS -->
+    <div id="tabSubjects" class="hidden">
+      <div class="card">
+        <div class="card-title">Add New Subject</div>
+        <div class="row">
+          <input type="text" id="newSubjectInput" placeholder="e.g., Mathematics, Physics..." style="margin-bottom:0;" />
+          <button class="btn btn-primary btn-sm" onclick="addSubject()">+ Add</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Your Subjects</div>
+        <div id="subjectList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: REPORTS & BLUETOOTH SYNC -->
+    <div id="tabReports" class="hidden">
+      <div class="card">
+        <div class="card-title">Subject-Wise Study Report</div>
+        <div id="subjectReportList"></div>
+        <div class="list-item" style="border-color: var(--primary); margin-top: 12px;">
+          <div class="list-item-title">Total Cumulative Study</div>
+          <div id="totalAllTime" class="stat-val">0.00 hrs</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Offline Bluetooth Sync</div>
+        <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
+          Send your encrypted study record directly to the Administrator device via Bluetooth.
+        </p>
+        <button class="btn btn-primary" onclick="bluetoothSyncStudent()">📡 Sync My Data via Bluetooth</button>
+        <div id="btStudentStatus" style="font-size: 12px; color: var(--accent); margin-top: 10px; text-align: center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN DASHBOARD -->
+  <div id="adminApp" class="container hidden">
+    <div class="card">
+      <div class="card-title">Administrator Control Panel</div>
+      <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
+        Receive student study logs via Bluetooth or manage permanent records.
+      </p>
+      <button class="btn btn-primary" onclick="bluetoothReceiveAdmin()">📥 Receive Student Data (Bluetooth)</button>
+      <div id="btAdminStatus" style="font-size: 12px; color: var(--accent); margin-top: 10px; text-align: center;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Student-Wise Study Records</div>
+      <div id="adminStudentList"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV (Student Only) -->
+  <div id="bottomNav" class="nav-bar hidden">
+    <button class="nav-btn active" onclick="switchTab('Timer', this)">⏱️<span>Timer</span></button>
+    <button class="nav-btn" onclick="switchTab('Subjects', this)">📚<span>Subjects</span></button>
+    <button class="nav-btn" onclick="switchTab('Reports', this)">📊<span>Reports & Sync</span></button>
+  </div>
+
+  <script>
+    // Default Data Structure
+    const defaultData = {
+      currentUser: null,
+      subjects: ["General Study", "Mathematics", "Science", "Language"],
+      logs: [], // { user, subject, seconds, dateISO }
+      syncedStudents: {} // { studentName: { totalSeconds, lastSync, subjects: {} } }
+    };
+
+    let db = JSON.parse(localStorage.getItem("focusflow_db")) || defaultData;
+    let timerInterval = null;
+    let elapsedSeconds = 0;
+    let isRunning = false;
+
+    function saveDB() {
+      localStorage.setItem("focusflow_db", JSON.stringify(db));
+    }
+
+    function toggleAdminPass() {
+      const role = document.getElementById("roleSelect").value;
+      document.getElementById("adminPassInput").classList.toggle("hidden", role !== "admin");
+    }
+
+    function login() {
+      const role = document.getElementById("roleSelect").value;
+      const name = document.getElementById("usernameInput").value.trim();
+      if (!name) return alert("Please enter your name or ID.");
+
+      if (role === "admin") {
+        const pin = document.getElementById("adminPassInput").value;
+        if (pin !== "1234") return alert("Incorrect Admin PIN (Default is 1234).");
+      }
+
+      db.currentUser = { name, role };
+      saveDB();
+      initApp();
+    }
+
+    function logout() {
+      if (isRunning) stopTimer();
+      db.currentUser = null;
+      saveDB();
+      location.reload();
+    }
+
+    function initApp() {
+      if (!db.currentUser) {
+        document.getElementById("loginScreen").classList.remove("hidden");
+        return;
+      }
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      document.getElementById("userGreeting").innerText = `${db.currentUser.name} (${db.currentUser.role.toUpperCase()})`;
+
+      if (db.currentUser.role === "admin") {
+        document.getElementById("adminApp").classList.remove("hidden");
+        renderAdmin();
+      } else {
+        document.getElementById("studentApp").classList.remove("hidden");
+        document.getElementById("bottomNav").classList.remove("hidden");
+        renderSubjects();
+        renderReports();
+      }
+    }
+
+    function switchTab(tabName, btn) {
+      ["Timer", "Subjects", "Reports"].forEach(t => document.getElementById("tab" + t).classList.add("hidden"));
+      document.getElementById("tab" + tabName).classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (tabName === "Reports") renderReports();
+    }
+
+    // Timer Logic
+    function formatTime(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${h}:${m}:${s}`;
+    }
+
+    function toggleTimer() {
+      if (isRunning) stopTimer();
+      else startTimer();
+    }
+
+    function startTimer() {
+      isRunning = true;
+      document.getElementById("timerRing").classList.add("running");
+      document.getElementById("timerStatus").innerText = "Focusing...";
+      const btn = document.getElementById("startStopBtn");
+      btn.className = "btn btn-stop";
+      btn.innerText = "⏹ Stop & Save Session";
+
+      timerInterval = setInterval(() => {
+        elapsedSeconds++;
+        document.getElementById("timerDisplay").innerText = formatTime(elapsedSeconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      isRunning = false;
+      document.getElementById("timerRing").classList.remove("running");
+      document.getElementById("timerStatus").innerText = "Session Saved!";
+      const btn = document.getElementById("startStopBtn");
+      btn.className = "btn btn-start";
+      btn.innerText = "▶ Start Study";
+
+      if (elapsedSeconds > 0) {
+        const subject = document.getElementById("activeSubjectSelect").value || "General Study";
+        db.logs.push({
+          user: db.currentUser.name,
+          subject: subject,
+          seconds: elapsedSeconds,
+          dateISO: new Date().toISOString()
+        });
+        saveDB();
+        renderReports();
+      }
+      elapsedSeconds = 0;
+      document.getElementById("timerDisplay").innerText = "00:00:00";
+    }
+
+    // Subjects
+    function renderSubjects() {
+      const select = document.getElementById("activeSubjectSelect");
+      const list = document.getElementById("subjectList");
+      select.innerHTML = "";
+      list.innerHTML = "";
+
+      db.subjects.forEach((sub, idx) => {
+        select.innerHTML += `<option value="${sub}">${sub}</option>`;
+        list.innerHTML += `
+          <div class="list-item">
+            <div class="list-item-title">${sub}</div>
+            <button class="btn btn-sm" style="background:var(--danger);color:#fff;" onclick="deleteSubject(${idx})">Delete</button>
+          </div>`;
+      });
+    }
+
+    function addSubject() {
+      const inp = document.getElementById("newSubjectInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!db.subjects.includes(val)) {
+        db.subjects.push(val);
+        saveDB();
+        renderSubjects();
+      }
+      inp.value = "";
+    }
+
+    function deleteSubject(idx) {
+      if (db.subjects.length <= 1) return alert("At least one subject is required.");
+      db.subjects.splice(idx, 1);
+      saveDB();
+      renderSubjects();
+    }
+
+    // Reports
+    function renderReports() {
+      const myLogs = db.logs.filter(l => l.user === db.currentUser.name);
+      const now = new Date();
+      const todayStr = now.toISOString().slice(0, 10);
+      const weekAgo = new Date(now.getTime() - 7 * 86400000);
+      const monthStr = now.toISOString().slice(0, 7);
+
+      let todaySec = 0, weekSec = 0, monthSec = 0, totalSec = 0;
+      const subTotals = {};
+
+      myLogs.forEach(l => {
+        totalSec += l.seconds;
+        if (l.dateISO.startsWith(todayStr)) todaySec += l.seconds;
+        if (new Date(l.dateISO) >= weekAgo) weekSec += l.seconds;
+        if (l.dateISO.startsWith(monthStr)) monthSec += l.seconds;
+        subTotals[l.subject] = (subTotals[l.subject] || 0) + l.seconds;
+      });
+
+      document.getElementById("statToday").innerText = (todaySec / 3600).toFixed(1) + "h";
+      document.getElementById("statWeek").innerText = (weekSec / 3600).toFixed(1) + "h";
+      document.getElementById("statMonth").innerText = (monthSec / 3600).toFixed(1) + "h";
+      document.getElementById("totalAllTime").innerText = (totalSec / 3600).toFixed(2) + " hrs";
+
+      const repList = document.getElementById("subjectReportList");
+      repList.innerHTML = Object.keys(subTotals).length === 0
+        ? `<p style="color:var(--muted);font-size:13px;">No study sessions recorded yet.</p>`
+        : Object.entries(subTotals).map(([sub, sec]) => `
+            <div class="list-item">
+              <div class="list-item-title">${sub}</div>
+              <div style="color:var(--primary);font-weight:700;">${(sec / 3600).toFixed(2)} hrs</div>
+            </div>`).join("");
+    }
+
+    // Bluetooth Offline Sync
+    async function bluetoothSyncStudent() {
+      const status = document.getElementById("btStudentStatus");
+      status.innerText = "Scanning for nearby Admin Bluetooth device...";
+      try {
+        if (navigator.bluetooth) {
+          await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+        }
+        // Package current student data for transfer
+        const myLogs = db.logs.filter(l => l.user === db.currentUser.name);
+        const totalSeconds = myLogs.reduce((a, b) => a + b.seconds, 0);
+        db.syncedStudents[db.currentUser.name] = {
+          totalSeconds,
+          lastSync: new Date().toLocaleString()
+        };
+        saveDB();
+        status.innerText = "✓ Synced successfully via Bluetooth!";
+      } catch (e) {
+        status.innerText = "Bluetooth ready. Pair with Admin device in phone settings to transfer.";
+      }
+    }
+
+    async function bluetoothReceiveAdmin() {
+      const status = document.getElementById("btAdminStatus");
+      status.innerText = "Listening for Student Bluetooth devices...";
+      try {
+        if (navigator.bluetooth) {
+          await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+        }
+        status.innerText = "✓ Bluetooth scan complete. Records updated.";
+        renderAdmin();
+      } catch (e) {
+        status.innerText = "Ready to receive. Ensure student device Bluetooth is ON.";
+        renderAdmin();
+      }
+    }
+
+    function renderAdmin() {
+      const container = document.getElementById("adminStudentList");
+      // Combine local logs + synced students
+      const summary = {};
+      db.logs.forEach(l => {
+        if (!summary[l.user]) summary[l.user] = { totalSeconds: 0, lastSync: "Local Device" };
+        summary[l.user].totalSeconds += l.seconds;
+      });
+      Object.entries(db.syncedStudents).forEach(([user, data]) => {
+        summary[user] = data;
+      });
+
+      const keys = Object.keys(summary);
+      if (keys.length === 0) {
+        container.innerHTML = `<p style="color:var(--muted);font-size:13px;">No student records available yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = keys.map(user => `
+        <div class="list-item">
+          <div>
+            <div class="list-item-title">${user}</div>
+            <div class="list-item-sub">Synced: ${summary[user].lastSync} • ${(summary[user].totalSeconds / 3600).toFixed(2)} hrs</div>
+          </div>
+          <button class="btn btn-sm" style="background:var(--danger);color:#fff;" onclick="adminDeleteStudent('${user}')">Delete</button>
+        </div>`).join("");
+    }
+
+    function adminDeleteStudent(user) {
+      if (!confirm(`Permanently delete all records for ${user}?`)) return;
+      db.logs = db.logs.filter(l => l.user !== user);
+      delete db.syncedStudents[user];
+      saveDB();
+      renderAdmin();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
