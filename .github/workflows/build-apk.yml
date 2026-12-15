@@ -34,6 +34,138 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Add Custom App Icon, Permissions & Home-Screen Widget
+        run: |
+          python3 -c '
+          import os, struct, zlib
+
+          # Generate crisp gradient-style PNG icon (192x192)
+          def make_png(w, h, path):
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              raw = bytearray()
+              for y in range(h):
+                  raw.append(0)
+                  for x in range(w):
+                      # Rounded square background + FF letter motif
+                      cx, cy = abs(x - w/2), abs(y - h/2)
+                      in_box = cx < w*0.44 and cy < h*0.44
+                      # Draw two F letters in white
+                      f1 = (48 <= x <= 62 and 54 <= y <= 138) or (48 <= x <= 88 and 54 <= y <= 68) or (48 <= x <= 80 and 88 <= y <= 102)
+                      f2 = (104 <= x <= 118 and 54 <= y <= 138) or (104 <= x <= 144 and 54 <= y <= 68) or (104 <= x <= 136 and 88 <= y <= 102)
+                      if f1 or f2:
+                          raw.extend([255, 255, 255, 255])
+                      elif in_box:
+                          r = int(56 + (x / w) * 43)
+                          g = int(189 - (y / h) * 87)
+                          b = 248
+                          raw.extend([r, g, b, 255])
+                      else:
+                          raw.extend([15, 23, 42, 255])
+              def chunk(tag, data):
+                  return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+              ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
+              png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw))) + chunk(b"IEND", b"")
+              with open(path, "wb") as f:
+                  f.write(png)
+
+          res = "android/app/src/main/res"
+          for d in ["mipmap-mdpi", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"]:
+              make_png(192, 192, f"{res}/{d}/ic_launcher.png")
+              make_png(192, 192, f"{res}/{d}/ic_launcher_round.png")
+              make_png(192, 192, f"{res}/{d}/ic_launcher_foreground.png")
+
+          # Add Android Home-Screen Widget layout & metadata
+          os.makedirs(f"{res}/layout", exist_ok=True)
+          with open(f"{res}/layout/focusflow_widget.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:background="#1E293B"
+              android:padding="14dp"
+              android:gravity="center_vertical">
+              <TextView
+                  android:id="@+id/widget_title"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:text="FocusFlow Offline"
+                  android:textColor="#38BDF8"
+                  android:textStyle="bold"
+                  android:textSize="15sp" />
+              <TextView
+                  android:id="@+id/widget_sub"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:text="Tap to Start / Stop Study Timer"
+                  android:textColor="#F8FAFC"
+                  android:textSize="12sp"
+                  android:layout_marginTop="4dp" />
+          </LinearLayout>""")
+
+          os.makedirs(f"{res}/xml", exist_ok=True)
+          with open(f"{res}/xml/focusflow_widget_info.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="180dp"
+              android:minHeight="60dp"
+              android:updatePeriodMillis="1800000"
+              android:initialLayout="@layout/focusflow_widget"
+              android:resizeMode="horizontal|vertical"
+              android:widgetCategory="home_screen" />""")
+
+          # Create Widget Receiver Java class
+          java_dir = "android/app/src/main/java/com/focusflow/offline"
+          os.makedirs(java_dir, exist_ok=True)
+          with open(f"{java_dir}/FocusFlowWidget.java", "w") as f:
+              f.write("""package com.focusflow.offline;
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.widget.RemoteViews;
+
+          public class FocusFlowWidget extends AppWidgetProvider {
+              @Override
+              public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
+                  for (int appWidgetId : appWidgetIds) {
+                      Intent intent = new Intent(context, MainActivity.class);
+                      PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
+                      RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.focusflow_widget);
+                      views.setOnClickPendingIntent(R.id.widget_title, pendingIntent);
+                      views.setOnClickPendingIntent(R.id.widget_sub, pendingIntent);
+                      appWidgetManager.updateAppWidget(appWidgetId, views);
+                  }
+              }
+          }""")
+
+          # Register Bluetooth permissions & Widget in AndroidManifest.xml
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r") as f:
+              manifest = f.read()
+
+          bt_perms = """
+              <uses-permission android:name="android.permission.BLUETOOTH" />
+              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+              <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+          """
+          widget_receiver = """
+              <receiver android:name=".FocusFlowWidget" android:exported="true">
+                  <intent-filter>
+                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                  </intent-filter>
+                  <meta-data android:name="android.appwidget.provider" android:resource="@xml/focusflow_widget_info" />
+              </receiver>
+          """
+          manifest = manifest.replace("<application", bt_perms + "\n    <application")
+          manifest = manifest.replace("</application>", widget_receiver + "\n    </application>")
+          with open(manifest_path, "w") as f:
+              f.write(manifest)
+          '
+
       - name: Build Debug APK
         run: |
           cd android
@@ -43,5 +175,5 @@ jobs:
       - name: Upload FocusFlow APK
         uses: actions/upload-artifact@v4
         with:
-          name: FocusFlow-Offline-APK
+          name: FocusFlow-Offline-Complete-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
