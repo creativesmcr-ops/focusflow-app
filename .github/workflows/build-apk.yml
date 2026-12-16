@@ -34,33 +34,30 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Add Custom App Icon, Permissions & Home-Screen Widget
+      - name: Generate Icon, 3D Widget, Bridge & Permissions
         run: |
           python3 -c '
           import os, struct, zlib
 
-          # Generate crisp gradient-style PNG icon (192x192)
           def make_png(w, h, path):
               os.makedirs(os.path.dirname(path), exist_ok=True)
               raw = bytearray()
               for y in range(h):
                   raw.append(0)
                   for x in range(w):
-                      # Rounded square background + FF letter motif
                       cx, cy = abs(x - w/2), abs(y - h/2)
                       in_box = cx < w*0.44 and cy < h*0.44
-                      # Draw two F letters in white
                       f1 = (48 <= x <= 62 and 54 <= y <= 138) or (48 <= x <= 88 and 54 <= y <= 68) or (48 <= x <= 80 and 88 <= y <= 102)
                       f2 = (104 <= x <= 118 and 54 <= y <= 138) or (104 <= x <= 144 and 54 <= y <= 68) or (104 <= x <= 136 and 88 <= y <= 102)
                       if f1 or f2:
-                          raw.extend([255, 255, 255, 255])
+                          raw.extend([0, 245, 212, 255])
                       elif in_box:
-                          r = int(56 + (x / w) * 43)
-                          g = int(189 - (y / h) * 87)
-                          b = 248
+                          r = int(12 + (x / w) * 46)
+                          g = int(19 + (y / h) * 115)
+                          b = int(38 + (x / w) * 217)
                           raw.extend([r, g, b, 255])
                       else:
-                          raw.extend([15, 23, 42, 255])
+                          raw.extend([5, 8, 17, 255])
               def chunk(tag, data):
                   return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
               ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
@@ -74,47 +71,123 @@ jobs:
               make_png(192, 192, f"{res}/{d}/ic_launcher_round.png")
               make_png(192, 192, f"{res}/{d}/ic_launcher_foreground.png")
 
-          # Add Android Home-Screen Widget layout & metadata
+          # 3D Drawables for Futuristic Widget & Raised Start/Stop Buttons
+          os.makedirs(f"{res}/drawable", exist_ok=True)
+          with open(f"{res}/drawable/widget_3d_panel.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <gradient android:startColor="#13203C" android:endColor="#070C18" android:angle="270" />
+              <corners android:radius="20dp" />
+              <stroke android:width="2dp" android:color="#00F5D4" />
+          </shape>""")
+
+          with open(f"{res}/drawable/btn_3d_start.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:top="5dp">
+                  <shape android:shape="rectangle">
+                      <solid android:color="#00695C" />
+                      <corners android:radius="14dp" />
+                  </shape>
+              </item>
+              <item android:bottom="5dp">
+                  <shape android:shape="rectangle">
+                      <gradient android:startColor="#00F5D4" android:endColor="#00B0FF" android:angle="90" />
+                      <corners android:radius="14dp" />
+                  </shape>
+              </item>
+          </layer-list>""")
+
+          with open(f"{res}/drawable/btn_3d_stop.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:top="5dp">
+                  <shape android:shape="rectangle">
+                      <solid android:color="#880E4F" />
+                      <corners android:radius="14dp" />
+                  </shape>
+              </item>
+              <item android:bottom="5dp">
+                  <shape android:shape="rectangle">
+                      <gradient android:startColor="#FF5252" android:endColor="#C51162" android:angle="90" />
+                      <corners android:radius="14dp" />
+                  </shape>
+              </item>
+          </layer-list>""")
+
+          # Widget Layout with Visible 3D Start & Stop Buttons
           os.makedirs(f"{res}/layout", exist_ok=True)
           with open(f"{res}/layout/focusflow_widget.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
-              android:layout_height="match_parent"
+              android:layout_height="wrap_content"
               android:orientation="vertical"
-              android:background="#1E293B"
-              android:padding="14dp"
-              android:gravity="center_vertical">
+              android:background="@drawable/widget_3d_panel"
+              android:padding="12dp">
+
               <TextView
-                  android:id="@+id/widget_title"
+                  android:id="@+id/widget_header"
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
-                  android:text="FocusFlow Offline"
-                  android:textColor="#38BDF8"
+                  android:text="FOCUSFLOW 3D HUD"
+                  android:textColor="#00F5D4"
                   android:textStyle="bold"
-                  android:textSize="15sp" />
+                  android:textSize="11sp" />
+
               <TextView
-                  android:id="@+id/widget_sub"
+                  android:id="@+id/widget_status"
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
-                  android:text="Tap to Start / Stop Study Timer"
-                  android:textColor="#F8FAFC"
-                  android:textSize="12sp"
-                  android:layout_marginTop="4dp" />
+                  android:text="Pending: 0.00 hrs • Standby"
+                  android:textColor="#F0F7FF"
+                  android:textStyle="bold"
+                  android:textSize="14sp"
+                  android:layout_marginTop="2dp"
+                  android:layout_marginBottom="8dp" />
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="46dp"
+                  android:orientation="horizontal">
+
+                  <Button
+                      android:id="@+id/btn_widget_start"
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1"
+                      android:text="▶ START"
+                      android:textColor="#050811"
+                      android:textStyle="bold"
+                      android:textSize="13sp"
+                      android:background="@drawable/btn_3d_start"
+                      android:layout_marginEnd="6dp" />
+
+                  <Button
+                      android:id="@+id/btn_widget_stop"
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1"
+                      android:text="⏹ STOP"
+                      android:textColor="#FFFFFF"
+                      android:textStyle="bold"
+                      android:textSize="13sp"
+                      android:background="@drawable/btn_3d_stop"
+                      android:layout_marginStart="6dp" />
+              </LinearLayout>
           </LinearLayout>""")
 
           os.makedirs(f"{res}/xml", exist_ok=True)
           with open(f"{res}/xml/focusflow_widget_info.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-              android:minWidth="180dp"
-              android:minHeight="60dp"
+              android:minWidth="220dp"
+              android:minHeight="86dp"
               android:updatePeriodMillis="1800000"
               android:initialLayout="@layout/focusflow_widget"
               android:resizeMode="horizontal|vertical"
               android:widgetCategory="home_screen" />""")
 
-          # Create Widget Receiver Java class
           java_dir = "android/app/src/main/java/com/focusflow/offline"
           os.makedirs(java_dir, exist_ok=True)
           with open(f"{java_dir}/FocusFlowWidget.java", "w") as f:
@@ -122,58 +195,72 @@ jobs:
           import android.app.PendingIntent;
           import android.appwidget.AppWidgetManager;
           import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
           import android.content.Context;
           import android.content.Intent;
+          import android.content.SharedPreferences;
           import android.widget.RemoteViews;
 
           public class FocusFlowWidget extends AppWidgetProvider {
+              public static final String ACTION_START = "com.focusflow.offline.WIDGET_START";
+              public static final String ACTION_STOP = "com.focusflow.offline.WIDGET_STOP";
+              public static final String PREFS = "focusflow_widget_prefs";
+
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  super.onReceive(context, intent);
+                  SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  String act = intent.getAction();
+                  long nowSec = System.currentTimeMillis() / 1000L;
+
+                  if (ACTION_START.equals(act)) {
+                      if (!sp.getBoolean("running", false)) {
+                          sp.edit().putBoolean("running", true).putLong("start_sec", nowSec).apply();
+                      }
+                      refreshAll(context);
+                  } else if (ACTION_STOP.equals(act)) {
+                      if (sp.getBoolean("running", false)) {
+                          long startSec = sp.getLong("start_sec", nowSec);
+                          long diff = Math.max(1L, nowSec - startSec);
+                          long pending = sp.getLong("pending_sec", 0L) + diff;
+                          sp.edit().putBoolean("running", false).putLong("pending_sec", pending).apply();
+                      }
+                      refreshAll(context);
+                  }
+              }
+
+              public static void refreshAll(Context context) {
+                  AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+                  int[] ids = mgr.getAppWidgetIds(new ComponentName(context, FocusFlowWidget.class));
+                  for (int id : ids) {
+                      updateWidget(context, mgr, id);
+                  }
+              }
+
+              static void updateWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId) {
+                  SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  boolean running = sp.getBoolean("running", false);
+                  long pending = sp.getLong("pending_sec", 0L);
+                  double hrs = pending / 3600.0;
+
+                  RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.focusflow_widget);
+                  String statusTxt = running
+                      ? String.format("● ACTIVE • Pending: %.2f hrs", hrs)
+                      : String.format("Pending: %.2f hrs • Standby", hrs);
+                  views.setTextViewText(R.id.widget_status, statusTxt);
+
+                  Intent startIntent = new Intent(context, FocusFlowWidget.class).setAction(ACTION_START);
+                  PendingIntent startPi = PendingIntent.getBroadcast(context, 1, startIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  views.setOnClickPendingIntent(R.id.btn_widget_start, startPi);
+
+                  Intent stopIntent = new Intent(context, FocusFlowWidget.class).setAction(ACTION_STOP);
+                  PendingIntent stopPi = PendingIntent.getBroadcast(context, 2, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  views.setOnClickPendingIntent(R.id.btn_widget_stop, stopPi);
+
+                  appWidgetManager.updateAppWidget(appWidgetId, views);
+              }
+
               @Override
               public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
                   for (int appWidgetId : appWidgetIds) {
-                      Intent intent = new Intent(context, MainActivity.class);
-                      PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
-                      RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.focusflow_widget);
-                      views.setOnClickPendingIntent(R.id.widget_title, pendingIntent);
-                      views.setOnClickPendingIntent(R.id.widget_sub, pendingIntent);
-                      appWidgetManager.updateAppWidget(appWidgetId, views);
-                  }
-              }
-          }""")
-
-          # Register Bluetooth permissions & Widget in AndroidManifest.xml
-          manifest_path = "android/app/src/main/AndroidManifest.xml"
-          with open(manifest_path, "r") as f:
-              manifest = f.read()
-
-          bt_perms = """
-              <uses-permission android:name="android.permission.BLUETOOTH" />
-              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
-              <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
-              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-          """
-          widget_receiver = """
-              <receiver android:name=".FocusFlowWidget" android:exported="true">
-                  <intent-filter>
-                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                  </intent-filter>
-                  <meta-data android:name="android.appwidget.provider" android:resource="@xml/focusflow_widget_info" />
-              </receiver>
-          """
-          manifest = manifest.replace("<application", bt_perms + "\n    <application")
-          manifest = manifest.replace("</application>", widget_receiver + "\n    </application>")
-          with open(manifest_path, "w") as f:
-              f.write(manifest)
-          '
-
-      - name: Build Debug APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Upload FocusFlow APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: FocusFlow-Offline-Complete-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+                      updateWidget(context, appWidget
