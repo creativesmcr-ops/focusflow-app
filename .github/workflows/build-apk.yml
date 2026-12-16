@@ -34,7 +34,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Generate Calm Icon, Digital Clock Widget, Permissions & Bridge
+      - name: Generate Calm Widget, Live Ticker, FileProvider & Bridge
         run: |
           python3 -c '
           import os, struct, zlib
@@ -71,7 +71,6 @@ jobs:
               make_png(192, 192, f"{res}/{d}/ic_launcher_round.png")
               make_png(192, 192, f"{res}/{d}/ic_launcher_foreground.png")
 
-          # Soothing Widget Drawables (No Neon)
           os.makedirs(f"{res}/drawable", exist_ok=True)
           with open(f"{res}/drawable/calm_widget_bg.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
@@ -102,7 +101,6 @@ jobs:
               <corners android:radius="11dp" />
           </shape>""")
 
-          # Digital Clock Widget Layout
           os.makedirs(f"{res}/layout", exist_ok=True)
           with open(f"{res}/layout/focusflow_widget.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
@@ -175,10 +173,18 @@ jobs:
               android:resizeMode="horizontal|vertical"
               android:widgetCategory="home_screen" />""")
 
+          with open(f"{res}/xml/focusflow_file_paths.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <paths xmlns:android="http://schemas.android.com/apk/res/android">
+              <cache-path name="pdf_cache" path="." />
+              <external-cache-path name="pdf_ext_cache" path="." />
+          </paths>""")
+
           java_dir = "android/app/src/main/java/com/focusflow/offline"
           os.makedirs(java_dir, exist_ok=True)
           with open(f"{java_dir}/FocusFlowWidget.java", "w") as f:
               f.write("""package com.focusflow.offline;
+          import android.app.AlarmManager;
           import android.app.PendingIntent;
           import android.appwidget.AppWidgetManager;
           import android.appwidget.AppWidgetProvider;
@@ -187,11 +193,13 @@ jobs:
           import android.content.Intent;
           import android.content.SharedPreferences;
           import android.graphics.Color;
+          import android.os.Build;
           import android.widget.RemoteViews;
 
           public class FocusFlowWidget extends AppWidgetProvider {
               public static final String ACTION_START = "com.focusflow.offline.WIDGET_START";
               public static final String ACTION_STOP = "com.focusflow.offline.WIDGET_STOP";
+              public static final String ACTION_TICK = "com.focusflow.offline.WIDGET_TICK";
               public static final String PREFS = "focusflow_calm_widget_prefs";
 
               @Override
@@ -205,6 +213,7 @@ jobs:
                       if (!sp.getBoolean("running", false)) {
                           sp.edit().putBoolean("running", true).putLong("start_sec", nowSec).putLong("elapsed_sec", 0L).apply();
                       }
+                      scheduleLiveTick(context);
                       refreshAll(context);
                   } else if (ACTION_STOP.equals(act)) {
                       if (sp.getBoolean("running", false)) {
@@ -213,8 +222,32 @@ jobs:
                           long completed = sp.getLong("completed_sec", 0L) + diff;
                           sp.edit().putBoolean("running", false).putLong("start_sec", 0L).putLong("elapsed_sec", 0L).putLong("completed_sec", completed).apply();
                       }
+                      cancelLiveTick(context);
+                      refreshAll(context);
+                  } else if (ACTION_TICK.equals(act)) {
                       refreshAll(context);
                   }
+              }
+
+              public static void scheduleLiveTick(Context context) {
+                  AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                  if (am == null) return;
+                  Intent i = new Intent(context, FocusFlowWidget.class).setAction(ACTION_TICK);
+                  PendingIntent pi = PendingIntent.getBroadcast(context, 99, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  long triggerAt = System.currentTimeMillis() + 1000L;
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                      am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+                  } else {
+                      am.setExact(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+                  }
+              }
+
+              public static void cancelLiveTick(Context context) {
+                  AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                  if (am == null) return;
+                  Intent i = new Intent(context, FocusFlowWidget.class).setAction(ACTION_TICK);
+                  PendingIntent pi = PendingIntent.getBroadcast(context, 99, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  am.cancel(pi);
               }
 
               public static void refreshAll(Context context) {
@@ -222,6 +255,10 @@ jobs:
                   int[] ids = mgr.getAppWidgetIds(new ComponentName(context, FocusFlowWidget.class));
                   for (int id : ids) {
                       updateWidget(context, mgr, id);
+                  }
+                  SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  if (sp.getBoolean("running", false)) {
+                      scheduleLiveTick(context);
                   }
               }
 
@@ -245,7 +282,6 @@ jobs:
                   views.setTextViewText(R.id.widget_label, running ? "FOCUSFLOW • RUNNING" : "FOCUSFLOW • STANDBY");
                   views.setTextColor(R.id.widget_label, running ? Color.parseColor("#2DD4BF") : Color.parseColor("#94A3B8"));
 
-                  // Active / Inactive button states
                   views.setInt(R.id.btn_widget_start, "setBackgroundResource", running ? R.drawable.btn_calm_disabled : R.drawable.btn_calm_start_active);
                   views.setTextColor(R.id.btn_widget_start, running ? Color.parseColor("#94A3B8") : Color.WHITE);
                   views.setBoolean(R.id.btn_widget_start, "setEnabled", !running);
@@ -277,12 +313,18 @@ jobs:
               f.write("""package com.focusflow.offline;
           import android.Manifest;
           import android.content.Context;
+          import android.content.Intent;
           import android.content.SharedPreferences;
+          import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
+          import android.util.Base64;
           import android.webkit.JavascriptInterface;
           import androidx.core.app.ActivityCompat;
+          import androidx.core.content.FileProvider;
           import com.getcapacitor.BridgeActivity;
+          import java.io.File;
+          import java.io.FileOutputStream;
 
           public class MainActivity extends BridgeActivity {
               public class CalmBridge {
@@ -302,17 +344,43 @@ jobs:
                               },
                               101
                           );
-                      } else {
-                          ActivityCompat.requestPermissions(
-                              MainActivity.this,
-                              new String[]{
-                                  Manifest.permission.BLUETOOTH,
-                                  Manifest.permission.BLUETOOTH_ADMIN,
-                                  Manifest.permission.ACCESS_FINE_LOCATION
-                              },
-                              101
-                          );
                       }
+                  }
+
+                  private Uri writePdfToCache(String base64Pdf, String fileName) throws Exception {
+                      byte[] bytes = Base64.decode(base64Pdf, Base64.DEFAULT);
+                      File outFile = new File(ctx.getCacheDir(), fileName);
+                      try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                          fos.write(bytes);
+                      }
+                      return FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", outFile);
+                  }
+
+                  @JavascriptInterface
+                  public void openPdfFile(String base64Pdf, String fileName) {
+                      runOnUiThread(() -> {
+                          try {
+                              Uri uri = writePdfToCache(base64Pdf, fileName);
+                              Intent intent = new Intent(Intent.ACTION_VIEW);
+                              intent.setDataAndType(uri, "application/pdf");
+                              intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                              startActivity(Intent.createChooser(intent, "Open PDF Report"));
+                          } catch (Exception ignored) {}
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void sharePdfFile(String base64Pdf, String fileName) {
+                      runOnUiThread(() -> {
+                          try {
+                              Uri uri = writePdfToCache(base64Pdf, fileName);
+                              Intent intent = new Intent(Intent.ACTION_SEND);
+                              intent.setType("application/pdf");
+                              intent.putExtra(Intent.EXTRA_STREAM, uri);
+                              intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                              startActivity(Intent.createChooser(intent, "Share via PDF / Bluetooth / Nearby"));
+                          } catch (Exception ignored) {}
+                      });
                   }
 
                   @JavascriptInterface
@@ -323,6 +391,8 @@ jobs:
                           .putLong("start_sec", startSec)
                           .putLong("elapsed_sec", elapsedSec)
                           .apply();
+                      if (running) FocusFlowWidget.scheduleLiveTick(ctx);
+                      else FocusFlowWidget.cancelLiveTick(ctx);
                       FocusFlowWidget.refreshAll(ctx);
                   }
 
@@ -358,21 +428,31 @@ jobs:
               <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
               <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
               <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+              <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
               <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
           """
-          receiver = """
+          provider_and_receiver = """
+              <provider
+                  android:name="androidx.core.content.FileProvider"
+                  android:authorities="${applicationId}.fileprovider"
+                  android:exported="false"
+                  android:grantUriPermissions="true">
+                  <meta-data
+                      android:name="android.support.FILE_PROVIDER_PATHS"
+                      android:resource="@xml/focusflow_file_paths" />
+              </provider>
               <receiver android:name=".FocusFlowWidget" android:exported="true">
                   <intent-filter>
                       <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                       <action android:name="com.focusflow.offline.WIDGET_START" />
                       <action android:name="com.focusflow.offline.WIDGET_STOP" />
+                      <action android:name="com.focusflow.offline.WIDGET_TICK" />
                   </intent-filter>
                   <meta-data android:name="android.appwidget.provider" android:resource="@xml/focusflow_widget_info" />
               </receiver>
           """
           manifest = manifest.replace("<application", perms + "\n    <application")
-          manifest = manifest.replace("</application>", receiver + "\n    </application>")
+          manifest = manifest.replace("</application>", provider_and_receiver + "\n    </application>")
           with open(manifest_path, "w") as f:
               f.write(manifest)
           '
