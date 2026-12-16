@@ -263,4 +263,77 @@ jobs:
               @Override
               public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
                   for (int appWidgetId : appWidgetIds) {
-                      updateWidget(context, appWidget
+                      updateWidget(context, appWidgetManager, appWidgetId);
+                  }
+              }
+          }""")
+
+          # Inject JavaScript Bridge in MainActivity so widget seconds sync into index.html
+          with open(f"{java_dir}/MainActivity.java", "w") as f:
+              f.write("""package com.focusflow.offline;
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import android.os.Bundle;
+          import android.webkit.JavascriptInterface;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              public class WidgetBridge {
+                  private final Context ctx;
+                  WidgetBridge(Context ctx) { this.ctx = ctx; }
+
+                  @JavascriptInterface
+                  public long consumeWidgetSeconds() {
+                      SharedPreferences sp = ctx.getSharedPreferences(FocusFlowWidget.PREFS, Context.MODE_PRIVATE);
+                      long sec = sp.getLong("pending_sec", 0L);
+                      sp.edit().putLong("pending_sec", 0L).apply();
+                      FocusFlowWidget.refreshAll(ctx);
+                      return sec;
+                  }
+              }
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  this.bridge.getWebView().addJavascriptInterface(new WidgetBridge(this), "FocusFlowBridge");
+              }
+          }""")
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r") as f:
+              manifest = f.read()
+
+          bt_perms = """
+              <uses-permission android:name="android.permission.BLUETOOTH" />
+              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+              <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+          """
+          widget_receiver = """
+              <receiver android:name=".FocusFlowWidget" android:exported="true">
+                  <intent-filter>
+                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                      <action android:name="com.focusflow.offline.WIDGET_START" />
+                      <action android:name="com.focusflow.offline.WIDGET_STOP" />
+                  </intent-filter>
+                  <meta-data android:name="android.appwidget.provider" android:resource="@xml/focusflow_widget_info" />
+              </receiver>
+          """
+          manifest = manifest.replace("<application", bt_perms + "\n    <application")
+          manifest = manifest.replace("</application>", widget_receiver + "\n    </application>")
+          with open(manifest_path, "w") as f:
+              f.write(manifest)
+          '
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload FocusFlow APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FocusFlow-HUD-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
