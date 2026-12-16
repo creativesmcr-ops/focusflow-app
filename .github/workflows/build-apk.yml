@@ -34,37 +34,46 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Generate Non-Text Study Icon, Widget, Radio Bridge & Permissions
+      - name: Generate 3D Icon, Xiaomi Widget, Native Sync Bridge & Permissions
         run: |
           python3 -c '
-          import os, struct, zlib
+          import os, struct, zlib, math
 
-          # Redesigned geometric book + focus ring icon with NO letters ("FF" removed)
-          def make_png(w, h, path):
+          # 3D-shaded book + focus core icon (zero letters/text)
+          def make_3d_png(w, h, path):
               os.makedirs(os.path.dirname(path), exist_ok=True)
               raw = bytearray()
               for y in range(h):
                   raw.append(0)
                   for x in range(w):
-                      dx, dy = abs(x - w*0.5), abs(y - h*0.5)
-                      in_rounded_sq = dx < w*0.43 and dy < h*0.43
-                      # Open book shape in center
-                      book_left = (w*0.24 <= x <= w*0.48) and (h*0.30 <= y <= h*0.70)
-                      book_right = (w*0.52 <= x <= w*0.76) and (h*0.30 <= y <= h*0.70)
-                      # Focus circle accent
-                      dist_sq = (x - w*0.5)**2 + (y - h*0.5)**2
-                      in_ring = (w*0.34)**2 <= dist_sq <= (w*0.39)**2
-                      if book_left or book_right:
-                          raw.extend([255, 255, 255, 255])
+                      nx = (x - w * 0.5) / (w * 0.5)
+                      ny = (y - h * 0.5) / (h * 0.5)
+                      in_card = abs(nx) < 0.84 and abs(ny) < 0.84
+                      # 3D highlight toward top-left, deeper shadow toward bottom-right
+                      shade = 1.0 - (nx * 0.18 + ny * 0.22)
+                      # Open 3D book geometry
+                      left_page = (-0.54 <= nx <= -0.04) and (-0.42 <= ny <= 0.44)
+                      right_page = (0.04 <= nx <= 0.54) and (-0.42 <= ny <= 0.44)
+                      # Center focus dial ring
+                      r_dist = math.sqrt(nx * nx + ny * ny)
+                      in_ring = (0.14 <= r_dist <= 0.23)
+                      in_core = (r_dist <= 0.08)
+
+                      if in_core:
+                          raw.extend([30, 41, 59, 255])
                       elif in_ring:
                           raw.extend([251, 191, 36, 255])
-                      elif in_rounded_sq:
-                          r = int(37 + (x / w) * 24)
-                          g = int(99 + (y / h) * 49)
-                          b = int(235 - (x / w) * 99)
-                          raw.extend([r, g, b, 255])
+                      elif left_page or right_page:
+                          b_shade = 0.92 if left_page else 0.82
+                          raw.extend([int(255 * b_shade), int(252 * b_shade), int(246 * b_shade), 255])
+                      elif in_card:
+                          rr = max(0, min(255, int(42 * shade)))
+                          gg = max(0, min(255, int(118 * shade)))
+                          bb = max(0, min(255, int(232 * shade)))
+                          raw.extend([rr, gg, bb, 255])
                       else:
-                          raw.extend([22, 32, 51, 255])
+                          raw.extend([19, 28, 46, 255])
+
               def chunk(tag, data):
                   return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
               ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
@@ -74,12 +83,12 @@ jobs:
 
           res = "android/app/src/main/res"
           for d in ["mipmap-mdpi", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"]:
-              make_png(192, 192, f"{res}/{d}/ic_launcher.png")
-              make_png(192, 192, f"{res}/{d}/ic_launcher_round.png")
-              make_png(192, 192, f"{res}/{d}/ic_launcher_foreground.png")
+              make_3d_png(192, 192, f"{res}/{d}/ic_launcher.png")
+              make_3d_png(192, 192, f"{res}/{d}/ic_launcher_round.png")
+              make_3d_png(192, 192, f"{res}/{d}/ic_launcher_foreground.png")
 
           os.makedirs(f"{res}/drawable", exist_ok=True)
-          with open(f"{res}/drawable/univ_widget_bg.xml", "w") as f:
+          with open(f"{res}/drawable/xm_widget_bg.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#151E32" />
@@ -87,21 +96,21 @@ jobs:
               <stroke android:width="1.5dp" android:color="#38BDF8" />
           </shape>""")
 
-          with open(f"{res}/drawable/btn_univ_start.xml", "w") as f:
+          with open(f"{res}/drawable/btn_xm_start.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#0D9488" />
               <corners android:radius="11dp" />
           </shape>""")
 
-          with open(f"{res}/drawable/btn_univ_stop.xml", "w") as f:
+          with open(f"{res}/drawable/btn_xm_stop.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#E11D48" />
               <corners android:radius="11dp" />
           </shape>""")
 
-          with open(f"{res}/drawable/btn_univ_off.xml", "w") as f:
+          with open(f"{res}/drawable/btn_xm_off.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#293859" />
@@ -115,7 +124,7 @@ jobs:
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               android:orientation="vertical"
-              android:background="@drawable/univ_widget_bg"
+              android:background="@drawable/xm_widget_bg"
               android:padding="12dp">
 
               <LinearLayout
@@ -168,7 +177,7 @@ jobs:
                       android:textColor="#FFFFFF"
                       android:textStyle="bold"
                       android:textSize="13sp"
-                      android:background="@drawable/btn_univ_start"
+                      android:background="@drawable/btn_xm_start"
                       android:layout_marginEnd="6dp" />
 
                   <Button
@@ -180,7 +189,7 @@ jobs:
                       android:textColor="#93A5C4"
                       android:textStyle="bold"
                       android:textSize="13sp"
-                      android:background="@drawable/btn_univ_off"
+                      android:background="@drawable/btn_xm_off"
                       android:layout_marginStart="6dp" />
               </LinearLayout>
           </LinearLayout>""")
@@ -191,9 +200,11 @@ jobs:
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:minWidth="220dp"
               android:minHeight="90dp"
+              android:minResizeWidth="180dp"
+              android:minResizeHeight="72dp"
               android:targetCellWidth="4"
               android:targetCellHeight="2"
-              android:updatePeriodMillis="1800000"
+              android:updatePeriodMillis="0"
               android:initialLayout="@layout/focusflow_widget"
               android:resizeMode="horizontal|vertical"
               android:widgetCategory="home_screen" />""")
@@ -223,7 +234,7 @@ jobs:
               public static final String ACT_START = "com.focusflow.offline.ACT_START";
               public static final String ACT_STOP = "com.focusflow.offline.ACT_STOP";
               public static final String ACT_REFRESH = "com.focusflow.offline.ACT_REFRESH";
-              public static final String PREFS = "focusflow_univ_widget_prefs";
+              public static final String PREFS = "focusflow_xm_widget_prefs";
 
               @Override
               public void onReceive(Context context, Intent intent) {
@@ -287,17 +298,17 @@ jobs:
                   views.setTextViewText(R.id.widget_badge, running ? "FOCUSFLOW • RUNNING" : "FOCUSFLOW • STANDBY");
                   views.setTextColor(R.id.widget_badge, running ? Color.parseColor("#2DD4BF") : Color.parseColor("#38BDF8"));
 
-                  views.setInt(R.id.btn_w_start, "setBackgroundResource", running ? R.drawable.btn_univ_off : R.drawable.btn_univ_start);
+                  views.setInt(R.id.btn_w_start, "setBackgroundResource", running ? R.drawable.btn_xm_off : R.drawable.btn_xm_start);
                   views.setTextColor(R.id.btn_w_start, running ? Color.parseColor("#93A5C4") : Color.WHITE);
                   views.setBoolean(R.id.btn_w_start, "setEnabled", !running);
 
-                  views.setInt(R.id.btn_w_stop, "setBackgroundResource", running ? R.drawable.btn_univ_stop : R.drawable.btn_univ_off);
+                  views.setInt(R.id.btn_w_stop, "setBackgroundResource", running ? R.drawable.btn_xm_stop : R.drawable.btn_xm_off);
                   views.setTextColor(R.id.btn_w_stop, running ? Color.WHITE : Color.parseColor("#93A5C4"));
                   views.setBoolean(R.id.btn_w_stop, "setEnabled", true);
 
-                  PendingIntent piStart = PendingIntent.getBroadcast(context, 301, new Intent(context, FocusFlowWidget.class).setAction(ACT_START), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  PendingIntent piStop = PendingIntent.getBroadcast(context, 302, new Intent(context, FocusFlowWidget.class).setAction(ACT_STOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  PendingIntent piRef = PendingIntent.getBroadcast(context, 303, new Intent(context, FocusFlowWidget.class).setAction(ACT_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent piStart = PendingIntent.getBroadcast(context, 501, new Intent(context, FocusFlowWidget.class).setAction(ACT_START), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent piStop = PendingIntent.getBroadcast(context, 502, new Intent(context, FocusFlowWidget.class).setAction(ACT_STOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent piRef = PendingIntent.getBroadcast(context, 503, new Intent(context, FocusFlowWidget.class).setAction(ACT_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
                   views.setOnClickPendingIntent(R.id.btn_w_start, piStart);
                   views.setOnClickPendingIntent(R.id.btn_w_stop, piStop);
@@ -338,6 +349,7 @@ jobs:
           import java.io.InputStreamReader;
           import java.io.OutputStream;
           import java.net.InetAddress;
+          import java.net.InetSocketAddress;
           import java.net.NetworkInterface;
           import java.net.ServerSocket;
           import java.net.Socket;
@@ -351,9 +363,9 @@ jobs:
               private static ServerSocket syncServer;
               private static final List<String> incomingQueue = Collections.synchronizedList(new ArrayList<>());
 
-              public class StudentBridge {
+              public class FocusBridge {
                   private final Context ctx;
-                  StudentBridge(Context ctx) { this.ctx = ctx; }
+                  FocusBridge(Context ctx) { this.ctx = ctx; }
 
                   @JavascriptInterface
                   public void requestAllPermissions() {
@@ -373,11 +385,11 @@ jobs:
                       perms.add(Manifest.permission.ACCESS_FINE_LOCATION);
                       perms.add(Manifest.permission.ACCESS_WIFI_STATE);
                       perms.add(Manifest.permission.CHANGE_WIFI_STATE);
-                      ActivityCompat.requestPermissions(MainActivity.this, perms.toArray(new String[0]), 404);
+                      ActivityCompat.requestPermissions(MainActivity.this, perms.toArray(new String[0]), 505);
                   }
 
                   @JavascriptInterface
-                  public String ensureRadiosEnabled(boolean checkWifi, boolean checkBt) {
+                  public String getRadioStatus() {
                       boolean wifiOn = true;
                       boolean btOn = true;
                       try {
@@ -397,6 +409,18 @@ jobs:
                       runOnUiThread(() -> {
                           try {
                               startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                          } catch (Exception ignored) {}
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void openAppDetails() {
+                      runOnUiThread(() -> {
+                          try {
+                              Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                              i.setData(Uri.parse("package:" + ctx.getPackageName()));
+                              i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                              startActivity(i);
                           } catch (Exception ignored) {}
                       });
                   }
@@ -432,6 +456,25 @@ jobs:
                   }
 
                   @JavascriptInterface
+                  public boolean sendSyncPacketNative(String host, int port, String jsonPayload) {
+                      try (Socket sock = new Socket()) {
+                          sock.connect(new InetSocketAddress(host, port), 1200);
+                          sock.setSoTimeout(1200);
+                          OutputStream os = sock.getOutputStream();
+                          byte[] body = jsonPayload.getBytes(StandardCharsets.UTF_8);
+                          String req = "POST /sync HTTP/1.1\\r\\nHost: " + host + "\\r\\nContent-Type: application/json\\r\\nContent-Length: " + body.length + "\\r\\nConnection: close\\r\\n\\r\\n";
+                          os.write(req.getBytes(StandardCharsets.UTF_8));
+                          os.write(body);
+                          os.flush();
+                          BufferedReader br = new BufferedReader(new InputStreamReader(sock.getInputStream(), StandardCharsets.UTF_8));
+                          String statusLine = br.readLine();
+                          return statusLine != null && statusLine.contains("200");
+                      } catch (Exception e) {
+                          return false;
+                      }
+                  }
+
+                  @JavascriptInterface
                   public String startSyncServer(int port) {
                       try {
                           if (syncServer == null || syncServer.isClosed()) {
@@ -455,7 +498,7 @@ jobs:
                                               incomingQueue.add(payload);
                                           }
                                           OutputStream os = client.getOutputStream();
-                                          String resp = "HTTP/1.1 200 OK\\r\\nAccess-Control-Allow-Origin: *\\r\\nContent-Length: 2\\r\\n\\r\\nOK";
+                                          String resp = "HTTP/1.1 200 OK\\r\\nContent-Type: text/plain\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nOK";
                                           os.write(resp.getBytes(StandardCharsets.UTF_8));
                                           os.flush();
                                       } catch (Exception ignored) {}
@@ -546,14 +589,17 @@ jobs:
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  new StudentBridge(this).requestAllPermissions();
-                  this.bridge.getWebView().addJavascriptInterface(new StudentBridge(this), "FocusFlowBridge");
+                  new FocusBridge(this).requestAllPermissions();
+                  this.bridge.getWebView().addJavascriptInterface(new FocusBridge(this), "FocusFlowBridge");
               }
           }""")
 
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           with open(manifest_path, "r") as f:
               manifest = f.read()
+
+          if "android:usesCleartextTraffic" not in manifest:
+              manifest = manifest.replace("<application", "<application android:usesCleartextTraffic=\"true\"")
 
           perms = """
               <uses-permission android:name="android.permission.INTERNET" />
@@ -604,5 +650,5 @@ jobs:
       - name: Upload FocusFlow APK
         uses: actions/upload-artifact@v4
         with:
-          name: FocusFlow-Student-APK
+          name: FocusFlow-3D-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
