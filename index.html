@@ -17,7 +17,6 @@
       --blue-deep: #1d4ed8;
       --sand: #fbbf24;
       --rose: #f87171;
-      --rose-deep: #b91c1c;
       --text: #f3f4f6;
       --muted: #9ca3af;
       --radius: 18px;
@@ -34,7 +33,6 @@
       --blue-deep: #1e40af;
       --sand: #d97706;
       --rose: #dc2626;
-      --rose-deep: #991b1b;
       --text: #1e293b;
       --muted: #64748b;
     }
@@ -46,7 +44,6 @@
       padding-bottom: 94px;
     }
 
-    /* Header */
     .topbar {
       position: sticky; top: 0; z-index: 30;
       padding: 14px 18px;
@@ -61,7 +58,7 @@
       color: #ffffff; font-weight: 800; font-size: 16px;
       display: flex; align-items: center; justify-content: center;
     }
-    .brand-name { font-size: 17px; font-weight: 800; letter-spacing: 0.2px; }
+    .brand-name { font-size: 17px; font-weight: 800; }
     .brand-sub { font-size: 11px; color: var(--sage); font-weight: 600; }
     .top-btns { display: flex; gap: 8px; }
     .chip-btn {
@@ -101,18 +98,17 @@
     .btn-stop { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #ffffff; font-size: 16px; }
     .btn-sm { width: auto; padding: 8px 12px; font-size: 12px; border-radius: 10px; }
 
-    /* Calm Clock Display */
     .clock-box {
       text-align: center; padding: 18px 12px; margin: 6px 0 14px;
       background: var(--card-alt); border: 1px solid var(--border); border-radius: 16px;
     }
-    .clock-digits { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1.5px; color: var(--text); }
+    .clock-digits { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1.5px; }
     .clock-digits.active-clock { color: var(--sage); }
     .clock-status { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 4px; }
 
-    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
     .stat-card { background: var(--card-alt); border: 1px solid var(--border); border-radius: 13px; padding: 10px 6px; text-align: center; }
-    .stat-val { font-size: 15px; font-weight: 800; color: var(--sage); }
+    .stat-val { font-size: 14px; font-weight: 800; color: var(--sage); }
     .stat-lbl { font-size: 10px; color: var(--muted); margin-top: 3px; font-weight: 600; }
 
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -128,7 +124,6 @@
     .list-title { font-weight: 700; font-size: 14px; }
     .list-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
-    /* Modal / Share Options */
     .sheet {
       background: var(--card-alt); border: 1px solid var(--border);
       border-radius: 14px; padding: 12px; margin-top: 10px;
@@ -184,7 +179,7 @@
   <!-- STUDENT APP -->
   <div id="studentScreen" class="container hidden">
 
-    <!-- TAB 1: TIMER -->
+    <!-- TAB 1: TIMER & OVERVIEW -->
     <div id="tabTimer">
       <div class="card">
         <div class="card-head"><span>Study Session</span><span id="streakBadge" style="color:var(--sand);">🔥 0d Streak</span></div>
@@ -202,14 +197,25 @@
         </div>
       </div>
 
+      <!-- Overview with Hours & Minutes + 3 Date-Wise Entries -->
       <div class="card">
-        <div class="card-head"><span>Overview</span></div>
+        <div class="card-head"><span>Overview</span><span id="ovTotalHM" style="color:var(--sage);">0h 0m</span></div>
         <div class="stats-row">
-          <div class="stat-card"><div id="sToday" class="stat-val">0.0h</div><div class="stat-lbl">Today</div></div>
-          <div class="stat-card"><div id="sWeek" class="stat-val">0.0h</div><div class="stat-lbl">Week</div></div>
-          <div class="stat-card"><div id="sMonth" class="stat-val">0.0h</div><div class="stat-lbl">Month</div></div>
-          <div class="stat-card"><div id="sSessions" class="stat-val">0</div><div class="stat-lbl">Sessions</div></div>
+          <div class="stat-card"><div id="ovToday" class="stat-val">0h 0m</div><div class="stat-lbl">Today</div></div>
+          <div class="stat-card"><div id="ovWeek" class="stat-val">0h 0m</div><div class="stat-lbl">Week</div></div>
+          <div class="stat-card"><div id="ovMonth" class="stat-val">0h 0m</div><div class="stat-lbl">Month</div></div>
         </div>
+        <div class="card-head" style="margin-top:8px; margin-bottom:6px;"><span>Recent 3 Dates</span></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Sessions</th>
+              <th class="num">Total Time</th>
+            </tr>
+          </thead>
+          <tbody id="overviewThreeDatesBody"></tbody>
+        </table>
       </div>
     </div>
 
@@ -228,26 +234,24 @@
       </div>
     </div>
 
-    <!-- TAB 3: DASHBOARD (SESSION-WISE, DATE-WISE & SHARE) -->
+    <!-- TAB 3: DASHBOARD -->
     <div id="tabDashboard" class="hidden">
 
-      <!-- Unified Share Button -->
       <div class="card">
-        <div class="card-head"><span>Share & Export</span><span id="totalTimeText" style="color:var(--sage);">0.00 hrs</span></div>
-        <button class="btn btn-blue" onclick="toggleShareMenu('student')">📤 Share (PDF / Download / Bluetooth / Nearby)</button>
+        <div class="card-head"><span>Share & Export</span><span id="totalTimeText" style="color:var(--sage);">0h 0m</span></div>
+        <button class="btn btn-blue" onclick="toggleShareMenu('student')">📤 Share & PDF</button>
         <div id="studentShareMenu" class="sheet hidden">
           <div class="row" style="margin-bottom:8px;">
-            <button class="btn btn-teal" onclick="handlePdfAction('student', 'share')">📄 Share PDF</button>
-            <button class="btn btn-blue" onclick="handlePdfAction('student', 'download')">⬇️ Download PDF</button>
+            <button class="btn btn-teal" onclick="openPdfFirst('student')">📄 Open PDF</button>
+            <button class="btn btn-blue" onclick="sharePdfFile('student')">📤 Share PDF</button>
           </div>
-          <button class="btn btn-teal" onclick="shareViaBluetoothOrNearby('student')">📡 Bluetooth / Nearby Share</button>
+          <button class="btn btn-teal" onclick="shareBluetoothNearby('student')">📡 Bluetooth / Nearby Share</button>
         </div>
         <div id="studentStatusMsg" style="font-size:12px; color:var(--sage); margin-top:8px; text-align:center; font-weight:600;"></div>
       </div>
 
-      <!-- Date-Wise Details -->
       <div class="card">
-        <div class="card-head"><span>Date-Wise Details</span></div>
+        <div class="card-head"><span>All Date-Wise Details</span></div>
         <table>
           <thead>
             <tr>
@@ -260,7 +264,6 @@
         </table>
       </div>
 
-      <!-- Subject-Wise Details -->
       <div class="card">
         <div class="card-head"><span>Subject-Wise Details</span></div>
         <table>
@@ -275,7 +278,6 @@
         </table>
       </div>
 
-      <!-- Session-Wise Details -->
       <div class="card">
         <div class="card-head"><span>Session-Wise Details</span></div>
         <div id="sessionWiseList"></div>
@@ -287,17 +289,17 @@
   <div id="adminScreen" class="container hidden">
     <div class="card">
       <div class="card-head"><span>Admin Share & Sync</span></div>
-      <button class="btn btn-blue" style="margin-bottom:8px;" onclick="toggleShareMenu('admin')">📤 Share (PDF / Download / Bluetooth / Nearby)</button>
+      <button class="btn btn-blue" style="margin-bottom:8px;" onclick="toggleShareMenu('admin')">📤 Share & PDF</button>
       <div id="adminShareMenu" class="sheet hidden">
         <div class="row" style="margin-bottom:8px;">
-          <button class="btn btn-teal" onclick="handlePdfAction('admin', 'share')">📄 Share PDF</button>
-          <button class="btn btn-blue" onclick="handlePdfAction('admin', 'download')">⬇️ Download PDF</button>
+          <button class="btn btn-teal" onclick="openPdfFirst('admin')">📄 Open PDF</button>
+          <button class="btn btn-blue" onclick="sharePdfFile('admin')">📤 Share PDF</button>
         </div>
-        <button class="btn btn-teal" onclick="shareViaBluetoothOrNearby('admin')">📡 Bluetooth / Nearby Share</button>
+        <button class="btn btn-teal" onclick="shareBluetoothNearby('admin')">📡 Bluetooth / Nearby Share</button>
       </div>
 
       <label class="btn btn-teal" style="margin-top:10px;">
-        📥 Sync Student Data (From Received PDF / Packet)
+        📥 Sync Student Data (From Received PDF)
         <input type="file" id="adminSyncFile" accept=".pdf,application/pdf,.json,.txt" style="display:none;" onchange="adminSyncFromFile(event)" />
       </label>
       <div id="adminStatusMsg" style="font-size:12px; color:var(--sage); margin-top:8px; text-align:center; font-weight:600;"></div>
@@ -309,7 +311,6 @@
     </div>
   </div>
 
-  <!-- STUDENT BOTTOM NAV -->
   <div id="studentNav" class="bottom-nav hidden">
     <button class="nav-btn active" onclick="switchTab('Timer', this)"><span>⏱️</span>Timer</button>
     <button class="nav-btn" onclick="switchTab('Subjects', this)"><span>📚</span>Subjects</button>
@@ -317,13 +318,13 @@
   </div>
 
   <script>
-    const STORE_KEY = "focusflow_calm_v6";
+    const STORE_KEY = "focusflow_calm_v7";
     const defaultStore = {
       theme: "dark",
       user: null,
       subjects: ["General Studies", "Mathematics", "Current Affairs", "Language"],
-      sessions: [], // { id, student, subject, note, startISO, seconds }
-      syncedStudents: {} // { name: { totalSec, dateMap, subjectMap, sessions, syncedAt } }
+      sessions: [],
+      syncedStudents: {}
     };
 
     let store = JSON.parse(localStorage.getItem(STORE_KEY)) || defaultStore;
@@ -354,20 +355,17 @@
           const raw = window.FocusFlowBridge.pullWidgetState();
           if (raw) {
             const w = JSON.parse(raw);
-            // Completed seconds saved from widget Stop button
             if (w.completedSec > 0 && store.user) {
-              const nowIso = new Date().toISOString();
               store.sessions.unshift({
                 id: "w_" + Date.now(),
                 student: store.user.name,
                 subject: store.subjects[0] || "General Studies",
                 note: "Recorded via Home Widget",
-                startISO: nowIso,
+                startISO: new Date().toISOString(),
                 seconds: w.completedSec
               });
               saveStore();
             }
-            // If timer was started on widget while app was closed/background
             if (w.running && w.startSec > 0) {
               activeStartMs = w.startSec * 1000;
               currentSeconds = Math.max(0, Math.floor(Date.now() / 1000) - w.startSec);
@@ -440,7 +438,7 @@
       document.getElementById("tab" + tab).classList.remove("hidden");
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
       el.classList.add("active");
-      if (tab === "Dashboard") renderStudentDashboard();
+      renderStudentDashboard();
     }
 
     function fmtHMS(sec) {
@@ -450,8 +448,12 @@
       return `${h}:${m}:${s}`;
     }
 
-    function fmtHrs(sec) {
-      return `${(sec / 3600).toFixed(2)} hrs`;
+    // Hours & Minutes format (e.g., 1h 25m)
+    function fmtHM(sec) {
+      const totalMins = Math.floor((sec || 0) / 60);
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      return `${h}h ${m}m`;
     }
 
     function updateTimerButtons() {
@@ -577,8 +579,8 @@
       const weekAgo = new Date(now.getTime() - 7 * 86400000);
 
       let secToday = 0, secWeek = 0, secMonth = 0, secAll = 0;
-      const dateMap = {}; // date -> { count, seconds }
-      const subjectMap = {}; // subject -> { count, seconds }
+      const dateMap = {};
+      const subjectMap = {};
 
       mine.forEach(s => {
         secAll += s.seconds;
@@ -610,23 +612,36 @@
 
     function renderStudentDashboard() {
       const sum = buildStudentSummary(store.user.name);
-      document.getElementById("sToday").innerText = (sum.secToday / 3600).toFixed(1) + "h";
-      document.getElementById("sWeek").innerText = (sum.secWeek / 3600).toFixed(1) + "h";
-      document.getElementById("sMonth").innerText = (sum.secMonth / 3600).toFixed(1) + "h";
-      document.getElementById("sSessions").innerText = String(sum.mine.length);
+      document.getElementById("ovTotalHM").innerText = fmtHM(sum.secAll);
+      document.getElementById("ovToday").innerText = fmtHM(sum.secToday);
+      document.getElementById("ovWeek").innerText = fmtHM(sum.secWeek);
+      document.getElementById("ovMonth").innerText = fmtHM(sum.secMonth);
       document.getElementById("streakBadge").innerText = `🔥 ${sum.streak}d Streak`;
-      document.getElementById("totalTimeText").innerText = fmtHrs(sum.secAll);
+      document.getElementById("totalTimeText").innerText = fmtHM(sum.secAll);
 
-      // Date-wise table
-      const dBody = document.getElementById("dateWiseBody");
       const dates = Object.keys(sum.dateMap).sort().reverse();
+
+      // Overview: 3 date-wise entries
+      const ovThreeBody = document.getElementById("overviewThreeDatesBody");
+      const top3 = dates.slice(0, 3);
+      ovThreeBody.innerHTML = top3.length === 0
+        ? `<tr><td colspan="3" style="color:var(--muted);">No sessions recorded yet.</td></tr>`
+        : top3.map(d => `
+            <tr>
+              <td><strong>${d}</strong></td>
+              <td>${sum.dateMap[d].count}</td>
+              <td class="num">${fmtHM(sum.dateMap[d].seconds)}</td>
+            </tr>`).join("");
+
+      // Dashboard: All date-wise entries
+      const dBody = document.getElementById("dateWiseBody");
       dBody.innerHTML = dates.length === 0
         ? `<tr><td colspan="3" style="color:var(--muted);">No date records yet.</td></tr>`
         : dates.map(d => `
             <tr>
               <td><strong>${d}</strong></td>
               <td>${sum.dateMap[d].count}</td>
-              <td class="num">${fmtHrs(sum.dateMap[d].seconds)}</td>
+              <td class="num">${fmtHM(sum.dateMap[d].seconds)}</td>
             </tr>`).join("");
 
       // Subject-wise table
@@ -638,7 +653,7 @@
             <tr>
               <td><strong>${sub}</strong></td>
               <td>${sum.subjectMap[sub].count}</td>
-              <td class="num">${fmtHrs(sum.subjectMap[sub].seconds)}</td>
+              <td class="num">${fmtHM(sum.subjectMap[sub].seconds)}</td>
             </tr>`).join("");
 
       // Session-wise list
@@ -651,44 +666,13 @@
                 <div class="list-title">#${sum.mine.length - idx} • ${s.subject}</div>
                 <div class="list-sub">${new Date(s.startISO).toLocaleString()}${s.note ? " • " + s.note : ""}</div>
               </div>
-              <div style="font-weight:800; color:var(--sage);">${fmtHMS(s.seconds)}</div>
+              <div style="font-weight:800; color:var(--sage);">${fmtHM(s.seconds)}</div>
             </div>`).join("");
     }
 
     function toggleShareMenu(role) {
       const id = role === "admin" ? "adminShareMenu" : "studentShareMenu";
       document.getElementById(id).classList.toggle("hidden");
-    }
-
-    function generatePdfBlob(lines, payloadObj) {
-      const allLines = [...lines];
-      if (payloadObj) {
-        const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObj))));
-        allLines.push(`FF_SYNC_BEGIN:${b64}:FF_SYNC_END`);
-      }
-      const esc = s => s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-      let stream = "BT /F1 10 Tf 36 760 Td 14 TL\n";
-      allLines.forEach((ln, i) => {
-        if (i > 0) stream += "T*\n";
-        stream += `(${esc(ln.slice(0, 96))}) Tj\n`;
-      });
-      stream += "ET";
-
-      const objs = [
-        "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
-        "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
-        "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
-        `4 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj\n`,
-        "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n"
-      ];
-      let pdf = "%PDF-1.4\n";
-      const offs = [0];
-      objs.forEach(o => { offs.push(pdf.length); pdf += o; });
-      const xref = pdf.length;
-      pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
-      for (let i = 1; i <= objs.length; i++) pdf += String(offs[i]).padStart(10, "0") + " 00000 n \n";
-      pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
-      return new Blob([pdf], { type: "application/pdf" });
     }
 
     function getCombinedAdminStudents() {
@@ -711,75 +695,121 @@
       return map;
     }
 
-    async function handlePdfAction(role, mode) {
-      const msgEl = document.getElementById(role === "admin" ? "adminStatusMsg" : "studentStatusMsg");
-      let blob, fileName;
-
+    function buildPdfBase64AndFile(role) {
+      let lines = [], fileName = "FocusFlow_Report.pdf", payload = null;
       if (role === "student") {
         const sum = buildStudentSummary(store.user.name);
-        const lines = [
+        lines = [
           `FocusFlow Student Report - ${store.user.name}`,
-          `Total Study: ${fmtHrs(sum.secAll)} | Sessions: ${sum.mine.length}`,
+          `Total Study: ${fmtHM(sum.secAll)} | Sessions: ${sum.mine.length}`,
           `Date-Wise:`,
-          ...Object.entries(sum.dateMap).map(([d, v]) => `  ${d}: ${fmtHrs(v.seconds)} (${v.count} sessions)`),
+          ...Object.entries(sum.dateMap).map(([d, v]) => `  ${d}: ${fmtHM(v.seconds)} (${v.count} sessions)`),
           `Subject-Wise:`,
-          ...Object.entries(sum.subjectMap).map(([k, v]) => `  ${k}: ${fmtHrs(v.seconds)} (${v.count} sessions)`),
-          `Recent Sessions:`,
-          ...sum.mine.slice(0, 10).map(s => `  ${s.startISO.slice(0, 16).replace("T", " ")} | ${s.subject} | ${fmtHMS(s.seconds)}`)
+          ...Object.entries(sum.subjectMap).map(([k, v]) => `  ${k}: ${fmtHM(v.seconds)} (${v.count} sessions)`),
+          `Sessions:`,
+          ...sum.mine.slice(0, 12).map(s => `  ${s.startISO.slice(0, 16).replace("T", " ")} | ${s.subject} | ${fmtHM(s.seconds)}`)
         ];
-        blob = generatePdfBlob(lines, {
+        payload = {
           student: store.user.name,
           totalSec: sum.secAll,
           dateMap: sum.dateMap,
           subjectMap: sum.subjectMap,
           sessions: sum.mine
-        });
+        };
         fileName = `FocusFlow_${store.user.name.replace(/\s+/g, "_")}.pdf`;
       } else {
         const all = getCombinedAdminStudents();
-        const lines = [`FocusFlow Admin Report (${new Date().toLocaleDateString()})`];
+        lines = [`FocusFlow Admin Report (${new Date().toLocaleDateString()})`];
         Object.entries(all).forEach(([stu, info]) => {
-          lines.push(`Student: ${stu} | Total: ${fmtHrs(info.totalSec)}`);
-          Object.entries(info.dateMap || {}).forEach(([d, v]) => lines.push(`  Date ${d}: ${fmtHrs(v.seconds)}`));
-          (info.sessions || []).slice(0, 6).forEach(s => lines.push(`  Session: ${s.subject} (${fmtHMS(s.seconds)})`));
+          lines.push(`Student: ${stu} | Total: ${fmtHM(info.totalSec)}`);
+          Object.entries(info.dateMap || {}).forEach(([d, v]) => lines.push(`  Date ${d}: ${fmtHM(v.seconds)}`));
+          (info.sessions || []).slice(0, 6).forEach(s => lines.push(`  Session: ${s.subject} (${fmtHM(s.seconds)})`));
         });
-        blob = generatePdfBlob(lines, null);
-        fileName = `FocusFlow_Admin_Summary.pdf`;
+        fileName = `FocusFlow_Admin_Report.pdf`;
       }
 
-      if (mode === "share") {
-        const file = new File([blob], fileName, { type: "application/pdf" });
-        try {
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ title: fileName, text: fileName, files: [file] });
-            msgEl.innerText = "✓ Shared PDF via system share sheet!";
-            return;
-          }
-        } catch (e) {}
+      if (payload) {
+        const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+        lines.push(`FF_SYNC_BEGIN:${b64}:FF_SYNC_END`);
       }
 
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      a.click();
-      msgEl.innerText = `✓ Downloaded ${fileName}.`;
+      const esc = s => s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      let stream = "BT /F1 10 Tf 36 760 Td 14 TL\n";
+      lines.forEach((ln, i) => {
+        if (i > 0) stream += "T*\n";
+        stream += `(${esc(ln.slice(0, 96))}) Tj\n`;
+      });
+      stream += "ET";
+
+      const objs = [
+        "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+        "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
+        `4 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj\n`,
+        "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n"
+      ];
+      let pdf = "%PDF-1.4\n";
+      const offs = [0];
+      objs.forEach(o => { offs.push(pdf.length); pdf += o; });
+      const xref = pdf.length;
+      pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+      for (let i = 1; i <= objs.length; i++) pdf += String(offs[i]).padStart(10, "0") + " 00000 n \n";
+      pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+
+      const pdfBase64 = btoa(unescape(encodeURIComponent(pdf)));
+      const blob = new Blob([pdf], { type: "application/pdf" });
+      return { pdfBase64, blob, fileName };
     }
 
-    async function shareViaBluetoothOrNearby(role) {
+    function openPdfFirst(role) {
       const msgEl = document.getElementById(role === "admin" ? "adminStatusMsg" : "studentStatusMsg");
-      msgEl.innerText = "Checking Bluetooth & Nearby Share...";
+      const { pdfBase64, blob, fileName } = buildPdfBase64AndFile(role);
+      try {
+        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.openPdfFile === "function") {
+          window.FocusFlowBridge.openPdfFile(pdfBase64, fileName);
+          msgEl.innerText = `✓ Opening ${fileName} in PDF viewer...`;
+          return;
+        }
+      } catch (e) {}
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank");
+      msgEl.innerText = `✓ Opened ${fileName}.`;
+    }
+
+    async function sharePdfFile(role) {
+      const msgEl = document.getElementById(role === "admin" ? "adminStatusMsg" : "studentStatusMsg");
+      const { pdfBase64, blob, fileName } = buildPdfBase64AndFile(role);
+      try {
+        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.sharePdfFile === "function") {
+          window.FocusFlowBridge.sharePdfFile(pdfBase64, fileName);
+          msgEl.innerText = `✓ Sharing ${fileName}...`;
+          return;
+        }
+      } catch (e) {}
+      const file = new File([blob], fileName, { type: "application/pdf" });
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: fileName, files: [file] });
+          msgEl.innerText = "✓ Shared PDF!";
+          return;
+        }
+      } catch (e) {}
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+      msgEl.innerText = `✓ Saved ${fileName}.`;
+    }
+
+    async function shareBluetoothNearby(role) {
+      const msgEl = document.getElementById(role === "admin" ? "adminStatusMsg" : "studentStatusMsg");
       try {
         if (window.FocusFlowBridge && typeof window.FocusFlowBridge.requestBluetoothPermissions === "function") {
           window.FocusFlowBridge.requestBluetoothPermissions();
         }
-        if (navigator.bluetooth && navigator.bluetooth.requestDevice) {
-          const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
-          msgEl.innerText = `✓ Nearby device selected: ${dev.name || "Bluetooth Device"}. Use Share PDF to send file.`;
-          return;
-        }
       } catch (e) {}
-      await handlePdfAction(role, "share");
+      sharePdfFile(role);
+      msgEl.innerText = "✓ Share sheet opened — pick Bluetooth or Nearby Share.";
     }
 
     async function adminSyncFromFile(ev) {
@@ -796,15 +826,15 @@
             dateMap: parsed.dateMap || {},
             subjectMap: parsed.subjectMap || {},
             sessions: parsed.sessions || [],
-            syncedAt: new Date().toLocaleString()
+            source: `PDF (${new Date().toLocaleTimeString()})`
           };
           saveStore();
           renderAdmin();
-          msgEl.innerText = `✓ Synced ${parsed.student}'s data (${fmtHrs(parsed.totalSec || 0)})!`;
+          msgEl.innerText = `✓ Synced ${parsed.student}'s data (${fmtHM(parsed.totalSec || 0)})!`;
           return;
         } catch (e) {}
       }
-      msgEl.innerText = "⚠ Could not read FocusFlow sync data from that file.";
+      msgEl.innerText = "⚠ Could not read FocusFlow data from that PDF.";
     }
 
     function renderAdmin() {
@@ -818,14 +848,14 @@
 
       box.innerHTML = names.map(stu => {
         const info = all[stu];
-        const datesStr = Object.entries(info.dateMap || {}).map(([d, v]) => `${d}: ${fmtHrs(v.seconds)}`).join(" | ") || "None";
-        const sessStr = (info.sessions || []).slice(0, 4).map(s => `${s.subject} (${fmtHMS(s.seconds)})`).join(" • ") || "None";
+        const datesStr = Object.entries(info.dateMap || {}).map(([d, v]) => `${d}: ${fmtHM(v.seconds)}`).join(" | ") || "None";
+        const sessStr = (info.sessions || []).slice(0, 4).map(s => `${s.subject} (${fmtHM(s.seconds)})`).join(" • ") || "None";
         return `
           <div class="list-card" style="flex-direction:column; align-items:stretch;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <div>
-                <div class="list-title">${stu} — <span style="color:var(--sage);">${fmtHrs(info.totalSec)}</span></div>
-                <div class="list-sub">Source: ${info.source || "Synced"} ${info.syncedAt ? "• " + info.syncedAt : ""}</div>
+                <div class="list-title">${stu} — <span style="color:var(--sage);">${fmtHM(info.totalSec)}</span></div>
+                <div class="list-sub">Source: ${info.source || "Synced"}</div>
               </div>
               <button class="btn btn-sm" style="background:var(--rose);color:#fff;" onclick="deleteStudent('${stu}')">Delete</button>
             </div>
