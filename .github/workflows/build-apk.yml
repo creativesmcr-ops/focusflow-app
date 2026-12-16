@@ -34,7 +34,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Generate Icon, 3D Widget, Bridge & Permissions
+      - name: Generate Calm Icon, Digital Clock Widget, Permissions & Bridge
         run: |
           python3 -c '
           import os, struct, zlib
@@ -50,14 +50,14 @@ jobs:
                       f1 = (48 <= x <= 62 and 54 <= y <= 138) or (48 <= x <= 88 and 54 <= y <= 68) or (48 <= x <= 80 and 88 <= y <= 102)
                       f2 = (104 <= x <= 118 and 54 <= y <= 138) or (104 <= x <= 144 and 54 <= y <= 68) or (104 <= x <= 136 and 88 <= y <= 102)
                       if f1 or f2:
-                          raw.extend([0, 245, 212, 255])
+                          raw.extend([255, 255, 255, 255])
                       elif in_box:
-                          r = int(12 + (x / w) * 46)
-                          g = int(19 + (y / h) * 115)
-                          b = int(38 + (x / w) * 217)
+                          r = int(45 + (x / w) * 51)
+                          g = int(212 - (y / h) * 47)
+                          b = int(191 + (x / w) * 59)
                           raw.extend([r, g, b, 255])
                       else:
-                          raw.extend([5, 8, 17, 255])
+                          raw.extend([23, 37, 54, 255])
               def chunk(tag, data):
                   return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
               ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
@@ -71,51 +71,38 @@ jobs:
               make_png(192, 192, f"{res}/{d}/ic_launcher_round.png")
               make_png(192, 192, f"{res}/{d}/ic_launcher_foreground.png")
 
-          # 3D Drawables for Futuristic Widget & Raised Start/Stop Buttons
+          # Soothing Widget Drawables (No Neon)
           os.makedirs(f"{res}/drawable", exist_ok=True)
-          with open(f"{res}/drawable/widget_3d_panel.xml", "w") as f:
+          with open(f"{res}/drawable/calm_widget_bg.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <gradient android:startColor="#13203C" android:endColor="#070C18" android:angle="270" />
-              <corners android:radius="20dp" />
-              <stroke android:width="2dp" android:color="#00F5D4" />
+              <gradient android:startColor="#1E293B" android:endColor="#111827" android:angle="270" />
+              <corners android:radius="18dp" />
+              <stroke android:width="1dp" android:color="#475569" />
           </shape>""")
 
-          with open(f"{res}/drawable/btn_3d_start.xml", "w") as f:
+          with open(f"{res}/drawable/btn_calm_start_active.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
-          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-              <item android:top="5dp">
-                  <shape android:shape="rectangle">
-                      <solid android:color="#00695C" />
-                      <corners android:radius="14dp" />
-                  </shape>
-              </item>
-              <item android:bottom="5dp">
-                  <shape android:shape="rectangle">
-                      <gradient android:startColor="#00F5D4" android:endColor="#00B0FF" android:angle="90" />
-                      <corners android:radius="14dp" />
-                  </shape>
-              </item>
-          </layer-list>""")
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#0D9488" />
+              <corners android:radius="11dp" />
+          </shape>""")
 
-          with open(f"{res}/drawable/btn_3d_stop.xml", "w") as f:
+          with open(f"{res}/drawable/btn_calm_stop_active.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
-          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-              <item android:top="5dp">
-                  <shape android:shape="rectangle">
-                      <solid android:color="#880E4F" />
-                      <corners android:radius="14dp" />
-                  </shape>
-              </item>
-              <item android:bottom="5dp">
-                  <shape android:shape="rectangle">
-                      <gradient android:startColor="#FF5252" android:endColor="#C51162" android:angle="90" />
-                      <corners android:radius="14dp" />
-                  </shape>
-              </item>
-          </layer-list>""")
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#DC2626" />
+              <corners android:radius="11dp" />
+          </shape>""")
 
-          # Widget Layout with Visible 3D Start & Stop Buttons
+          with open(f"{res}/drawable/btn_calm_disabled.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#334155" />
+              <corners android:radius="11dp" />
+          </shape>""")
+
+          # Digital Clock Widget Layout
           os.makedirs(f"{res}/layout", exist_ok=True)
           with open(f"{res}/layout/focusflow_widget.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
@@ -123,32 +110,32 @@ jobs:
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               android:orientation="vertical"
-              android:background="@drawable/widget_3d_panel"
+              android:background="@drawable/calm_widget_bg"
               android:padding="12dp">
 
               <TextView
-                  android:id="@+id/widget_header"
+                  android:id="@+id/widget_label"
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
-                  android:text="FOCUSFLOW 3D HUD"
-                  android:textColor="#00F5D4"
+                  android:text="FOCUSFLOW • STANDBY"
+                  android:textColor="#94A3B8"
                   android:textStyle="bold"
                   android:textSize="11sp" />
 
               <TextView
-                  android:id="@+id/widget_status"
+                  android:id="@+id/widget_digital_clock"
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
-                  android:text="Pending: 0.00 hrs • Standby"
-                  android:textColor="#F0F7FF"
+                  android:text="00:00:00"
+                  android:textColor="#F8FAFC"
                   android:textStyle="bold"
-                  android:textSize="14sp"
+                  android:textSize="28sp"
                   android:layout_marginTop="2dp"
                   android:layout_marginBottom="8dp" />
 
               <LinearLayout
                   android:layout_width="match_parent"
-                  android:layout_height="46dp"
+                  android:layout_height="40dp"
                   android:orientation="horizontal">
 
                   <Button
@@ -156,11 +143,11 @@ jobs:
                       android:layout_width="0dp"
                       android:layout_height="match_parent"
                       android:layout_weight="1"
-                      android:text="▶ START"
-                      android:textColor="#050811"
+                      android:text="Start"
+                      android:textColor="#FFFFFF"
                       android:textStyle="bold"
                       android:textSize="13sp"
-                      android:background="@drawable/btn_3d_start"
+                      android:background="@drawable/btn_calm_start_active"
                       android:layout_marginEnd="6dp" />
 
                   <Button
@@ -168,11 +155,11 @@ jobs:
                       android:layout_width="0dp"
                       android:layout_height="match_parent"
                       android:layout_weight="1"
-                      android:text="⏹ STOP"
-                      android:textColor="#FFFFFF"
+                      android:text="Stop"
+                      android:textColor="#94A3B8"
                       android:textStyle="bold"
                       android:textSize="13sp"
-                      android:background="@drawable/btn_3d_stop"
+                      android:background="@drawable/btn_calm_disabled"
                       android:layout_marginStart="6dp" />
               </LinearLayout>
           </LinearLayout>""")
@@ -182,8 +169,8 @@ jobs:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:minWidth="220dp"
-              android:minHeight="86dp"
-              android:updatePeriodMillis="1800000"
+              android:minHeight="92dp"
+              android:updatePeriodMillis="1000"
               android:initialLayout="@layout/focusflow_widget"
               android:resizeMode="horizontal|vertical"
               android:widgetCategory="home_screen" />""")
@@ -199,12 +186,13 @@ jobs:
           import android.content.Context;
           import android.content.Intent;
           import android.content.SharedPreferences;
+          import android.graphics.Color;
           import android.widget.RemoteViews;
 
           public class FocusFlowWidget extends AppWidgetProvider {
               public static final String ACTION_START = "com.focusflow.offline.WIDGET_START";
               public static final String ACTION_STOP = "com.focusflow.offline.WIDGET_STOP";
-              public static final String PREFS = "focusflow_widget_prefs";
+              public static final String PREFS = "focusflow_calm_widget_prefs";
 
               @Override
               public void onReceive(Context context, Intent intent) {
@@ -215,15 +203,15 @@ jobs:
 
                   if (ACTION_START.equals(act)) {
                       if (!sp.getBoolean("running", false)) {
-                          sp.edit().putBoolean("running", true).putLong("start_sec", nowSec).apply();
+                          sp.edit().putBoolean("running", true).putLong("start_sec", nowSec).putLong("elapsed_sec", 0L).apply();
                       }
                       refreshAll(context);
                   } else if (ACTION_STOP.equals(act)) {
                       if (sp.getBoolean("running", false)) {
                           long startSec = sp.getLong("start_sec", nowSec);
                           long diff = Math.max(1L, nowSec - startSec);
-                          long pending = sp.getLong("pending_sec", 0L) + diff;
-                          sp.edit().putBoolean("running", false).putLong("pending_sec", pending).apply();
+                          long completed = sp.getLong("completed_sec", 0L) + diff;
+                          sp.edit().putBoolean("running", false).putLong("start_sec", 0L).putLong("elapsed_sec", 0L).putLong("completed_sec", completed).apply();
                       }
                       refreshAll(context);
                   }
@@ -237,65 +225,126 @@ jobs:
                   }
               }
 
-              static void updateWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId) {
+              static String fmtDigital(long sec) {
+                  long h = sec / 3600L;
+                  long m = (sec % 3600L) / 60L;
+                  long s = sec % 60L;
+                  return String.format("%02d:%02d:%02d", h, m, s);
+              }
+
+              static void updateWidget(Context context, AppWidgetManager mgr, int widgetId) {
                   SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
                   boolean running = sp.getBoolean("running", false);
-                  long pending = sp.getLong("pending_sec", 0L);
-                  double hrs = pending / 3600.0;
+                  long nowSec = System.currentTimeMillis() / 1000L;
+                  long sec = running
+                      ? Math.max(0L, nowSec - sp.getLong("start_sec", nowSec))
+                      : sp.getLong("elapsed_sec", 0L);
 
                   RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.focusflow_widget);
-                  String statusTxt = running
-                      ? String.format("● ACTIVE • Pending: %.2f hrs", hrs)
-                      : String.format("Pending: %.2f hrs • Standby", hrs);
-                  views.setTextViewText(R.id.widget_status, statusTxt);
+                  views.setTextViewText(R.id.widget_digital_clock, fmtDigital(sec));
+                  views.setTextViewText(R.id.widget_label, running ? "FOCUSFLOW • RUNNING" : "FOCUSFLOW • STANDBY");
+                  views.setTextColor(R.id.widget_label, running ? Color.parseColor("#2DD4BF") : Color.parseColor("#94A3B8"));
+
+                  // Active / Inactive button states
+                  views.setInt(R.id.btn_widget_start, "setBackgroundResource", running ? R.drawable.btn_calm_disabled : R.drawable.btn_calm_start_active);
+                  views.setTextColor(R.id.btn_widget_start, running ? Color.parseColor("#94A3B8") : Color.WHITE);
+                  views.setBoolean(R.id.btn_widget_start, "setEnabled", !running);
+
+                  views.setInt(R.id.btn_widget_stop, "setBackgroundResource", running ? R.drawable.btn_calm_stop_active : R.drawable.btn_calm_disabled);
+                  views.setTextColor(R.id.btn_widget_stop, running ? Color.WHITE : Color.parseColor("#94A3B8"));
+                  views.setBoolean(R.id.btn_widget_stop, "setEnabled", running);
 
                   Intent startIntent = new Intent(context, FocusFlowWidget.class).setAction(ACTION_START);
-                  PendingIntent startPi = PendingIntent.getBroadcast(context, 1, startIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent startPi = PendingIntent.getBroadcast(context, 10, startIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                   views.setOnClickPendingIntent(R.id.btn_widget_start, startPi);
 
                   Intent stopIntent = new Intent(context, FocusFlowWidget.class).setAction(ACTION_STOP);
-                  PendingIntent stopPi = PendingIntent.getBroadcast(context, 2, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent stopPi = PendingIntent.getBroadcast(context, 20, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                   views.setOnClickPendingIntent(R.id.btn_widget_stop, stopPi);
 
-                  appWidgetManager.updateAppWidget(appWidgetId, views);
+                  mgr.updateAppWidget(widgetId, views);
               }
 
               @Override
               public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
-                  for (int appWidgetId : appWidgetIds) {
-                      updateWidget(context, appWidgetManager, appWidgetId);
+                  for (int id : appWidgetIds) {
+                      updateWidget(context, appWidgetManager, id);
                   }
               }
           }""")
 
-          # Inject JavaScript Bridge in MainActivity so widget seconds sync into index.html
           with open(f"{java_dir}/MainActivity.java", "w") as f:
               f.write("""package com.focusflow.offline;
+          import android.Manifest;
           import android.content.Context;
           import android.content.SharedPreferences;
+          import android.os.Build;
           import android.os.Bundle;
           import android.webkit.JavascriptInterface;
+          import androidx.core.app.ActivityCompat;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
-              public class WidgetBridge {
+              public class CalmBridge {
                   private final Context ctx;
-                  WidgetBridge(Context ctx) { this.ctx = ctx; }
+                  CalmBridge(Context ctx) { this.ctx = ctx; }
 
                   @JavascriptInterface
-                  public long consumeWidgetSeconds() {
+                  public void requestBluetoothPermissions() {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                          ActivityCompat.requestPermissions(
+                              MainActivity.this,
+                              new String[]{
+                                  Manifest.permission.BLUETOOTH_SCAN,
+                                  Manifest.permission.BLUETOOTH_CONNECT,
+                                  Manifest.permission.BLUETOOTH_ADVERTISE,
+                                  Manifest.permission.ACCESS_FINE_LOCATION
+                              },
+                              101
+                          );
+                      } else {
+                          ActivityCompat.requestPermissions(
+                              MainActivity.this,
+                              new String[]{
+                                  Manifest.permission.BLUETOOTH,
+                                  Manifest.permission.BLUETOOTH_ADMIN,
+                                  Manifest.permission.ACCESS_FINE_LOCATION
+                              },
+                              101
+                          );
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void updateWidgetFromApp(boolean running, long startSec, long elapsedSec) {
                       SharedPreferences sp = ctx.getSharedPreferences(FocusFlowWidget.PREFS, Context.MODE_PRIVATE);
-                      long sec = sp.getLong("pending_sec", 0L);
-                      sp.edit().putLong("pending_sec", 0L).apply();
+                      sp.edit()
+                          .putBoolean("running", running)
+                          .putLong("start_sec", startSec)
+                          .putLong("elapsed_sec", elapsedSec)
+                          .apply();
                       FocusFlowWidget.refreshAll(ctx);
-                      return sec;
+                  }
+
+                  @JavascriptInterface
+                  public String pullWidgetState() {
+                      SharedPreferences sp = ctx.getSharedPreferences(FocusFlowWidget.PREFS, Context.MODE_PRIVATE);
+                      boolean running = sp.getBoolean("running", false);
+                      long startSec = sp.getLong("start_sec", 0L);
+                      long completedSec = sp.getLong("completed_sec", 0L);
+                      if (completedSec > 0L) {
+                          sp.edit().putLong("completed_sec", 0L).apply();
+                      }
+                      FocusFlowWidget.refreshAll(ctx);
+                      return "{\\"running\\":" + running + ",\\"startSec\\":" + startSec + ",\\"completedSec\\":" + completedSec + "}";
                   }
               }
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  this.bridge.getWebView().addJavascriptInterface(new WidgetBridge(this), "FocusFlowBridge");
+                  new CalmBridge(this).requestBluetoothPermissions();
+                  this.bridge.getWebView().addJavascriptInterface(new CalmBridge(this), "FocusFlowBridge");
               }
           }""")
 
@@ -303,14 +352,16 @@ jobs:
           with open(manifest_path, "r") as f:
               manifest = f.read()
 
-          bt_perms = """
+          perms = """
               <uses-permission android:name="android.permission.BLUETOOTH" />
               <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
-              <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+              <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
               <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+              <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
               <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
           """
-          widget_receiver = """
+          receiver = """
               <receiver android:name=".FocusFlowWidget" android:exported="true">
                   <intent-filter>
                       <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -320,8 +371,8 @@ jobs:
                   <meta-data android:name="android.appwidget.provider" android:resource="@xml/focusflow_widget_info" />
               </receiver>
           """
-          manifest = manifest.replace("<application", bt_perms + "\n    <application")
-          manifest = manifest.replace("</application>", widget_receiver + "\n    </application>")
+          manifest = manifest.replace("<application", perms + "\n    <application")
+          manifest = manifest.replace("</application>", receiver + "\n    </application>")
           with open(manifest_path, "w") as f:
               f.write(manifest)
           '
@@ -335,5 +386,5 @@ jobs:
       - name: Upload FocusFlow APK
         uses: actions/upload-artifact@v4
         with:
-          name: FocusFlow-HUD-APK
+          name: FocusFlow-Calm-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
