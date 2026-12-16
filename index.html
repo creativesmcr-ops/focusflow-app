@@ -3,627 +3,808 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>FocusFlow</title>
+  <title>FocusFlow HUD</title>
   <style>
     :root {
-      --bg: #090d16;
-      --bg-grad: radial-gradient(circle at top right, #172554 0%, #090d16 55%);
-      --card: rgba(30, 41, 59, 0.72);
-      --card-solid: #162032;
-      --border: rgba(148, 163, 184, 0.14);
-      --primary: #38bdf8;
-      --primary-glow: rgba(56, 189, 248, 0.35);
-      --accent: #10b981;
-      --danger: #ef4444;
-      --warning: #f59e0b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --bg: #050811;
+      --grid: rgba(0, 245, 212, 0.045);
+      --panel: rgba(12, 19, 38, 0.84);
+      --panel-deep: #080d1a;
+      --border: rgba(0, 245, 212, 0.22);
+      --neon: #00f5d4;
+      --neon-blue: #3a86ff;
+      --neon-purple: #9b5de5;
+      --neon-green: #00e676;
+      --neon-red: #ff3b5c;
+      --text: #f0f7ff;
+      --muted: #8899b8;
       --radius: 20px;
     }
     body.light {
-      --bg: #f1f5f9;
-      --bg-grad: radial-gradient(circle at top right, #dbeafe 0%, #f1f5f9 60%);
-      --card: rgba(255, 255, 255, 0.88);
-      --card-solid: #ffffff;
-      --border: rgba(15, 23, 42, 0.08);
-      --primary: #0284c7;
-      --primary-glow: rgba(2, 132, 199, 0.22);
-      --text: #0f172a;
-      --muted: #64748b;
+      --bg: #eef4ff;
+      --grid: rgba(37, 99, 235, 0.06);
+      --panel: rgba(255, 255, 255, 0.88);
+      --panel-deep: #f8fbff;
+      --border: rgba(37, 99, 235, 0.2);
+      --neon: #0284c7;
+      --neon-blue: #2563eb;
+      --neon-purple: #7c3aed;
+      --text: #0b132b;
+      --muted: #526380;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background: var(--bg); background-image: var(--bg-grad); color: var(--text); min-height: 100vh; padding-bottom: 92px; transition: background 0.3s, color 0.3s; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px),
+        radial-gradient(circle at 50% -10%, rgba(58, 134, 255, 0.22), transparent 55%);
+      background-size: 28px 28px, 28px 28px, 100% 100%;
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 96px;
+    }
 
-    /* Top Bar */
-    .topbar {
-      padding: 16px 18px;
-      display: flex; justify-content: space-between; align-items: center;
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      background: rgba(9, 13, 22, 0.55);
-      border-bottom: 1px solid var(--border);
+    /* Futuristic Top HUD Bar */
+    .hud-header {
       position: sticky; top: 0; z-index: 30;
+      padding: 14px 18px;
+      background: rgba(5, 8, 17, 0.78);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
     }
-    body.light .topbar { background: rgba(255, 255, 255, 0.75); }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo-badge {
+    body.light .hud-header { background: rgba(255, 255, 255, 0.82); }
+    .hud-brand { display: flex; align-items: center; gap: 12px; }
+    .hud-sigil {
       width: 42px; height: 42px; border-radius: 14px;
-      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      background: linear-gradient(135deg, var(--neon), var(--neon-blue), var(--neon-purple));
       display: flex; align-items: center; justify-content: center;
-      font-weight: 900; font-size: 18px; color: #fff;
-      box-shadow: 0 6px 18px var(--primary-glow);
+      font-weight: 900; font-size: 17px; color: #050811;
+      box-shadow: 0 0 18px rgba(0, 245, 212, 0.45);
     }
-    .brand h1 { font-size: 18px; font-weight: 800; letter-spacing: 0.2px; }
-    .brand p { font-size: 12px; color: var(--primary); font-weight: 600; }
-    .top-actions { display: flex; gap: 8px; align-items: center; }
-    .icon-btn {
-      background: var(--card); border: 1px solid var(--border); color: var(--text);
+    .hud-title { font-size: 18px; font-weight: 800; letter-spacing: 0.6px; }
+    .hud-sub { font-size: 11px; color: var(--neon); font-weight: 700; letter-spacing: 0.5px; }
+    .hud-actions { display: flex; gap: 8px; }
+    .hud-chip {
+      background: var(--panel); border: 1px solid var(--border); color: var(--text);
       padding: 8px 12px; border-radius: 12px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
 
-    /* Container & Glass Cards */
-    .container { padding: 16px; max-width: 500px; margin: 0 auto; }
-    .card {
-      background: var(--card);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    .container { padding: 16px; max-width: 520px; margin: 0 auto; }
+    .hud-card {
+      background: var(--panel);
+      backdrop-filter: blur(18px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px;
       margin-bottom: 16px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
-    .section-lbl { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .hud-card::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--neon), var(--neon-purple), transparent);
+    }
+    .hud-label {
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px;
+      color: var(--muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;
+    }
 
-    /* Form Controls */
     input, select {
-      width: 100%; padding: 14px 15px; border-radius: 14px;
-      border: 1px solid var(--border); background: var(--card-solid);
-      color: var(--text); font-size: 15px; margin-bottom: 12px; outline: none;
+      width: 100%; padding: 13px 15px; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--panel-deep);
+      color: var(--text); font-size: 14px; margin-bottom: 12px; outline: none;
     }
-    input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
+    input:focus, select:focus { border-color: var(--neon); box-shadow: 0 0 0 3px rgba(0, 245, 212, 0.16); }
 
     .btn {
-      width: 100%; padding: 15px; border: none; border-radius: 14px;
-      font-size: 15px; font-weight: 700; cursor: pointer;
+      width: 100%; padding: 14px; border: none; border-radius: 14px;
+      font-size: 14px; font-weight: 800; letter-spacing: 0.4px; cursor: pointer;
       display: flex; align-items: center; justify-content: center; gap: 8px;
       transition: transform 0.12s, box-shadow 0.2s;
     }
     .btn:active { transform: scale(0.97); }
-    .btn-primary { background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; box-shadow: 0 8px 20px var(--primary-glow); }
-    .btn-start { background: linear-gradient(135deg, #10b981, #059669); color: #fff; font-size: 17px; box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35); }
-    .btn-stop { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; font-size: 17px; box-shadow: 0 8px 24px rgba(239, 68, 68, 0.35); }
-    .btn-sm { width: auto; padding: 8px 13px; font-size: 12px; border-radius: 10px; }
+    .btn-cyan {
+      background: linear-gradient(135deg, #00f5d4, #3a86ff);
+      color: #050811; box-shadow: 0 8px 24px rgba(0, 245, 212, 0.3);
+    }
+    .btn-purple {
+      background: linear-gradient(135deg, #9b5de5, #3a86ff);
+      color: #fff; box-shadow: 0 8px 22px rgba(155, 93, 229, 0.3);
+    }
+    .btn-start {
+      background: linear-gradient(135deg, #00e676, #00b0ff);
+      color: #050811; font-size: 17px; box-shadow: 0 10px 28px rgba(0, 230, 118, 0.35);
+    }
+    .btn-stop {
+      background: linear-gradient(135deg, #ff3b5c, #c9184a);
+      color: #fff; font-size: 17px; box-shadow: 0 10px 28px rgba(255, 59, 92, 0.38);
+    }
+    .btn-sm { width: auto; padding: 8px 12px; font-size: 12px; border-radius: 10px; }
 
-    /* Animated Timer Ring */
-    .timer-wrapper { position: relative; width: 224px; height: 224px; margin: 8px auto 20px; display: flex; align-items: center; justify-content: center; }
-    .timer-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-    .ring-bg { fill: none; stroke: var(--border); stroke-width: 10; }
-    .ring-progress { fill: none; stroke: var(--primary); stroke-width: 10; stroke-linecap: round; stroke-dasharray: 628; stroke-dashoffset: 628; transition: stroke-dashoffset 0.5s linear, stroke 0.3s; }
-    .timer-inner { text-align: center; z-index: 2; }
-    .timer-digits { font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
-    .timer-state { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 4px; }
+    /* Glowing Cyber Timer Ring */
+    .cyber-ring-wrap { position: relative; width: 222px; height: 222px; margin: 10px auto 20px; display: flex; align-items: center; justify-content: center; }
+    .cyber-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); filter: drop-shadow(0 0 10px rgba(0, 245, 212, 0.35)); }
+    .ring-track { fill: none; stroke: rgba(136, 153, 184, 0.16); stroke-width: 10; }
+    .ring-arc { fill: none; stroke: var(--neon); stroke-width: 10; stroke-linecap: round; stroke-dasharray: 628; stroke-dashoffset: 628; transition: stroke-dashoffset 0.5s linear, stroke 0.3s; }
+    .cyber-center { text-align: center; z-index: 2; }
+    .cyber-clock { font-size: 35px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+    .cyber-tag { font-size: 11px; font-weight: 700; color: var(--neon); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
 
-    /* Goal Progress Bar */
-    .progress-track { width: 100%; height: 10px; background: var(--card-solid); border-radius: 99px; overflow: hidden; margin-top: 8px; border: 1px solid var(--border); }
-    .progress-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); width: 0%; transition: width 0.4s ease; }
+    /* Telemetry Grid & Tables */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .metric-box { background: var(--panel-deep); border: 1px solid var(--border); border-radius: 16px; padding: 13px 8px; text-align: center; }
+    .metric-val { font-size: 18px; font-weight: 900; color: var(--neon); }
+    .metric-lbl { font-size: 11px; color: var(--muted); margin-top: 4px; font-weight: 700; }
 
-    /* Stats Grid */
-    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .stat-tile { background: var(--card-solid); border: 1px solid var(--border); border-radius: 16px; padding: 14px 8px; text-align: center; }
-    .stat-num { font-size: 18px; font-weight: 800; color: var(--primary); }
-    .stat-name { font-size: 11px; color: var(--muted); margin-top: 4px; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.9px; }
+    td.num, th.num { text-align: right; font-weight: 800; color: var(--neon); }
 
-    /* List Items */
-    .item-row {
-      background: var(--card-solid); border: 1px solid var(--border);
-      border-radius: 14px; padding: 13px 14px; margin-bottom: 10px;
+    .row-card {
+      background: var(--panel-deep); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 14px; margin-bottom: 10px;
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
     }
-    .item-title { font-weight: 700; font-size: 15px; }
-    .item-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .row-title { font-weight: 700; font-size: 14px; }
+    .row-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-    /* Bottom Navigation */
-    .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      background: var(--card-solid); border-top: 1px solid var(--border);
-      display: flex; justify-content: space-around; padding: 10px 0 14px; z-index: 40;
+    .bar-bg { width: 100%; height: 9px; background: var(--panel-deep); border-radius: 99px; overflow: hidden; margin-top: 6px; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--neon), var(--neon-purple)); width: 0%; }
+
+    /* Futuristic Dock Nav */
+    .dock-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      background: rgba(5, 8, 17, 0.88); backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 10px 0 14px;
     }
-    .nav-tab {
+    body.light .dock-nav { background: rgba(255, 255, 255, 0.9); }
+    .dock-btn {
       background: none; border: none; color: var(--muted);
-      font-size: 11px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.5px;
+      display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
     }
-    .nav-tab.active { color: var(--primary); }
-    .nav-icon { font-size: 20px; }
-
+    .dock-btn.active { color: var(--neon); text-shadow: 0 0 12px rgba(0, 245, 212, 0.45); }
     .hidden { display: none !important; }
-    .flex-row { display: flex; gap: 8px; }
+    .row-gap { display: flex; gap: 8px; }
   </style>
 </head>
 <body>
 
-  <!-- TOP BAR -->
-  <div class="topbar">
-    <div class="brand">
-      <div class="logo-badge">FF</div>
+  <!-- TOP HUD -->
+  <div class="hud-header">
+    <div class="hud-brand">
+      <div class="hud-sigil">FF</div>
       <div>
-        <h1>FocusFlow</h1>
-        <p id="headerSubtitle">Offline Study Tracker</p>
+        <div class="hud-title">FOCUSFLOW</div>
+        <div class="hud-sub" id="hudStatusSub">OFFLINE STUDY HUD</div>
       </div>
     </div>
-    <div class="top-actions">
-      <button class="icon-btn" onclick="toggleTheme()" id="themeBtn">☀️ Light</button>
-      <button class="icon-btn hidden" onclick="logout()" id="logoutBtn">Logout</button>
+    <div class="hud-actions">
+      <button class="hud-chip" onclick="toggleTheme()" id="themeToggle">☀️ Light</button>
+      <button class="hud-chip hidden" onclick="logout()" id="logoutChip">Logout</button>
     </div>
   </div>
 
   <!-- LOGIN VIEW -->
   <div id="loginView" class="container">
-    <div class="card" style="margin-top: 20px;">
-      <div class="section-lbl">Sign In to FocusFlow</div>
+    <div class="hud-card" style="margin-top: 22px;">
+      <div class="hud-label"><span>System Access</span><span style="color:var(--neon);">v5.0 HUD</span></div>
       <p style="font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.5;">
-        Your login stays active and all study hours are saved permanently offline until cleared by an Administrator.
+        Persistent offline login. Study hours remain stored permanently until an Administrator deletes them.
       </p>
       <select id="roleSelect" onchange="onRoleChange()">
         <option value="student">Student / Learner</option>
         <option value="admin">Administrator</option>
       </select>
-      <input type="text" id="loginName" placeholder="Enter Student Name or ID" />
-      <input type="password" id="adminPin" class="hidden" placeholder="Enter Admin PIN (Default: 1234)" />
-      <button class="btn btn-primary" onclick="handleLogin()">Continue to App →</button>
+      <input type="text" id="loginName" placeholder="Enter Name or Student ID" />
+      <input type="password" id="adminPin" class="hidden" placeholder="Admin PIN (Default: 1234)" />
+      <button class="btn btn-cyan" onclick="handleLogin()">⚡ Launch Dashboard</button>
     </div>
   </div>
 
   <!-- STUDENT VIEW -->
   <div id="studentView" class="container hidden">
-    
-    <!-- TAB 1: FOCUS TIMER -->
-    <div id="viewTimer">
-      <div class="card">
-        <div class="section-lbl">
-          <span>Select Subject</span>
-          <span id="goalBadge" style="color: var(--accent);">Goal: 4h/day</span>
-        </div>
-        <select id="subjectDropdown"></select>
 
-        <div class="timer-wrapper">
-          <svg class="timer-svg" viewBox="0 0 220 220">
-            <circle class="ring-bg" cx="110" cy="110" r="100"></circle>
-            <circle id="progressRing" class="ring-progress" cx="110" cy="110" r="100"></circle>
+    <!-- TAB 1: TIMER -->
+    <div id="tabTimer">
+      <div class="hud-card">
+        <div class="hud-label">
+          <span>Active Subject</span>
+          <span id="goalTag" style="color:var(--neon);">Target: 4h/day</span>
+        </div>
+        <select id="subjectSelect"></select>
+
+        <div class="cyber-ring-wrap">
+          <svg class="cyber-svg" viewBox="0 0 220 220">
+            <circle class="ring-track" cx="110" cy="110" r="100"></circle>
+            <circle id="timerArc" class="ring-arc" cx="110" cy="110" r="100"></circle>
           </svg>
-          <div class="timer-inner">
-            <div id="timerClock" class="timer-digits">00:00:00</div>
-            <div id="timerStateText" class="timer-state">Ready to start</div>
+          <div class="cyber-center">
+            <div id="timerClock" class="cyber-clock">00:00:00</div>
+            <div id="timerStatus" class="cyber-tag">Standby</div>
           </div>
         </div>
 
-        <button id="mainTimerBtn" class="btn btn-start" onclick="toggleStudyTimer()">▶ Start Study Session</button>
+        <button id="timerToggleBtn" class="btn btn-start" onclick="toggleTimer()">▶ Start Study Session</button>
       </div>
 
-      <!-- Daily Goal Card -->
-      <div class="card">
-        <div class="section-lbl">
-          <span>Daily Study Target</span>
-          <span id="goalPercentText">0%</span>
+      <div class="hud-card">
+        <div class="hud-label">
+          <span>Daily Target Telemetry</span>
+          <span id="goalPctLabel" style="color:var(--neon);">0%</span>
         </div>
-        <div class="progress-track">
-          <div id="goalProgressBar" class="progress-fill"></div>
-        </div>
-        <div class="flex-row" style="margin-top: 12px; align-items: center;">
-          <input type="number" id="dailyGoalInput" min="1" max="16" placeholder="Daily target (hours)" style="margin-bottom:0; padding:10px;" />
-          <button class="btn btn-primary btn-sm" onclick="updateDailyGoal()">Set Goal</button>
+        <div class="bar-bg"><div id="goalBar" class="bar-fill"></div></div>
+        <div class="row-gap" style="margin-top: 12px;">
+          <input type="number" id="goalInput" min="1" max="18" placeholder="Daily target (hours)" style="margin-bottom:0; padding:10px;" />
+          <button class="btn btn-purple btn-sm" onclick="saveDailyGoal()">Set</button>
         </div>
       </div>
 
-      <!-- Quick Summary -->
-      <div class="card">
-        <div class="section-lbl">Study Hours Summary</div>
-        <div class="stats-grid">
-          <div class="stat-tile"><div id="valToday" class="stat-num">0.0h</div><div class="stat-name">Today</div></div>
-          <div class="stat-tile"><div id="valWeek" class="stat-num">0.0h</div><div class="stat-name">Weekly</div></div>
-          <div class="stat-tile"><div id="valMonth" class="stat-num">0.0h</div><div class="stat-name">Monthly</div></div>
+      <div class="hud-card">
+        <div class="hud-label"><span>Time Horizon</span></div>
+        <div class="grid-3">
+          <div class="metric-box"><div id="mToday" class="metric-val">0.0h</div><div class="metric-lbl">Today</div></div>
+          <div class="metric-box"><div id="mWeek" class="metric-val">0.0h</div><div class="metric-lbl">Weekly</div></div>
+          <div class="metric-box"><div id="mMonth" class="metric-val">0.0h</div><div class="metric-lbl">Monthly</div></div>
         </div>
       </div>
     </div>
 
     <!-- TAB 2: SUBJECTS -->
-    <div id="viewSubjects" class="hidden">
-      <div class="card">
-        <div class="section-lbl">Create New Subject</div>
-        <div class="flex-row">
-          <input type="text" id="subjectInput" placeholder="e.g., Economics, Polity, Math..." style="margin-bottom: 0;" />
-          <button class="btn btn-primary btn-sm" onclick="createSubject()">+ Add</button>
+    <div id="tabSubjects" class="hidden">
+      <div class="hud-card">
+        <div class="hud-label"><span>Register Subject</span></div>
+        <div class="row-gap">
+          <input type="text" id="newSubjectInput" placeholder="e.g., BNS & BNSS, Polity, GK..." style="margin-bottom:0;" />
+          <button class="btn btn-cyan btn-sm" onclick="addSubject()">+ Add</button>
         </div>
       </div>
-      <div class="card">
-        <div class="section-lbl">Manage Subjects</div>
-        <div id="subjectsContainer"></div>
+      <div class="hud-card">
+        <div class="hud-label"><span>Subject Matrix</span></div>
+        <div id="subjectListBox"></div>
       </div>
     </div>
 
-    <!-- TAB 3: REPORTS & BLUETOOTH SYNC -->
-    <div id="viewReports" class="hidden">
-      <div class="card">
-        <div class="section-lbl">
-          <span>Subject-Wise Breakdown</span>
-          <span id="grandTotalHours" style="color: var(--primary); font-weight: 800;">0.00 hrs</span>
+    <!-- TAB 3: REPORTS & STUDENT PDF EXPORT -->
+    <div id="tabReports" class="hidden">
+      <div class="hud-card">
+        <div class="hud-label">
+          <span>Date-Wise Total Time</span>
+          <span id="totalHoursBadge" style="color:var(--neon); font-weight:900;">0.00 hrs</span>
         </div>
-        <div id="subjectBreakdownList"></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Sessions</th>
+              <th class="num">Total Time</th>
+            </tr>
+          </thead>
+          <tbody id="studentDateRows"></tbody>
+        </table>
       </div>
 
-      <div class="card">
-        <div class="section-lbl">Bluetooth Offline Sync</div>
-        <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
-          Transfer your offline study log directly to the Admin's device via Bluetooth—no internet required.
+      <div class="hud-card">
+        <div class="hud-label"><span>Subject-Wise Total Time</span></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Share</th>
+              <th class="num">Total Time</th>
+            </tr>
+          </thead>
+          <tbody id="studentSubjectRows"></tbody>
+        </table>
+      </div>
+
+      <div class="hud-card">
+        <div class="hud-label"><span>PDF Report & Sync</span></div>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:12px; line-height:1.5;">
+          Export your study report as a PDF (includes embedded sync code) to share via Bluetooth or send to your Admin.
         </p>
-        <button class="btn btn-primary" onclick="syncStudentBluetooth()">📡 Send Data via Bluetooth</button>
-        <div id="studentBtMsg" style="font-size: 12px; color: var(--accent); margin-top: 10px; text-align: center; font-weight: 600;"></div>
+        <div class="row-gap">
+          <button class="btn btn-cyan" onclick="studentExportPDF()">📄 Export Student PDF</button>
+          <button class="btn btn-purple" onclick="bluetoothPing('student')">📡 Bluetooth</button>
+        </div>
+        <div id="studentMsg" style="font-size:12px; color:var(--neon); margin-top:10px; text-align:center; font-weight:700;"></div>
       </div>
 
-      <div class="card">
-        <div class="section-lbl">Recent Permanent Logs</div>
-        <div id="sessionHistoryList"></div>
+      <div class="hud-card">
+        <div class="hud-label"><span>Session Log</span></div>
+        <div id="studentHistoryBox"></div>
       </div>
     </div>
   </div>
 
   <!-- ADMIN VIEW -->
   <div id="adminView" class="container hidden">
-    <div class="card">
-      <div class="section-lbl">Administrator Sync & Control</div>
-      <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
-        Sync individual student records over Bluetooth or review permanent cumulative study logs.
+    <div class="hud-card">
+      <div class="hud-label"><span>Admin PDF Import & Export</span></div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px; line-height:1.5;">
+        Import a student's PDF report to sync their hours, or export a complete Master PDF report of all students.
       </p>
-      <button class="btn btn-primary" onclick="adminBluetoothScan()">🔄 Scan & Sync Students via Bluetooth</button>
-      <div id="adminBtMsg" style="font-size: 12px; color: var(--accent); margin-top: 10px; text-align: center; font-weight: 600;"></div>
+      <label class="btn btn-cyan" style="margin-bottom:10px;">
+        📥 Import Student PDF
+        <input type="file" id="importPdfFile" accept=".pdf,application/pdf,.txt" style="display:none;" onchange="adminImportPDF(event)" />
+      </label>
+      <div class="row-gap">
+        <button class="btn btn-purple" onclick="adminExportAllPDF()">📄 Export All PDF</button>
+        <button class="btn btn-cyan" onclick="bluetoothPing('admin')">📡 Bluetooth</button>
+      </div>
+      <div id="adminMsg" style="font-size:12px; color:var(--neon); margin-top:10px; text-align:center; font-weight:700;"></div>
     </div>
 
-    <div class="card">
-      <div class="section-lbl">Student-Wise Records (Permanent)</div>
-      <div id="adminRecordsContainer"></div>
+    <div class="hud-card">
+      <div class="hud-label"><span>Student Records (Permanent)</span></div>
+      <div id="adminRecordsBox"></div>
     </div>
   </div>
 
-  <!-- STUDENT BOTTOM NAVIGATION -->
-  <div id="studentNav" class="bottom-nav hidden">
-    <button class="nav-tab active" onclick="openStudentTab('Timer', this)"><span class="nav-icon">⏱️</span>Timer</button>
-    <button class="nav-tab" onclick="openStudentTab('Subjects', this)"><span class="nav-icon">📚</span>Subjects</button>
-    <button class="nav-tab" onclick="openStudentTab('Reports', this)"><span class="nav-icon">📊</span>Reports</button>
+  <!-- BOTTOM DOCK -->
+  <div id="studentDock" class="dock-nav hidden">
+    <button class="dock-btn active" onclick="switchTab('Timer', this)"><span>⏱️</span>TIMER</button>
+    <button class="dock-btn" onclick="switchTab('Subjects', this)"><span>📚</span>SUBJECTS</button>
+    <button class="dock-btn" onclick="switchTab('Reports', this)"><span>📊</span>REPORTS</button>
   </div>
 
   <script>
-    const STORAGE_KEY = "focusflow_v3_permanent";
-    const defaultState = {
+    const DB_KEY = "focusflow_hud_v5";
+    const initDB = {
       theme: "dark",
       user: null,
-      dailyGoalHours: 4,
+      dailyGoal: 4,
       subjects: ["General Studies", "Mathematics", "Current Affairs", "Language"],
-      sessions: [], // { student, subject, seconds, timestamp }
-      syncedMap: {} // { studentName: { totalSec, subjects: {}, lastSync } }
+      sessions: [],
+      importedStudents: {}
     };
 
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultState;
-    let timerId = null;
-    let sessionSeconds = 0;
-    let running = false;
+    let db = JSON.parse(localStorage.getItem(DB_KEY)) || initDB;
+    let interval = null;
+    let elapsed = 0;
+    let active = false;
 
-    function persist() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      // Sync summary to localStorage key readable by Android Widget bridge
-      const totalSec = state.sessions.reduce((acc, s) => acc + s.seconds, 0);
-      localStorage.setItem("focusflow_widget_summary", JSON.stringify({
-        user: state.user ? state.user.name : "Guest",
-        totalHours: (totalSec / 3600).toFixed(1),
-        status: running ? "Studying Now" : "Idle"
-      }));
+    function save() {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+    }
+
+    function consumeWidgetTimer() {
+      try {
+        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.consumeWidgetSeconds === "function") {
+          const sec = parseInt(window.FocusFlowBridge.consumeWidgetSeconds(), 10) || 0;
+          if (sec > 0 && db.user) {
+            db.sessions.unshift({
+              student: db.user.name,
+              subject: db.subjects[0] || "General Studies",
+              seconds: sec,
+              ts: new Date().toISOString()
+            });
+            save();
+          }
+        }
+      } catch (e) {}
     }
 
     function applyTheme() {
-      document.body.classList.toggle("light", state.theme === "light");
-      document.getElementById("themeBtn").innerText = state.theme === "light" ? "🌙 Dark" : "☀️ Light";
+      document.body.classList.toggle("light", db.theme === "light");
+      document.getElementById("themeToggle").innerText = db.theme === "light" ? "🌙 Dark" : "☀️ Light";
     }
 
     function toggleTheme() {
-      state.theme = state.theme === "light" ? "dark" : "light";
-      persist();
+      db.theme = db.theme === "light" ? "dark" : "light";
+      save();
       applyTheme();
     }
 
     function onRoleChange() {
-      const isAdmin = document.getElementById("roleSelect").value === "admin";
-      document.getElementById("adminPin").classList.toggle("hidden", !isAdmin);
+      document.getElementById("adminPin").classList.toggle("hidden", document.getElementById("roleSelect").value !== "admin");
     }
 
     function handleLogin() {
       const role = document.getElementById("roleSelect").value;
       const name = document.getElementById("loginName").value.trim();
-      if (!name) return alert("Please enter your Name or ID.");
+      if (!name) return alert("Enter Name or ID");
       if (role === "admin" && document.getElementById("adminPin").value !== "1234") {
-        return alert("Invalid Admin PIN (Default: 1234).");
+        return alert("Wrong Admin PIN (Default: 1234)");
       }
-      state.user = { name, role };
-      persist();
-      boot();
+      db.user = { name, role };
+      save();
+      startHUD();
     }
 
     function logout() {
-      if (running) stopStudyTimer();
-      state.user = null;
-      persist();
+      if (active) stopTimer();
+      db.user = null;
+      save();
       location.reload();
     }
 
-    function boot() {
+    function startHUD() {
       applyTheme();
-      if (!state.user) {
+      consumeWidgetTimer();
+      if (!db.user) {
         document.getElementById("loginView").classList.remove("hidden");
         return;
       }
       document.getElementById("loginView").classList.add("hidden");
-      document.getElementById("logoutBtn").classList.remove("hidden");
-      document.getElementById("headerSubtitle").innerText = `${state.user.name} • ${state.user.role.toUpperCase()}`;
+      document.getElementById("logoutChip").classList.remove("hidden");
+      document.getElementById("hudStatusSub").innerText = `${db.user.name.toUpperCase()} • ${db.user.role.toUpperCase()}`;
 
-      if (state.user.role === "admin") {
+      if (db.user.role === "admin") {
         document.getElementById("adminView").classList.remove("hidden");
-        renderAdminDashboard();
+        renderAdmin();
       } else {
         document.getElementById("studentView").classList.remove("hidden");
-        document.getElementById("studentNav").classList.remove("hidden");
-        document.getElementById("goalBadge").innerText = `Goal: ${state.dailyGoalHours}h/day`;
-        renderSubjectUI();
-        renderReportsUI();
+        document.getElementById("studentDock").classList.remove("hidden");
+        document.getElementById("goalTag").innerText = `Target: ${db.dailyGoal}h/day`;
+        renderSubjects();
+        renderReports();
       }
     }
 
-    function openStudentTab(tab, el) {
-      ["Timer", "Subjects", "Reports"].forEach(name => document.getElementById("view" + name).classList.add("hidden"));
-      document.getElementById("view" + tab).classList.remove("hidden");
-      document.querySelectorAll(".nav-tab").forEach(btn => btn.classList.remove("active"));
+    function switchTab(name, el) {
+      ["Timer", "Subjects", "Reports"].forEach(t => document.getElementById("tab" + t).classList.add("hidden"));
+      document.getElementById("tab" + name).classList.remove("hidden");
+      document.querySelectorAll(".dock-btn").forEach(b => b.classList.remove("active"));
       el.classList.add("active");
-      if (tab === "Reports") renderReportsUI();
+      if (name === "Reports") renderReports();
     }
 
-    // Timer Functions
-    function formatHMS(sec) {
-      const h = String(Math.floor(sec / 3600)).padStart(2, "0");
-      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
-      const s = String(sec % 60).padStart(2, "0");
-      return `${h}:${m}:${s}`;
+    function fmtClock(s) {
+      const h = String(Math.floor(s / 3600)).padStart(2, "0");
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+      const sec = String(s % 60).padStart(2, "0");
+      return `${h}:${m}:${sec}`;
     }
 
-    function toggleStudyTimer() {
-      running ? stopStudyTimer() : startStudyTimer();
+    function fmtHrs(s) {
+      return `${(s / 3600).toFixed(2)} hrs`;
     }
 
-    function startStudyTimer() {
-      running = true;
-      const btn = document.getElementById("mainTimerBtn");
+    function toggleTimer() {
+      active ? stopTimer() : startTimer();
+    }
+
+    function startTimer() {
+      active = true;
+      const btn = document.getElementById("timerToggleBtn");
       btn.className = "btn btn-stop";
       btn.innerText = "⏹ Stop & Save Session";
-      document.getElementById("timerStateText").innerText = "Focus session active";
-      document.getElementById("progressRing").style.stroke = "#10b981";
+      document.getElementById("timerStatus").innerText = "Active Focus";
+      document.getElementById("timerArc").style.stroke = "#00e676";
 
-      timerId = setInterval(() => {
-        sessionSeconds++;
-        document.getElementById("timerClock").innerText = formatHMS(sessionSeconds);
-        // Animate ring every 60 seconds cycle
-        const pct = (sessionSeconds % 60) / 60;
-        document.getElementById("progressRing").style.strokeDashoffset = 628 - (628 * pct);
+      interval = setInterval(() => {
+        elapsed++;
+        document.getElementById("timerClock").innerText = fmtClock(elapsed);
+        const p = (elapsed % 60) / 60;
+        document.getElementById("timerArc").style.strokeDashoffset = 628 - (628 * p);
       }, 1000);
-      persist();
     }
 
-    function stopStudyTimer() {
-      clearInterval(timerId);
-      running = false;
-      const btn = document.getElementById("mainTimerBtn");
+    function stopTimer() {
+      clearInterval(interval);
+      active = false;
+      const btn = document.getElementById("timerToggleBtn");
       btn.className = "btn btn-start";
       btn.innerText = "▶ Start Study Session";
-      document.getElementById("timerStateText").innerText = "Session saved permanently!";
-      document.getElementById("progressRing").style.stroke = "var(--primary)";
-      document.getElementById("progressRing").style.strokeDashoffset = 628;
+      document.getElementById("timerStatus").innerText = "Saved";
+      document.getElementById("timerArc").style.stroke = "var(--neon)";
+      document.getElementById("timerArc").style.strokeDashoffset = 628;
 
-      if (sessionSeconds > 0) {
-        const subject = document.getElementById("subjectDropdown").value || "General Studies";
-        state.sessions.unshift({
-          student: state.user.name,
+      if (elapsed > 0) {
+        const subject = document.getElementById("subjectSelect").value || "General Studies";
+        db.sessions.unshift({
+          student: db.user.name,
           subject,
-          seconds: sessionSeconds,
-          timestamp: new Date().toISOString()
+          seconds: elapsed,
+          ts: new Date().toISOString()
         });
-        sessionSeconds = 0;
+        elapsed = 0;
         document.getElementById("timerClock").innerText = "00:00:00";
-        persist();
-        renderReportsUI();
+        save();
+        renderReports();
       }
     }
 
-    function updateDailyGoal() {
-      const val = parseFloat(document.getElementById("dailyGoalInput").value);
-      if (!val || val <= 0) return alert("Enter valid hours (e.g., 4)");
-      state.dailyGoalHours = val;
-      document.getElementById("goalBadge").innerText = `Goal: ${val}h/day`;
-      document.getElementById("dailyGoalInput").value = "";
-      persist();
-      renderReportsUI();
+    function saveDailyGoal() {
+      const v = parseFloat(document.getElementById("goalInput").value);
+      if (!v || v <= 0) return alert("Enter valid hours");
+      db.dailyGoal = v;
+      document.getElementById("goalTag").innerText = `Target: ${v}h/day`;
+      document.getElementById("goalInput").value = "";
+      save();
+      renderReports();
     }
 
-    // Subject Management
-    function renderSubjectUI() {
-      const dd = document.getElementById("subjectDropdown");
-      const box = document.getElementById("subjectsContainer");
-      dd.innerHTML = "";
+    function renderSubjects() {
+      const sel = document.getElementById("subjectSelect");
+      const box = document.getElementById("subjectListBox");
+      sel.innerHTML = "";
       box.innerHTML = "";
-
-      state.subjects.forEach((sub, idx) => {
-        dd.innerHTML += `<option value="${sub}">${sub}</option>`;
+      db.subjects.forEach((sub, i) => {
+        sel.innerHTML += `<option value="${sub}">${sub}</option>`;
         box.innerHTML += `
-          <div class="item-row">
-            <div class="item-title">${sub}</div>
-            <button class="btn btn-sm" style="background:var(--danger);color:#fff;" onclick="removeSubject(${idx})">Delete</button>
+          <div class="row-card">
+            <div class="row-title">${sub}</div>
+            <button class="btn btn-sm" style="background:var(--neon-red);color:#fff;" onclick="delSubject(${i})">Delete</button>
           </div>`;
       });
     }
 
-    function createSubject() {
-      const inp = document.getElementById("subjectInput");
-      const name = inp.value.trim();
-      if (!name) return;
-      if (!state.subjects.includes(name)) {
-        state.subjects.push(name);
-        persist();
-        renderSubjectUI();
+    function addSubject() {
+      const inp = document.getElementById("newSubjectInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!db.subjects.includes(val)) {
+        db.subjects.push(val);
+        save();
+        renderSubjects();
       }
       inp.value = "";
     }
 
-    function removeSubject(idx) {
-      if (state.subjects.length <= 1) return alert("Keep at least one subject.");
-      state.subjects.splice(idx, 1);
-      persist();
-      renderSubjectUI();
+    function delSubject(i) {
+      if (db.subjects.length <= 1) return alert("Keep at least one subject.");
+      db.subjects.splice(i, 1);
+      save();
+      renderSubjects();
     }
 
-    // Reports
-    function renderReportsUI() {
-      const mine = state.sessions.filter(s => s.student === state.user.name);
+    function getAgg(studentName) {
+      const mine = db.sessions.filter(s => s.student === studentName);
       const now = new Date();
-      const todayKey = now.toISOString().slice(0, 10);
-      const monthKey = now.toISOString().slice(0, 7);
-      const weekLimit = new Date(now.getTime() - 7 * 86400000);
+      const todayStr = now.toISOString().slice(0, 10);
+      const monthStr = now.toISOString().slice(0, 7);
+      const weekAgo = new Date(now.getTime() - 7 * 86400000);
 
       let secToday = 0, secWeek = 0, secMonth = 0, secAll = 0;
-      const bySub = {};
+      const dateMap = {};
+      const subjectMap = {};
 
       mine.forEach(s => {
         secAll += s.seconds;
-        if (s.timestamp.startsWith(todayKey)) secToday += s.seconds;
-        if (new Date(s.timestamp) >= weekLimit) secWeek += s.seconds;
-        if (s.timestamp.startsWith(monthKey)) secMonth += s.seconds;
-        bySub[s.subject] = (bySub[s.subject] || 0) + s.seconds;
+        const d = s.ts.slice(0, 10);
+        if (!dateMap[d]) dateMap[d] = { seconds: 0, count: 0 };
+        dateMap[d].seconds += s.seconds;
+        dateMap[d].count += 1;
+        subjectMap[s.subject] = (subjectMap[s.subject] || 0) + s.seconds;
+
+        if (s.ts.startsWith(todayStr)) secToday += s.seconds;
+        if (new Date(s.ts) >= weekAgo) secWeek += s.seconds;
+        if (s.ts.startsWith(monthStr)) secMonth += s.seconds;
       });
 
-      document.getElementById("valToday").innerText = (secToday / 3600).toFixed(1) + "h";
-      document.getElementById("valWeek").innerText = (secWeek / 3600).toFixed(1) + "h";
-      document.getElementById("valMonth").innerText = (secMonth / 3600).toFixed(1) + "h";
-      document.getElementById("grandTotalHours").innerText = (secAll / 3600).toFixed(2) + " hrs";
+      return { mine, secToday, secWeek, secMonth, secAll, dateMap, subjectMap };
+    }
 
-      // Update Daily Goal Bar
-      const goalPct = Math.min(100, Math.round((secToday / (state.dailyGoalHours * 3600)) * 100));
-      document.getElementById("goalProgressBar").style.width = goalPct + "%";
-      document.getElementById("goalPercentText").innerText = `${goalPct}% (${(secToday/3600).toFixed(1)} / ${state.dailyGoalHours}h)`;
+    function renderReports() {
+      const { mine, secToday, secWeek, secMonth, secAll, dateMap, subjectMap } = getAgg(db.user.name);
 
-      // Subject Breakdown
-      const subList = document.getElementById("subjectBreakdownList");
-      subList.innerHTML = Object.keys(bySub).length === 0
-        ? `<p style="font-size:13px;color:var(--muted);">Start a timer session to see subject reports.</p>`
-        : Object.entries(bySub).map(([sub, sec]) => {
-            const pct = secAll > 0 ? Math.round((sec / secAll) * 100) : 0;
+      document.getElementById("mToday").innerText = (secToday / 3600).toFixed(1) + "h";
+      document.getElementById("mWeek").innerText = (secWeek / 3600).toFixed(1) + "h";
+      document.getElementById("mMonth").innerText = (secMonth / 3600).toFixed(1) + "h";
+      document.getElementById("totalHoursBadge").innerText = fmtHrs(secAll);
+
+      const pct = Math.min(100, Math.round((secToday / (db.dailyGoal * 3600)) * 100));
+      document.getElementById("goalBar").style.width = pct + "%";
+      document.getElementById("goalPctLabel").innerText = `${pct}% (${(secToday/3600).toFixed(1)}/${db.dailyGoal}h)`;
+
+      const dRows = document.getElementById("studentDateRows");
+      const dates = Object.keys(dateMap).sort().reverse();
+      dRows.innerHTML = dates.length === 0
+        ? `<tr><td colspan="3" style="color:var(--muted);">No records yet.</td></tr>`
+        : dates.map(d => `
+            <tr>
+              <td><strong>${d}</strong></td>
+              <td>${dateMap[d].count}</td>
+              <td class="num">${fmtHrs(dateMap[d].seconds)}</td>
+            </tr>`).join("");
+
+      const sRows = document.getElementById("studentSubjectRows");
+      const subs = Object.keys(subjectMap);
+      sRows.innerHTML = subs.length === 0
+        ? `<tr><td colspan="3" style="color:var(--muted);">No subject logs yet.</td></tr>`
+        : subs.map(sub => {
+            const share = secAll > 0 ? Math.round((subjectMap[sub] / secAll) * 100) : 0;
             return `
-              <div class="item-row" style="flex-direction:column; align-items:stretch;">
-                <div style="display:flex; justify-content:space-between;">
-                  <span class="item-title">${sub}</span>
-                  <span style="color:var(--primary); font-weight:700;">${(sec / 3600).toFixed(2)} hrs (${pct}%)</span>
-                </div>
-                <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-              </div>`;
+              <tr>
+                <td><strong>${sub}</strong></td>
+                <td>${share}%</td>
+                <td class="num">${fmtHrs(subjectMap[sub])}</td>
+              </tr>`;
           }).join("");
 
-      // History
-      const hist = document.getElementById("sessionHistoryList");
-      hist.innerHTML = mine.slice(0, 10).map(s => `
-        <div class="item-row">
+      const hist = document.getElementById("studentHistoryBox");
+      hist.innerHTML = mine.slice(0, 8).map(s => `
+        <div class="row-card">
           <div>
-            <div class="item-title">${s.subject}</div>
-            <div class="item-sub">${new Date(s.timestamp).toLocaleString()}</div>
+            <div class="row-title">${s.subject}</div>
+            <div class="row-sub">${new Date(s.ts).toLocaleString()}</div>
           </div>
-          <div style="font-weight:700; color:var(--accent);">${formatHMS(s.seconds)}</div>
-        </div>`).join("") || `<p style="font-size:13px;color:var(--muted);">No logs yet.</p>`;
+          <div style="font-weight:800; color:var(--neon);">${fmtClock(s.seconds)}</div>
+        </div>`).join("") || `<p style="font-size:12px;color:var(--muted);">No sessions logged.</p>`;
     }
 
-    // Bluetooth Sync
-    async function syncStudentBluetooth() {
-      const msg = document.getElementById("studentBtMsg");
-      msg.innerText = "Searching for Admin Bluetooth receiver...";
-      try {
-        if (navigator.bluetooth) {
-          await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
-        }
-        const mine = state.sessions.filter(s => s.student === state.user.name);
-        const totalSec = mine.reduce((a, b) => a + b.seconds, 0);
-        const subjects = {};
-        mine.forEach(s => subjects[s.subject] = (subjects[s.subject] || 0) + s.seconds);
+    function createPDFBlob(titleLines, syncPayloadObj) {
+      const lines = [...titleLines];
+      if (syncPayloadObj) {
+        const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(syncPayloadObj))));
+        lines.push(`FF_PDF_DATA_START:${b64}:FF_PDF_DATA_END`);
+      }
+      const esc = (t) => t.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      let stream = "BT /F1 10 Tf 36 760 Td 14 TL\n";
+      lines.forEach((ln, idx) => {
+        if (idx > 0) stream += "T*\n";
+        stream += `(${esc(ln.slice(0, 96))}) Tj\n`;
+      });
+      stream += "ET";
 
-        state.syncedMap[state.user.name] = {
-          totalSec,
-          subjects,
-          lastSync: new Date().toLocaleString()
-        };
-        persist();
-        msg.innerText = "✓ Study packet synced via Bluetooth!";
-      } catch (err) {
-        msg.innerText = "Bluetooth active. Ensure Admin device is discoverable.";
+      const objs = [
+        "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+        "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
+        `4 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj\n`,
+        "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n"
+      ];
+
+      let pdf = "%PDF-1.4\n";
+      const pos = [0];
+      objs.forEach(o => { pos.push(pdf.length); pdf += o; });
+      const xref = pdf.length;
+      pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+      for (let i = 1; i <= objs.length; i++) pdf += String(pos[i]).padStart(10, "0") + " 00000 n \n";
+      pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+      return new Blob([pdf], { type: "application/pdf" });
+    }
+
+    async function shareOrSavePDF(blob, filename, msgEl, successText) {
+      const file = new File([blob], filename, { type: "application/pdf" });
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: filename, text: filename, files: [file] });
+          msgEl.innerText = successText;
+          return;
+        }
+      } catch (e) {}
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      msgEl.innerText = `✓ Saved ${filename} to device.`;
+    }
+
+    async function studentExportPDF() {
+      const agg = getAgg(db.user.name);
+      const lines = [
+        `FocusFlow Student Report - ${db.user.name}`,
+        `Total Study: ${fmtHrs(agg.secAll)}`,
+        `Date-Wise Totals:`,
+        ...Object.entries(agg.dateMap).map(([d, v]) => `  ${d}: ${fmtHrs(v.seconds)} (${v.count} sessions)`),
+        `Subject-Wise Totals:`,
+        ...Object.entries(agg.subjectMap).map(([s, sec]) => `  ${s}: ${fmtHrs(sec)}`)
+      ];
+      const payload = {
+        student: db.user.name,
+        totalSec: agg.secAll,
+        dateMap: agg.dateMap,
+        subjectMap: agg.subjectMap
+      };
+      const blob = createPDFBlob(lines, payload);
+      await shareOrSavePDF(blob, `FocusFlow_${db.user.name.replace(/\s+/g, "_")}.pdf`, document.getElementById("studentMsg"), "✓ Student PDF exported/shared!");
+    }
+
+    function getAllAdminRecords() {
+      const map = {};
+      db.sessions.forEach(s => {
+        if (!map[s.student]) map[s.student] = { totalSec: 0, dateMap: {}, subjectMap: {}, source: "Local" };
+        map[s.student].totalSec += s.seconds;
+        const d = s.ts.slice(0, 10);
+        if (!map[s.student].dateMap[d]) map[s.student].dateMap[d] = { seconds: 0, count: 0 };
+        map[s.student].dateMap[d].seconds += s.seconds;
+        map[s.student].dateMap[d].count += 1;
+        map[s.student].subjectMap[s.subject] = (map[s.student].subjectMap[s.subject] || 0) + s.seconds;
+      });
+      Object.entries(db.importedStudents).forEach(([stu, data]) => {
+        map[stu] = data;
+      });
+      return map;
+    }
+
+    async function adminExportAllPDF() {
+      const all = getAllAdminRecords();
+      const lines = [`FocusFlow Master Admin Report (${new Date().toLocaleDateString()})`];
+      Object.entries(all).forEach(([stu, info]) => {
+        lines.push(`Student: ${stu} | Total: ${fmtHrs(info.totalSec)}`);
+        Object.entries(info.dateMap || {}).forEach(([d, v]) => lines.push(`  Date ${d}: ${fmtHrs(v.seconds)}`));
+        Object.entries(info.subjectMap || {}).forEach(([sub, sec]) => lines.push(`  Subject ${sub}: ${fmtHrs(sec)}`));
+      });
+      const blob = createPDFBlob(lines, null);
+      await shareOrSavePDF(blob, `FocusFlow_Admin_Master_Report.pdf`, document.getElementById("adminMsg"), "✓ Admin Master PDF exported/shared!");
+    }
+
+    async function adminImportPDF(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const msg = document.getElementById("adminMsg");
+      const raw = await file.text();
+      const match = raw.match(/FF_PDF_DATA_START:([A-Za-z0-9+/=]+):FF_PDF_DATA_END/);
+      if (match && match[1]) {
+        try {
+          const obj = JSON.parse(decodeURIComponent(escape(atob(match[1]))));
+          db.importedStudents[obj.student] = {
+            totalSec: obj.totalSec || 0,
+            dateMap: obj.dateMap || {},
+            subjectMap: obj.subjectMap || {},
+            source: `PDF (${new Date().toLocaleTimeString()})`
+          };
+          save();
+          renderAdmin();
+          msg.innerText = `✓ Imported ${obj.student}'s study data (${fmtHrs(obj.totalSec || 0)}) from PDF!`;
+          return;
+        } catch (err) {}
+      }
+      msg.innerText = "⚠ No FocusFlow sync tag found in that PDF.";
+    }
+
+    async function bluetoothPing(who) {
+      const msg = document.getElementById(who === "admin" ? "adminMsg" : "studentMsg");
+      msg.innerText = "Scanning nearby Bluetooth devices...";
+      try {
+        if (navigator.bluetooth && navigator.bluetooth.requestDevice) {
+          const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+          msg.innerText = `✓ Nearby device detected: ${dev.name || "Bluetooth Device"}.`;
+        } else {
+          msg.innerText = "Use PDF Export / Import to transfer full reports between devices.";
+        }
+      } catch (e) {
+        msg.innerText = "Bluetooth scan closed. Use PDF Export / Import to sync report data.";
       }
     }
 
-    async function adminBluetoothScan() {
-      const msg = document.getElementById("adminBtMsg");
-      msg.innerText = "Scanning nearby student devices...";
-      try {
-        if (navigator.bluetooth) {
-          await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
-        }
-        msg.innerText = "✓ Bluetooth sync check complete.";
-        renderAdminDashboard();
-      } catch (err) {
-        msg.innerText = "Bluetooth listener active. Student records refreshed.";
-        renderAdminDashboard();
-      }
-    }
-
-    function syncSingleStudentAdmin(studentName) {
-      alert(`Synced latest Bluetooth packet for ${studentName}.`);
-      renderAdminDashboard();
-    }
-
-    function renderAdminDashboard() {
-      const box = document.getElementById("adminRecordsContainer");
-      const combined = {};
-
-      state.sessions.forEach(s => {
-        if (!combined[s.student]) combined[s.student] = { totalSec: 0, lastSync: "On-Device Storage" };
-        combined[s.student].totalSec += s.seconds;
-      });
-      Object.entries(state.syncedMap).forEach(([stu, info]) => {
-        combined[stu] = info;
-      });
-
-      const students = Object.keys(combined);
-      if (students.length === 0) {
-        box.innerHTML = `<p style="font-size:13px;color:var(--muted);">No student records recorded yet.</p>`;
+    function renderAdmin() {
+      const all = getAllAdminRecords();
+      const box = document.getElementById("adminRecordsBox");
+      const names = Object.keys(all);
+      if (names.length === 0) {
+        box.innerHTML = `<p style="font-size:12px;color:var(--muted);">No student records yet. Import a student PDF above.</p>`;
         return;
       }
 
-      box.innerHTML = students.map(stu => `
-        <div class="item-row">
-          <div>
-            <div class="item-title">${stu}</div>
-            <div class="item-sub">${(combined[stu].totalSec / 3600).toFixed(2)} hrs • ${combined[stu].lastSync}</div>
-          </div>
-          <div class="flex-row">
-            <button class="btn btn-primary btn-sm" onclick="syncSingleStudentAdmin('${stu}')">Sync</button>
-            <button class="btn btn-sm" style="background:var(--danger);color:#fff;" onclick="adminPurgeStudent('${stu}')">Delete</button>
-          </div>
-        </div>`).join("");
+      box.innerHTML = names.map(stu => {
+        const info = all[stu];
+        const datesTxt = Object.entries(info.dateMap || {}).map(([d, v]) => `${d}: ${fmtHrs(v.seconds)}`).join(" • ") || "None";
+        const subsTxt = Object.entries(info.subjectMap || {}).map(([s, sec]) => `${s}: ${fmtHrs(sec)}`).join(" • ") || "None";
+        return `
+          <div class="row-card" style="flex-direction:column; align-items:stretch;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <div class="row-title">${stu} — <span style="color:var(--neon);">${fmtHrs(info.totalSec)}</span></div>
+                <div class="row-sub">Source: ${info.source || "Synced"}</div>
+              </div>
+              <button class="btn btn-sm" style="background:var(--neon-red);color:#fff;" onclick="deleteStudentRec('${stu}')">Delete</button>
+            </div>
+            <div class="row-sub" style="margin-top:8px;"><strong>Date-Wise:</strong> ${datesTxt}</div>
+            <div class="row-sub"><strong>Subject-Wise:</strong> ${subsTxt}</div>
+          </div>`;
+      }).join("");
     }
 
-    function adminPurgeStudent(stu) {
-      if (!confirm(`Permanently erase all study records for ${stu}?`)) return;
-      state.sessions = state.sessions.filter(s => s.student !== stu);
-      delete state.syncedMap[stu];
-      persist();
-      renderAdminDashboard();
+    function deleteStudentRec(stu) {
+      if (!confirm(`Permanently delete all records for ${stu}?`)) return;
+      db.sessions = db.sessions.filter(s => s.student !== stu);
+      delete db.importedStudents[stu];
+      save();
+      renderAdmin();
     }
 
-    boot();
+    startHUD();
   </script>
 </body>
 </html>
