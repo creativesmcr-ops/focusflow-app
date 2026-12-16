@@ -34,7 +34,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Generate Gen Z Widget, Bridge & Full Permissions
+      - name: Generate Widget, Live Sync Server & Bridge
         run: |
           python3 -c '
           import os, struct, zlib
@@ -130,7 +130,7 @@ jobs:
                       android:id="@+id/widget_refresh"
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
-                      android:text="↻ Sync Clock"
+                      android:text="↻ Refresh"
                       android:textColor="#34D399"
                       android:textStyle="bold"
                       android:textSize="11sp" />
@@ -303,6 +303,7 @@ jobs:
           import android.content.Intent;
           import android.content.SharedPreferences;
           import android.net.Uri;
+          import android.net.wifi.WifiManager;
           import android.os.Build;
           import android.os.Bundle;
           import android.util.Base64;
@@ -310,12 +311,25 @@ jobs:
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.FileProvider;
           import com.getcapacitor.BridgeActivity;
+          import java.io.BufferedReader;
           import java.io.File;
           import java.io.FileOutputStream;
+          import java.io.InputStreamReader;
+          import java.io.OutputStream;
+          import java.net.InetAddress;
+          import java.net.NetworkInterface;
+          import java.net.ServerSocket;
+          import java.net.Socket;
+          import java.nio.charset.StandardCharsets;
           import java.util.ArrayList;
+          import java.util.Collections;
           import java.util.List;
+          import java.util.Locale;
 
           public class MainActivity extends BridgeActivity {
+              private static ServerSocket syncServer;
+              private static final List<String> incomingQueue = Collections.synchronizedList(new ArrayList<>());
+
               public class GenZBridge {
                   private final Context ctx;
                   GenZBridge(Context ctx) { this.ctx = ctx; }
@@ -339,6 +353,76 @@ jobs:
                       perms.add(Manifest.permission.ACCESS_WIFI_STATE);
                       perms.add(Manifest.permission.CHANGE_WIFI_STATE);
                       ActivityCompat.requestPermissions(MainActivity.this, perms.toArray(new String[0]), 202);
+                  }
+
+                  private String getLocalIp() {
+                      try {
+                          WifiManager wm = (WifiManager) ctx.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                          if (wm != null) {
+                              int ip = wm.getConnectionInfo().getIpAddress();
+                              if (ip != 0) {
+                                  return String.format(Locale.US, "%d.%d.%d.%d", (ip & 0xff), (ip >> 8 & 0xff), (ip >> 16 & 0xff), (ip >> 24 & 0xff));
+                              }
+                          }
+                          for (NetworkInterface nif : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                              for (InetAddress addr : Collections.list(nif.getInetAddresses())) {
+                                  if (!addr.isLoopbackAddress() && addr.getHostAddress().indexOf(\x27:\x27) < 0) {
+                                      return addr.getHostAddress();
+                                  }
+                              }
+                          }
+                      } catch (Exception ignored) {}
+                      return "127.0.0.1";
+                  }
+
+                  @JavascriptInterface
+                  public String startSyncServer(int port) {
+                      try {
+                          if (syncServer == null || syncServer.isClosed()) {
+                              syncServer = new ServerSocket(port);
+                              new Thread(() -> {
+                                  while (!syncServer.isClosed()) {
+                                      try (Socket client = syncServer.accept();
+                                           BufferedReader br = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8))) {
+                                          String line;
+                                          StringBuilder body = new StringBuilder();
+                                          boolean isBody = false;
+                                          while ((line = br.readLine()) != null) {
+                                              if (!isBody) {
+                                                  if (line.isEmpty()) isBody = true;
+                                              } else {
+                                                  body.append(line);
+                                              }
+                                          }
+                                          String payload = body.toString().trim();
+                                          if (!payload.isEmpty()) {
+                                              incomingQueue.add(payload);
+                                          }
+                                          OutputStream os = client.getOutputStream();
+                                          String resp = "HTTP/1.1 200 OK\\r\\nAccess-Control-Allow-Origin: *\\r\\nContent-Length: 2\\r\\n\\r\\nOK";
+                                          os.write(resp.getBytes(StandardCharsets.UTF_8));
+                                          os.flush();
+                                      } catch (Exception ignored) {}
+                                  }
+                              }).start();
+                          }
+                      } catch (Exception ignored) {}
+                      return getLocalIp();
+                  }
+
+                  @JavascriptInterface
+                  public String drainIncomingSyncs() {
+                      synchronized (incomingQueue) {
+                          if (incomingQueue.isEmpty()) return "[]";
+                          StringBuilder sb = new StringBuilder("[");
+                          for (int i = 0; i < incomingQueue.size(); i++) {
+                              if (i > 0) sb.append(",");
+                              sb.append(incomingQueue.get(i));
+                          }
+                          incomingQueue.clear();
+                          sb.append("]");
+                          return sb.toString();
+                      }
                   }
 
                   private Uri saveTempPdf(String b64, String name) throws Exception {
@@ -389,7 +473,7 @@ jobs:
                   }
 
                   @JavascriptInterface
-                  public String consumeWidgetState() {
+                  public String readWidgetLive() {
                       SharedPreferences sp = ctx.getSharedPreferences(FocusFlowWidget.PREFS, Context.MODE_PRIVATE);
                       boolean running = sp.getBoolean("running", false);
                       long startSec = sp.getLong("start_sec", 0L);
@@ -397,7 +481,6 @@ jobs:
                       if (completedSec > 0L) {
                           sp.edit().putLong("completed_sec", 0L).apply();
                       }
-                      FocusFlowWidget.pushAll(ctx);
                       return "{\\"running\\":" + running + ",\\"startSec\\":" + startSec + ",\\"completedSec\\":" + completedSec + "}";
                   }
               }
@@ -415,6 +498,7 @@ jobs:
               manifest = f.read()
 
           perms = """
+              <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.BLUETOOTH" />
               <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
               <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
