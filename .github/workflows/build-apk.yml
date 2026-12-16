@@ -34,7 +34,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Generate Widget, Live Sync Server & Bridge
+      - name: Generate Universal Widget, Stop Bridge, Icon & Permissions
         run: |
           python3 -c '
           import os, struct, zlib
@@ -52,12 +52,12 @@ jobs:
                       if f1 or f2:
                           raw.extend([255, 255, 255, 255])
                       elif in_box:
-                          r = int(99 + (x / w) * 83)
-                          g = int(102 + (y / h) * 83)
-                          b = int(241 - (x / w) * 112)
+                          r = int(79 + (x / w) * 66)
+                          g = int(70 + (y / h) * 78)
+                          b = int(229 - (x / w) * 93)
                           raw.extend([r, g, b, 255])
                       else:
-                          raw.extend([24, 27, 36, 255])
+                          raw.extend([20, 27, 45, 255])
               def chunk(tag, data):
                   return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
               ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
@@ -72,33 +72,33 @@ jobs:
               make_png(192, 192, f"{res}/{d}/ic_launcher_foreground.png")
 
           os.makedirs(f"{res}/drawable", exist_ok=True)
-          with open(f"{res}/drawable/genz_widget_bg.xml", "w") as f:
+          with open(f"{res}/drawable/univ_widget_bg.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#1B1D24" />
-              <corners android:radius="20dp" />
+              <solid android:color="#171E31" />
+              <corners android:radius="18dp" />
               <stroke android:width="1.5dp" android:color="#818CF8" />
           </shape>""")
 
-          with open(f"{res}/drawable/btn_genz_start.xml", "w") as f:
+          with open(f"{res}/drawable/btn_univ_start.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#10B981" />
-              <corners android:radius="12dp" />
+              <solid android:color="#0D9488" />
+              <corners android:radius="11dp" />
           </shape>""")
 
-          with open(f"{res}/drawable/btn_genz_stop.xml", "w") as f:
+          with open(f"{res}/drawable/btn_univ_stop.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#F43F5E" />
-              <corners android:radius="12dp" />
+              <solid android:color="#E11D48" />
+              <corners android:radius="11dp" />
           </shape>""")
 
-          with open(f"{res}/drawable/btn_genz_off.xml", "w") as f:
+          with open(f"{res}/drawable/btn_univ_off.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#2E323F" />
-              <corners android:radius="12dp" />
+              <solid android:color="#2B3654" />
+              <corners android:radius="11dp" />
           </shape>""")
 
           os.makedirs(f"{res}/layout", exist_ok=True)
@@ -108,7 +108,7 @@ jobs:
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               android:orientation="vertical"
-              android:background="@drawable/genz_widget_bg"
+              android:background="@drawable/univ_widget_bg"
               android:padding="12dp">
 
               <LinearLayout
@@ -130,8 +130,8 @@ jobs:
                       android:id="@+id/widget_refresh"
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
-                      android:text="↻ Refresh"
-                      android:textColor="#34D399"
+                      android:text="↻ Sync"
+                      android:textColor="#2DD4BF"
                       android:textStyle="bold"
                       android:textSize="11sp" />
               </LinearLayout>
@@ -141,7 +141,7 @@ jobs:
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
                   android:text="00:00:00"
-                  android:textColor="#F4F4F6"
+                  android:textColor="#F1F5F9"
                   android:textStyle="bold"
                   android:textSize="28sp"
                   android:layout_marginTop="2dp"
@@ -161,7 +161,7 @@ jobs:
                       android:textColor="#FFFFFF"
                       android:textStyle="bold"
                       android:textSize="13sp"
-                      android:background="@drawable/btn_genz_start"
+                      android:background="@drawable/btn_univ_start"
                       android:layout_marginEnd="6dp" />
 
                   <Button
@@ -170,10 +170,10 @@ jobs:
                       android:layout_height="match_parent"
                       android:layout_weight="1"
                       android:text="Stop"
-                      android:textColor="#9CA3AF"
+                      android:textColor="#94A3B8"
                       android:textStyle="bold"
                       android:textSize="13sp"
-                      android:background="@drawable/btn_genz_off"
+                      android:background="@drawable/btn_univ_off"
                       android:layout_marginStart="6dp" />
               </LinearLayout>
           </LinearLayout>""")
@@ -183,7 +183,9 @@ jobs:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:minWidth="220dp"
-              android:minHeight="94dp"
+              android:minHeight="90dp"
+              android:targetCellWidth="4"
+              android:targetCellHeight="2"
               android:updatePeriodMillis="1800000"
               android:initialLayout="@layout/focusflow_widget"
               android:resizeMode="horizontal|vertical"
@@ -214,7 +216,7 @@ jobs:
               public static final String ACT_START = "com.focusflow.offline.ACT_START";
               public static final String ACT_STOP = "com.focusflow.offline.ACT_STOP";
               public static final String ACT_REFRESH = "com.focusflow.offline.ACT_REFRESH";
-              public static final String PREFS = "focusflow_genz_widget_prefs";
+              public static final String PREFS = "focusflow_univ_widget_prefs";
 
               @Override
               public void onReceive(Context context, Intent intent) {
@@ -225,16 +227,25 @@ jobs:
 
                   if (ACT_START.equals(action)) {
                       if (!sp.getBoolean("running", false)) {
-                          sp.edit().putBoolean("running", true).putLong("start_sec", now).putLong("elapsed_sec", 0L).apply();
+                          sp.edit()
+                              .putBoolean("running", true)
+                              .putBoolean("stop_requested", false)
+                              .putLong("start_sec", now)
+                              .putLong("elapsed_sec", 0L)
+                              .apply();
                       }
                       pushAll(context);
                   } else if (ACT_STOP.equals(action)) {
-                      if (sp.getBoolean("running", false)) {
-                          long st = sp.getLong("start_sec", now);
-                          long diff = Math.max(1L, now - st);
-                          long done = sp.getLong("completed_sec", 0L) + diff;
-                          sp.edit().putBoolean("running", false).putLong("start_sec", 0L).putLong("elapsed_sec", 0L).putLong("completed_sec", done).apply();
-                      }
+                      long st = sp.getLong("start_sec", now);
+                      long diff = sp.getBoolean("running", false) ? Math.max(1L, now - st) : 0L;
+                      long done = sp.getLong("completed_sec", 0L) + diff;
+                      sp.edit()
+                          .putBoolean("running", false)
+                          .putBoolean("stop_requested", true)
+                          .putLong("start_sec", 0L)
+                          .putLong("elapsed_sec", 0L)
+                          .putLong("completed_sec", done)
+                          .apply();
                       pushAll(context);
                   } else if (ACT_REFRESH.equals(action)) {
                       pushAll(context);
@@ -266,20 +277,21 @@ jobs:
 
                   RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.focusflow_widget);
                   views.setTextViewText(R.id.widget_clock, fmt(sec));
-                  views.setTextViewText(R.id.widget_badge, running ? "FOCUSFLOW • LIVE" : "FOCUSFLOW • STANDBY");
-                  views.setTextColor(R.id.widget_badge, running ? Color.parseColor("#34D399") : Color.parseColor("#818CF8"));
+                  views.setTextViewText(R.id.widget_badge, running ? "FOCUSFLOW • RUNNING" : "FOCUSFLOW • STANDBY");
+                  views.setTextColor(R.id.widget_badge, running ? Color.parseColor("#2DD4BF") : Color.parseColor("#818CF8"));
 
-                  views.setInt(R.id.btn_w_start, "setBackgroundResource", running ? R.drawable.btn_genz_off : R.drawable.btn_genz_start);
-                  views.setTextColor(R.id.btn_w_start, running ? Color.parseColor("#9CA3AF") : Color.WHITE);
+                  views.setInt(R.id.btn_w_start, "setBackgroundResource", running ? R.drawable.btn_univ_off : R.drawable.btn_univ_start);
+                  views.setTextColor(R.id.btn_w_start, running ? Color.parseColor("#94A3B8") : Color.WHITE);
                   views.setBoolean(R.id.btn_w_start, "setEnabled", !running);
 
-                  views.setInt(R.id.btn_w_stop, "setBackgroundResource", running ? R.drawable.btn_genz_stop : R.drawable.btn_genz_off);
-                  views.setTextColor(R.id.btn_w_stop, running ? Color.WHITE : Color.parseColor("#9CA3AF"));
-                  views.setBoolean(R.id.btn_w_stop, "setEnabled", running);
+                  // Keep Stop clickable whenever running so stopping always works
+                  views.setInt(R.id.btn_w_stop, "setBackgroundResource", running ? R.drawable.btn_univ_stop : R.drawable.btn_univ_off);
+                  views.setTextColor(R.id.btn_w_stop, running ? Color.WHITE : Color.parseColor("#94A3B8"));
+                  views.setBoolean(R.id.btn_w_stop, "setEnabled", true);
 
-                  PendingIntent piStart = PendingIntent.getBroadcast(context, 101, new Intent(context, FocusFlowWidget.class).setAction(ACT_START), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  PendingIntent piStop = PendingIntent.getBroadcast(context, 102, new Intent(context, FocusFlowWidget.class).setAction(ACT_STOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  PendingIntent piRef = PendingIntent.getBroadcast(context, 103, new Intent(context, FocusFlowWidget.class).setAction(ACT_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent piStart = PendingIntent.getBroadcast(context, 301, new Intent(context, FocusFlowWidget.class).setAction(ACT_START), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent piStop = PendingIntent.getBroadcast(context, 302, new Intent(context, FocusFlowWidget.class).setAction(ACT_STOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent piRef = PendingIntent.getBroadcast(context, 303, new Intent(context, FocusFlowWidget.class).setAction(ACT_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
                   views.setOnClickPendingIntent(R.id.btn_w_start, piStart);
                   views.setOnClickPendingIntent(R.id.btn_w_stop, piStop);
@@ -330,9 +342,9 @@ jobs:
               private static ServerSocket syncServer;
               private static final List<String> incomingQueue = Collections.synchronizedList(new ArrayList<>());
 
-              public class GenZBridge {
+              public class UnivBridge {
                   private final Context ctx;
-                  GenZBridge(Context ctx) { this.ctx = ctx; }
+                  UnivBridge(Context ctx) { this.ctx = ctx; }
 
                   @JavascriptInterface
                   public void requestAllPermissions() {
@@ -352,7 +364,7 @@ jobs:
                       perms.add(Manifest.permission.ACCESS_FINE_LOCATION);
                       perms.add(Manifest.permission.ACCESS_WIFI_STATE);
                       perms.add(Manifest.permission.CHANGE_WIFI_STATE);
-                      ActivityCompat.requestPermissions(MainActivity.this, perms.toArray(new String[0]), 202);
+                      ActivityCompat.requestPermissions(MainActivity.this, perms.toArray(new String[0]), 303);
                   }
 
                   private String getLocalIp() {
@@ -456,7 +468,7 @@ jobs:
                               intent.setType("application/pdf");
                               intent.putExtra(Intent.EXTRA_STREAM, uri);
                               intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                              startActivity(Intent.createChooser(intent, "Sync via Bluetooth / Nearby Share / Wi-Fi Direct"));
+                              startActivity(Intent.createChooser(intent, "Share via Bluetooth / Nearby Share / Wi-Fi Direct"));
                           } catch (Exception ignored) {}
                       });
                   }
@@ -466,6 +478,7 @@ jobs:
                       SharedPreferences sp = ctx.getSharedPreferences(FocusFlowWidget.PREFS, Context.MODE_PRIVATE);
                       sp.edit()
                           .putBoolean("running", running)
+                          .putBoolean("stop_requested", false)
                           .putLong("start_sec", startSec)
                           .putLong("elapsed_sec", elapsedSec)
                           .apply();
@@ -476,20 +489,21 @@ jobs:
                   public String readWidgetLive() {
                       SharedPreferences sp = ctx.getSharedPreferences(FocusFlowWidget.PREFS, Context.MODE_PRIVATE);
                       boolean running = sp.getBoolean("running", false);
+                      boolean stopReq = sp.getBoolean("stop_requested", false);
                       long startSec = sp.getLong("start_sec", 0L);
                       long completedSec = sp.getLong("completed_sec", 0L);
-                      if (completedSec > 0L) {
-                          sp.edit().putLong("completed_sec", 0L).apply();
+                      if (completedSec > 0L || stopReq) {
+                          sp.edit().putLong("completed_sec", 0L).putBoolean("stop_requested", false).apply();
                       }
-                      return "{\\"running\\":" + running + ",\\"startSec\\":" + startSec + ",\\"completedSec\\":" + completedSec + "}";
+                      return "{\\"running\\":" + running + ",\\"stopRequested\\":" + stopReq + ",\\"startSec\\":" + startSec + ",\\"completedSec\\":" + completedSec + "}";
                   }
               }
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  new GenZBridge(this).requestAllPermissions();
-                  this.bridge.getWebView().addJavascriptInterface(new GenZBridge(this), "FocusFlowBridge");
+                  new UnivBridge(this).requestAllPermissions();
+                  this.bridge.getWebView().addJavascriptInterface(new UnivBridge(this), "FocusFlowBridge");
               }
           }""")
 
@@ -546,5 +560,5 @@ jobs:
       - name: Upload FocusFlow APK
         uses: actions/upload-artifact@v4
         with:
-          name: FocusFlow-GenZ-APK
+          name: FocusFlow-Universal-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
