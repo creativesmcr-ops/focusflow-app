@@ -34,30 +34,37 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Generate Universal Widget, Stop Bridge, Icon & Permissions
+      - name: Generate Non-Text Study Icon, Widget, Radio Bridge & Permissions
         run: |
           python3 -c '
           import os, struct, zlib
 
+          # Redesigned geometric book + focus ring icon with NO letters ("FF" removed)
           def make_png(w, h, path):
               os.makedirs(os.path.dirname(path), exist_ok=True)
               raw = bytearray()
               for y in range(h):
                   raw.append(0)
                   for x in range(w):
-                      cx, cy = abs(x - w/2), abs(y - h/2)
-                      in_box = cx < w*0.44 and cy < h*0.44
-                      f1 = (48 <= x <= 62 and 54 <= y <= 138) or (48 <= x <= 88 and 54 <= y <= 68) or (48 <= x <= 80 and 88 <= y <= 102)
-                      f2 = (104 <= x <= 118 and 54 <= y <= 138) or (104 <= x <= 144 and 54 <= y <= 68) or (104 <= x <= 136 and 88 <= y <= 102)
-                      if f1 or f2:
+                      dx, dy = abs(x - w*0.5), abs(y - h*0.5)
+                      in_rounded_sq = dx < w*0.43 and dy < h*0.43
+                      # Open book shape in center
+                      book_left = (w*0.24 <= x <= w*0.48) and (h*0.30 <= y <= h*0.70)
+                      book_right = (w*0.52 <= x <= w*0.76) and (h*0.30 <= y <= h*0.70)
+                      # Focus circle accent
+                      dist_sq = (x - w*0.5)**2 + (y - h*0.5)**2
+                      in_ring = (w*0.34)**2 <= dist_sq <= (w*0.39)**2
+                      if book_left or book_right:
                           raw.extend([255, 255, 255, 255])
-                      elif in_box:
-                          r = int(79 + (x / w) * 66)
-                          g = int(70 + (y / h) * 78)
-                          b = int(229 - (x / w) * 93)
+                      elif in_ring:
+                          raw.extend([251, 191, 36, 255])
+                      elif in_rounded_sq:
+                          r = int(37 + (x / w) * 24)
+                          g = int(99 + (y / h) * 49)
+                          b = int(235 - (x / w) * 99)
                           raw.extend([r, g, b, 255])
                       else:
-                          raw.extend([20, 27, 45, 255])
+                          raw.extend([22, 32, 51, 255])
               def chunk(tag, data):
                   return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
               ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
@@ -75,9 +82,9 @@ jobs:
           with open(f"{res}/drawable/univ_widget_bg.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#171E31" />
+              <solid android:color="#151E32" />
               <corners android:radius="18dp" />
-              <stroke android:width="1.5dp" android:color="#818CF8" />
+              <stroke android:width="1.5dp" android:color="#38BDF8" />
           </shape>""")
 
           with open(f"{res}/drawable/btn_univ_start.xml", "w") as f:
@@ -97,7 +104,7 @@ jobs:
           with open(f"{res}/drawable/btn_univ_off.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#2B3654" />
+              <solid android:color="#293859" />
               <corners android:radius="11dp" />
           </shape>""")
 
@@ -122,7 +129,7 @@ jobs:
                       android:layout_height="wrap_content"
                       android:layout_weight="1"
                       android:text="FOCUSFLOW • STANDBY"
-                      android:textColor="#818CF8"
+                      android:textColor="#38BDF8"
                       android:textStyle="bold"
                       android:textSize="11sp" />
 
@@ -141,7 +148,7 @@ jobs:
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
                   android:text="00:00:00"
-                  android:textColor="#F1F5F9"
+                  android:textColor="#EEF4FF"
                   android:textStyle="bold"
                   android:textSize="28sp"
                   android:layout_marginTop="2dp"
@@ -170,7 +177,7 @@ jobs:
                       android:layout_height="match_parent"
                       android:layout_weight="1"
                       android:text="Stop"
-                      android:textColor="#94A3B8"
+                      android:textColor="#93A5C4"
                       android:textStyle="bold"
                       android:textSize="13sp"
                       android:background="@drawable/btn_univ_off"
@@ -278,15 +285,14 @@ jobs:
                   RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.focusflow_widget);
                   views.setTextViewText(R.id.widget_clock, fmt(sec));
                   views.setTextViewText(R.id.widget_badge, running ? "FOCUSFLOW • RUNNING" : "FOCUSFLOW • STANDBY");
-                  views.setTextColor(R.id.widget_badge, running ? Color.parseColor("#2DD4BF") : Color.parseColor("#818CF8"));
+                  views.setTextColor(R.id.widget_badge, running ? Color.parseColor("#2DD4BF") : Color.parseColor("#38BDF8"));
 
                   views.setInt(R.id.btn_w_start, "setBackgroundResource", running ? R.drawable.btn_univ_off : R.drawable.btn_univ_start);
-                  views.setTextColor(R.id.btn_w_start, running ? Color.parseColor("#94A3B8") : Color.WHITE);
+                  views.setTextColor(R.id.btn_w_start, running ? Color.parseColor("#93A5C4") : Color.WHITE);
                   views.setBoolean(R.id.btn_w_start, "setEnabled", !running);
 
-                  // Keep Stop clickable whenever running so stopping always works
                   views.setInt(R.id.btn_w_stop, "setBackgroundResource", running ? R.drawable.btn_univ_stop : R.drawable.btn_univ_off);
-                  views.setTextColor(R.id.btn_w_stop, running ? Color.WHITE : Color.parseColor("#94A3B8"));
+                  views.setTextColor(R.id.btn_w_stop, running ? Color.WHITE : Color.parseColor("#93A5C4"));
                   views.setBoolean(R.id.btn_w_stop, "setEnabled", true);
 
                   PendingIntent piStart = PendingIntent.getBroadcast(context, 301, new Intent(context, FocusFlowWidget.class).setAction(ACT_START), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -311,6 +317,8 @@ jobs:
           with open(f"{java_dir}/MainActivity.java", "w") as f:
               f.write("""package com.focusflow.offline;
           import android.Manifest;
+          import android.bluetooth.BluetoothAdapter;
+          import android.bluetooth.BluetoothManager;
           import android.content.Context;
           import android.content.Intent;
           import android.content.SharedPreferences;
@@ -318,6 +326,7 @@ jobs:
           import android.net.wifi.WifiManager;
           import android.os.Build;
           import android.os.Bundle;
+          import android.provider.Settings;
           import android.util.Base64;
           import android.webkit.JavascriptInterface;
           import androidx.core.app.ActivityCompat;
@@ -342,9 +351,9 @@ jobs:
               private static ServerSocket syncServer;
               private static final List<String> incomingQueue = Collections.synchronizedList(new ArrayList<>());
 
-              public class UnivBridge {
+              public class StudentBridge {
                   private final Context ctx;
-                  UnivBridge(Context ctx) { this.ctx = ctx; }
+                  StudentBridge(Context ctx) { this.ctx = ctx; }
 
                   @JavascriptInterface
                   public void requestAllPermissions() {
@@ -364,10 +373,45 @@ jobs:
                       perms.add(Manifest.permission.ACCESS_FINE_LOCATION);
                       perms.add(Manifest.permission.ACCESS_WIFI_STATE);
                       perms.add(Manifest.permission.CHANGE_WIFI_STATE);
-                      ActivityCompat.requestPermissions(MainActivity.this, perms.toArray(new String[0]), 303);
+                      ActivityCompat.requestPermissions(MainActivity.this, perms.toArray(new String[0]), 404);
                   }
 
-                  private String getLocalIp() {
+                  @JavascriptInterface
+                  public String ensureRadiosEnabled(boolean checkWifi, boolean checkBt) {
+                      boolean wifiOn = true;
+                      boolean btOn = true;
+                      try {
+                          WifiManager wm = (WifiManager) ctx.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                          if (wm != null) wifiOn = wm.isWifiEnabled();
+                      } catch (Exception ignored) {}
+                      try {
+                          BluetoothManager bm = (BluetoothManager) ctx.getSystemService(Context.BLUETOOTH_SERVICE);
+                          BluetoothAdapter ba = bm != null ? bm.getAdapter() : BluetoothAdapter.getDefaultAdapter();
+                          if (ba != null) btOn = ba.isEnabled();
+                      } catch (Exception ignored) {}
+                      return "{\\"wifiOn\\":" + wifiOn + ",\\"btOn\\":" + btOn + "}";
+                  }
+
+                  @JavascriptInterface
+                  public void openWifiSettings() {
+                      runOnUiThread(() -> {
+                          try {
+                              startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                          } catch (Exception ignored) {}
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void promptEnableBluetooth() {
+                      runOnUiThread(() -> {
+                          try {
+                              startActivity(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                          } catch (Exception ignored) {}
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public String getLocalIp() {
                       try {
                           WifiManager wm = (WifiManager) ctx.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
                           if (wm != null) {
@@ -502,8 +546,8 @@ jobs:
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  new UnivBridge(this).requestAllPermissions();
-                  this.bridge.getWebView().addJavascriptInterface(new UnivBridge(this), "FocusFlowBridge");
+                  new StudentBridge(this).requestAllPermissions();
+                  this.bridge.getWebView().addJavascriptInterface(new StudentBridge(this), "FocusFlowBridge");
               }
           }""")
 
@@ -560,5 +604,5 @@ jobs:
       - name: Upload FocusFlow APK
         uses: actions/upload-artifact@v4
         with:
-          name: FocusFlow-Universal-APK
+          name: FocusFlow-Student-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
