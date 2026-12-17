@@ -17,7 +17,6 @@
       --danger: #e11d48;
       --amber: #d97706;
       --radius: 22px;
-      --ui-scale: 1;
     }
     body[data-theme="midnight"] {
       --bg: #0b1120; --surface: #151e32; --surface-2: #1c2842;
@@ -125,9 +124,9 @@
     input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 
     .btn-3d {
-      width: 100%; padding: 13px 14px; border: none; border-radius: var(--radius);
-      font-size: 14px; font-weight: 700; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; gap: 7px;
+      width: 100%; padding: 12px 14px; border: none; border-radius: var(--radius);
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
       transition: transform 0.1s, opacity 0.2s;
     }
     .btn-3d:active { transform: translateY(2px); }
@@ -138,6 +137,8 @@
     .btn-stop { background: var(--danger); color: #ffffff; font-size: 15px; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.2); }
     .btn-soft { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 3px 0 var(--line); }
     .btn-sm { width: auto; padding: 8px 12px; font-size: 12px; border-radius: 11px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 
     .timer-3d-box {
       background: var(--surface-2); border: 1px solid var(--line);
@@ -233,9 +234,9 @@
   <!-- LOGIN VIEW -->
   <div id="loginView" class="wrap">
     <div class="card-3d" style="margin-top: 18px;">
-      <div class="card-head"><span>FocusFlow Sign In</span><span style="color:var(--accent-2);">Accurate & Multi-Sync</span></div>
+      <div class="card-head"><span>FocusFlow Sign In</span><span style="color:var(--accent-2);">Multi-Channel Sync</span></div>
       <p style="font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.45;">
-        Sync over same Wi-Fi, Sync Code, or PDF; accurate widget-to-app timing; customizable theme parts.
+        Share sync via Sync Code, Wi-Fi, Bluetooth, or Quick Share; persistent logs; accurate widget timing.
       </p>
       <select id="roleSelect" onchange="onRoleChange()">
         <option value="student">Student</option>
@@ -308,20 +309,26 @@
     <!-- TAB 3: STUDENT DASHBOARD -->
     <div id="paneDashboard" class="hidden">
       <div class="card-3d">
-        <div class="card-head"><span>Direct Sync & PDF</span><span id="dashTotal" style="color:var(--accent-2);">0h 0m</span></div>
-        <input type="text" id="studentAdminIpInput" placeholder="Admin IP (optional for Wi-Fi scan)" />
+        <div class="card-head"><span>Share Sync & PDF</span><span id="dashTotal" style="color:var(--accent-2);">0h 0m</span></div>
+        <input type="text" id="studentAdminIpInput" placeholder="Admin IP (optional for Wi-Fi Sync)" />
+
         <div class="row" style="margin-bottom:8px;">
-          <button id="btnStudentSync" class="btn-3d btn-teal" onclick="startStudentSyncAsync()">🔄 Wi-Fi Sync</button>
-          <button class="btn-3d btn-soft" onclick="toggleSyncCodeDrawer('student')">🔑 Sync Code</button>
+          <button class="btn-3d btn-teal" onclick="toggleShareSyncHub()">📤 Share Sync</button>
           <button class="btn-3d btn-primary" onclick="togglePdfPanel('student')">📄 PDF</button>
         </div>
 
-        <div id="studentCodeDrawer" class="drawer hidden">
-          <div class="item-sub" style="margin-bottom:6px;">Copy or share this direct code to paste into Admin Sync:</div>
-          <textarea id="studentExportCodeBox" rows="2" readonly style="font-size:11px; margin-bottom:8px;"></textarea>
-          <div class="row">
-            <button class="btn-3d btn-teal" onclick="copyStudentSyncCode()">📋 Copy Code</button>
-            <button class="btn-3d btn-soft" onclick="shareStudentSyncCode()">📤 Share Code</button>
+        <!-- In-App Mechanism: Sync Code, Wi-Fi, Bluetooth, Quick Share -->
+        <div id="shareSyncHub" class="drawer hidden">
+          <div class="card-head" style="margin-bottom:8px;"><span>Choose Sync Share Method</span></div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <button class="btn-3d btn-soft" onclick="openSyncCodePanel()">🔑 Sync Code</button>
+            <button id="btnStudentSync" class="btn-3d btn-teal" onclick="startStudentSyncAsync()">📶 Wi-Fi</button>
+            <button class="btn-3d btn-soft" onclick="shareViaBluetoothChannel()">🔵 Bluetooth</button>
+            <button class="btn-3d btn-primary" onclick="shareViaQuickShareChannel()">⚡ Quick Share</button>
+          </div>
+          <div id="syncCodeBoxWrap" class="hidden">
+            <textarea id="studentExportCodeBox" rows="2" readonly style="font-size:11px; margin-bottom:6px;"></textarea>
+            <button class="btn-3d btn-soft" onclick="copyStudentSyncCode()">📋 Copy Sync Code</button>
           </div>
         </div>
 
@@ -390,7 +397,7 @@
   <!-- ADMIN VIEW -->
   <div id="adminView" class="wrap hidden">
     <div class="card-3d">
-      <div class="card-head"><span>Admin Multi-Method Sync & PDF</span><span id="adminSyncBadge" style="color:var(--accent-2);">Ready</span></div>
+      <div class="card-head"><span>Admin Sync & PDF</span><span id="adminSyncBadge" style="color:var(--accent-2);">Ready</span></div>
       <div id="adminNetInfo" style="font-size:12px; color:var(--muted); margin-bottom:10px; font-weight:700;"></div>
 
       <input type="text" id="adminNoticeInput" placeholder="Notice message for students..." />
@@ -466,7 +473,7 @@
     </div>
   </div>
 
-  <!-- SETTINGS VIEW (THEMES + THEME PARTS + WIDGET + NETWORK) -->
+  <!-- SETTINGS VIEW -->
   <div id="settingsView" class="wrap hidden">
     <div class="card-3d">
       <div class="card-head"><span>Base Theme (7 Styles)</span></div>
@@ -545,7 +552,7 @@
   </div>
 
   <script>
-    const KEY = "focusflow_3d_v17";
+    const KEY = "focusflow_3d_v18";
     const defaultDb = {
       theme: "daylight",
       themeParts: { accent: "default", shape: "default", density: "default" },
@@ -610,7 +617,6 @@
       } catch (e) {}
     }
 
-    // Clamp & deduplicate completed durations so time is always accurate
     function addCompletedSession(rawSec, noteText) {
       if (!db.user || db.user.role !== "student") return;
       const clamped = Math.max(1, Math.min(86400, Math.round(Number(rawSec) || 0)));
@@ -646,7 +652,6 @@
             startMs = null;
             elapsedSec = 0;
             updateTimerUi();
-            // Prefer completedSec from widget; if 0, use appSec
             const finalSec = (w.completedSec && w.completedSec > 0) ? w.completedSec : appSec;
             if (finalSec > 0) addCompletedSession(finalSec, "Stopped from Widget");
             pushWidgetState();
@@ -1061,34 +1066,60 @@
       };
     }
 
-    function toggleSyncCodeDrawer(role) {
-      if (role === "student") {
-        const drawer = document.getElementById("studentCodeDrawer");
-        drawer.classList.toggle("hidden");
-        const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(buildSyncPacket()))));
-        document.getElementById("studentExportCodeBox").value = `FFSYNC:${b64}`;
-      } else {
-        document.getElementById("adminCodeDrawer").classList.toggle("hidden");
-      }
+    function getFormattedSyncCode() {
+      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(buildSyncPacket()))));
+      return `FFSYNC:${b64}`;
+    }
+
+    function toggleShareSyncHub() {
+      document.getElementById("shareSyncHub").classList.toggle("hidden");
+    }
+
+    function openSyncCodePanel() {
+      const wrap = document.getElementById("syncCodeBoxWrap");
+      wrap.classList.toggle("hidden");
+      document.getElementById("studentExportCodeBox").value = getFormattedSyncCode();
     }
 
     function copyStudentSyncCode() {
-      const box = document.getElementById("studentExportCodeBox");
+      const code = getFormattedSyncCode();
+      document.getElementById("studentExportCodeBox").value = code;
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(box.value).catch(() => {});
+        navigator.clipboard.writeText(code).catch(() => {});
       }
       document.getElementById("studentStatus").innerText = "✓ Sync Code copied! Paste it in Admin -> Paste Code.";
     }
 
-    function shareStudentSyncCode() {
-      const code = document.getElementById("studentExportCodeBox").value;
+    function shareViaQuickShareChannel() {
+      const code = getFormattedSyncCode();
+      const sum = studentSummary(db.user.name);
+      const textBody = `FocusFlow Sync (${db.user.name} • ${fmtHM(sum.secAll)})\n${code}`;
       try {
         if (navigator.share) {
-          navigator.share({ title: "FocusFlow Sync Code", text: code }).catch(() => {});
+          navigator.share({ title: "FocusFlow Quick Share Sync", text: textBody }).catch(() => {});
+          document.getElementById("studentStatus").innerText = "✓ Quick Share opened.";
           return;
         }
       } catch (e) {}
       copyStudentSyncCode();
+    }
+
+    function shareViaBluetoothChannel() {
+      try {
+        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.requestAllPermissions === "function") {
+          window.FocusFlowBridge.requestAllPermissions();
+        }
+      } catch (e) {}
+      shareViaQuickShareChannel();
+      document.getElementById("studentStatus").innerText = "✓ Select Bluetooth in the share menu to send Sync Code.";
+    }
+
+    function toggleSyncCodeDrawer(role) {
+      if (role === "student") {
+        openSyncCodePanel();
+      } else {
+        document.getElementById("adminCodeDrawer").classList.toggle("hidden");
+      }
     }
 
     function ingestStudentPacket(data, sourceLabel) {
@@ -1200,8 +1231,8 @@
             setStudentProgress(100, "Synced!");
             if (msg) msg.innerText = `✓ Synced to Admin (${okIp})!`;
           } else {
-            setStudentProgress(100, "Use Sync Code or Admin IP");
-            if (msg) msg.innerText = "Wi-Fi blocked? Tap 'Sync Code' to transfer code directly or enter Admin IP.";
+            setStudentProgress(100, "Use Sync Code / Quick Share / Bluetooth");
+            if (msg) msg.innerText = "Wi-Fi blocked? Tap 'Sync Code', 'Quick Share', or 'Bluetooth' inside Share Sync.";
           }
           isSyncBusy = false;
           if (btn) btn.disabled = false;
