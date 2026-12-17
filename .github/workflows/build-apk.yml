@@ -8,18 +8,12 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
-
-      - name: Set up Java 21
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -34,754 +28,180 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Generate 3D Icon, Two Widgets, Sync Bridge & Permissions
+      - name: Generate Icon, 2x1 & 4x2 Widgets, Shortcuts & Bridge
         run: |
           python3 -c '
-          import os, struct, zlib, math
+          import os, struct, zlib
 
-          def make_3d_png(w, h, path):
+          def make_png(w, h, path):
               os.makedirs(os.path.dirname(path), exist_ok=True)
               raw = bytearray()
               for y in range(h):
                   raw.append(0)
                   for x in range(w):
-                      nx = (x - w * 0.5) / (w * 0.5)
-                      ny = (y - h * 0.5) / (h * 0.5)
-                      in_card = abs(nx) < 0.84 and abs(ny) < 0.84
-                      shade = 1.0 - (nx * 0.18 + ny * 0.22)
-                      left_page = (-0.54 <= nx <= -0.04) and (-0.42 <= ny <= 0.44)
-                      right_page = (0.04 <= nx <= 0.54) and (-0.42 <= ny <= 0.44)
-                      r_dist = math.sqrt(nx * nx + ny * ny)
-                      in_ring = (0.14 <= r_dist <= 0.23)
-                      in_core = (r_dist <= 0.08)
-
-                      if in_core:
-                          raw.extend([30, 41, 59, 255])
-                      elif in_ring:
-                          raw.extend([251, 191, 36, 255])
-                      elif left_page or right_page:
-                          b_shade = 0.92 if left_page else 0.82
-                          raw.extend([int(255 * b_shade), int(252 * b_shade), int(246 * b_shade), 255])
-                      elif in_card:
-                          rr = max(0, min(255, int(42 * shade)))
-                          gg = max(0, min(255, int(118 * shade)))
-                          bb = max(0, min(255, int(232 * shade)))
-                          raw.extend([rr, gg, bb, 255])
-                      else:
-                          raw.extend([19, 28, 46, 255])
-
+                      nx, ny = (x - w*0.5)/(w*0.5), (y - h*0.5)/(h*0.5)
+                      l = (-0.54 <= nx <= -0.04) and (-0.42 <= ny <= 0.44)
+                      r = (0.04 <= nx <= 0.54) and (-0.42 <= ny <= 0.44)
+                      c = (nx*nx + ny*ny) <= 0.04
+                      if c: raw.extend([184,130,40,255])
+                      elif l or r: raw.extend([255,252,247,255])
+                      else: raw.extend([59,91,118,255])
               def chunk(tag, data):
                   return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
               ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
-              png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw))) + chunk(b"IEND", b"")
               with open(path, "wb") as f:
-                  f.write(png)
+                  f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw))) + chunk(b"IEND", b""))
 
           res = "android/app/src/main/res"
-          for d in ["mipmap-mdpi", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"]:
-              make_3d_png(192, 192, f"{res}/{d}/ic_launcher.png")
-              make_3d_png(192, 192, f"{res}/{d}/ic_launcher_round.png")
-              make_3d_png(192, 192, f"{res}/{d}/ic_launcher_foreground.png")
+          for d in ["mipmap-mdpi","mipmap-hdpi","mipmap-xhdpi","mipmap-xxhdpi","mipmap-xxxhdpi"]:
+              make_png(192, 192, f"{res}/{d}/ic_launcher.png")
+              make_png(192, 192, f"{res}/{d}/ic_launcher_round.png")
 
           os.makedirs(f"{res}/drawable", exist_ok=True)
-          with open(f"{res}/drawable/xm_widget_bg.xml", "w") as f:
-              f.write("""<?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#151E32" />
-              <corners android:radius="18dp" />
-              <stroke android:width="1.5dp" android:color="#38BDF8" />
-          </shape>""")
-
-          with open(f"{res}/drawable/btn_xm_start.xml", "w") as f:
-              f.write("""<?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#0D9488" />
-              <corners android:radius="11dp" />
-          </shape>""")
-
-          with open(f"{res}/drawable/btn_xm_stop.xml", "w") as f:
-              f.write("""<?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#E11D48" />
-              <corners android:radius="11dp" />
-          </shape>""")
-
-          with open(f"{res}/drawable/btn_xm_off.xml", "w") as f:
-              f.write("""<?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#293859" />
-              <corners android:radius="11dp" />
-          </shape>""")
+          with open(f"{res}/drawable/w_bg_idle.xml","w") as f:
+              f.write("<shape xmlns:android=\"http://schemas.android.com/apk/res/android\"><solid android:color=\"#272D38\"/><corners android:radius=\"16dp\"/></shape>")
+          with open(f"{res}/drawable/w_bg_active.xml","w") as f:
+              f.write("<shape xmlns:android=\"http://schemas.android.com/apk/res/android\"><solid android:color=\"#1D4E4A\"/><corners android:radius=\"16dp\"/></shape>")
 
           os.makedirs(f"{res}/layout", exist_ok=True)
-          with open(f"{res}/layout/focusflow_widget.xml", "w") as f:
-              f.write("""<?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:orientation="vertical"
-              android:background="@drawable/xm_widget_bg"
-              android:padding="12dp">
+          with open(f"{res}/layout/ff_widget_2x1.xml","w") as f:
+              f.write("""<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                  android:id="@+id/w21_root" android:layout_width="match_parent" android:layout_height="wrap_content"
+                  android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/w_bg_idle" android:padding="10dp">
+                  <TextView android:id="@+id/w21_clock" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                      android:text="00:00:00" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="18sp"/>
+                  <Button android:id="@+id/w21_btn" android:layout_width="wrap_content" android:layout_height="34dp"
+                      android:text="Start" android:textColor="#FFFFFF" android:backgroundTint="#3A6B54" android:textSize="11sp"/>
+              </LinearLayout>""")
 
-              <LinearLayout
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:orientation="horizontal">
-
-                  <TextView
-                      android:id="@+id/widget_badge"
-                      android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:layout_weight="1"
-                      android:text="FOCUSFLOW • STANDBY"
-                      android:textColor="#38BDF8"
-                      android:textStyle="bold"
-                      android:textSize="11sp" />
-
-                  <TextView
-                      android:id="@+id/widget_refresh"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="↻ Sync"
-                      android:textColor="#2DD4BF"
-                      android:textStyle="bold"
-                      android:textSize="11sp" />
-              </LinearLayout>
-
-              <TextView
-                  android:id="@+id/widget_clock"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="00:00:00"
-                  android:textColor="#EEF4FF"
-                  android:textStyle="bold"
-                  android:textSize="28sp"
-                  android:layout_marginTop="2dp"
-                  android:layout_marginBottom="8dp" />
-
-              <LinearLayout
-                  android:layout_width="match_parent"
-                  android:layout_height="40dp"
-                  android:orientation="horizontal">
-
-                  <Button
-                      android:id="@+id/btn_w_start"
-                      android:layout_width="0dp"
-                      android:layout_height="match_parent"
-                      android:layout_weight="1"
-                      android:text="Start"
-                      android:textColor="#FFFFFF"
-                      android:textStyle="bold"
-                      android:textSize="13sp"
-                      android:background="@drawable/btn_xm_start"
-                      android:layout_marginEnd="6dp" />
-
-                  <Button
-                      android:id="@+id/btn_w_stop"
-                      android:layout_width="0dp"
-                      android:layout_height="match_parent"
-                      android:layout_weight="1"
-                      android:text="Stop"
-                      android:textColor="#93A5C4"
-                      android:textStyle="bold"
-                      android:textSize="13sp"
-                      android:background="@drawable/btn_xm_off"
-                      android:layout_marginStart="6dp" />
-              </LinearLayout>
-          </LinearLayout>""")
-
-          with open(f"{res}/layout/focusflow_stats_widget.xml", "w") as f:
-              f.write("""<?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:orientation="horizontal"
-              android:gravity="center_vertical"
-              android:background="@drawable/xm_widget_bg"
-              android:padding="12dp">
-
-              <LinearLayout
-                  android:layout_width="0dp"
-                  android:layout_height="wrap_content"
-                  android:layout_weight="1"
-                  android:orientation="vertical">
-
-                  <TextView
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="FOCUSFLOW TOTAL"
-                      android:textColor="#38BDF8"
-                      android:textStyle="bold"
-                      android:textSize="10sp" />
-
-                  <TextView
-                      android:id="@+id/stats_widget_total"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="0h 0m"
-                      android:textColor="#2DD4BF"
-                      android:textStyle="bold"
-                      android:textSize="20sp"
-                      android:layout_marginTop="2dp" />
-              </LinearLayout>
-
-              <Button
-                  android:id="@+id/btn_stats_refresh"
-                  android:layout_width="wrap_content"
-                  android:layout_height="38dp"
-                  android:paddingStart="14dp"
-                  android:paddingEnd="14dp"
-                  android:text="↻ Sync"
-                  android:textColor="#FFFFFF"
-                  android:textStyle="bold"
-                  android:textSize="12sp"
-                  android:background="@drawable/btn_xm_start" />
-          </LinearLayout>""")
+          with open(f"{res}/layout/ff_widget_4x2.xml","w") as f:
+              f.write("""<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                  android:id="@+id/w42_root" android:layout_width="match_parent" android:layout_height="wrap_content"
+                  android:orientation="vertical" android:background="@drawable/w_bg_idle" android:padding="12dp">
+                  <TextView android:id="@+id/w42_sub" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:text="FOCUSFLOW • TODAY" android:textColor="#93C5FD" android:textStyle="bold" android:textSize="10sp"/>
+                  <TextView android:id="@+id/w42_today" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:text="0h 0m • Set exam" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="16sp" android:layout_marginTop="2dp"/>
+                  <Button android:id="@+id/w42_btn" android:layout_width="match_parent" android:layout_height="38dp"
+                      android:text="Start Focus Session" android:textColor="#FFFFFF" android:backgroundTint="#3A6B54" android:layout_marginTop="8dp"/>
+              </LinearLayout>""")
 
           os.makedirs(f"{res}/xml", exist_ok=True)
-          with open(f"{res}/xml/focusflow_widget_info.xml", "w") as f:
-              f.write("""<?xml version="1.0" encoding="utf-8"?>
-          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-              android:minWidth="220dp"
-              android:minHeight="90dp"
-              android:minResizeWidth="180dp"
-              android:minResizeHeight="72dp"
-              android:targetCellWidth="4"
-              android:targetCellHeight="2"
-              android:updatePeriodMillis="0"
-              android:initialLayout="@layout/focusflow_widget"
-              android:resizeMode="horizontal|vertical"
-              android:widgetCategory="home_screen" />""")
+          with open(f"{res}/xml/ff_w21_info.xml","w") as f:
+              f.write("<appwidget-provider xmlns:android=\"http://schemas.android.com/apk/res/android\" android:minWidth=\"110dp\" android:minHeight=\"40dp\" android:targetCellWidth=\"2\" android:targetCellHeight=\"1\" android:updatePeriodMillis=\"0\" android:initialLayout=\"@layout/ff_widget_2x1\" android:resizeMode=\"horizontal|vertical\" android:widgetCategory=\"home_screen\"/>")
+          with open(f"{res}/xml/ff_w42_info.xml","w") as f:
+              f.write("<appwidget-provider xmlns:android=\"http://schemas.android.com/apk/res/android\" android:minWidth=\"220dp\" android:minHeight=\"90dp\" android:targetCellWidth=\"4\" android:targetCellHeight=\"2\" android:updatePeriodMillis=\"0\" android:initialLayout=\"@layout/ff_widget_4x2\" android:resizeMode=\"horizontal|vertical\" android:widgetCategory=\"home_screen\"/>")
+          with open(f"{res}/xml/focusflow_file_paths.xml","w") as f:
+              f.write("<paths xmlns:android=\"http://schemas.android.com/apk/res/android\"><cache-path name=\"c\" path=\".\"/></paths>")
+          with open(f"{res}/xml/shortcuts.xml","w") as f:
+              f.write("""<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+                  <shortcut android:shortcutId="open_timer" android:enabled="true" android:shortcutShortLabel="@string/app_name">
+                      <intent android:action="android.intent.action.VIEW" android:targetPackage="com.focusflow.offline" android:targetClass="com.focusflow.offline.MainActivity"/>
+                  </shortcut>
+              </shortcuts>""")
 
-          with open(f"{res}/xml/focusflow_stats_widget_info.xml", "w") as f:
-              f.write("""<?xml version="1.0" encoding="utf-8"?>
-          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-              android:minWidth="220dp"
-              android:minHeight="60dp"
-              android:minResizeWidth="180dp"
-              android:minResizeHeight="48dp"
-              android:targetCellWidth="4"
-              android:targetCellHeight="1"
-              android:updatePeriodMillis="0"
-              android:initialLayout="@layout/focusflow_stats_widget"
-              android:resizeMode="horizontal|vertical"
-              android:widgetCategory="home_screen" />""")
-
-          with open(f"{res}/xml/focusflow_file_paths.xml", "w") as f:
-              f.write("""<?xml version="1.0" encoding="utf-8"?>
-          <paths xmlns:android="http://schemas.android.com/apk/res/android">
-              <cache-path name="shared_reports" path="." />
-              <external-cache-path name="ext_shared_reports" path="." />
-          </paths>""")
-
-          java_dir = "android/app/src/main/java/com/focusflow/offline"
-          os.makedirs(java_dir, exist_ok=True)
-          with open(f"{java_dir}/FocusFlowWidget.java", "w") as f:
+          jdir = "android/app/src/main/java/com/focusflow/offline"
+          os.makedirs(jdir, exist_ok=True)
+          with open(f"{jdir}/FocusFlowWidget2x1.java","w") as f:
               f.write("""package com.focusflow.offline;
           import android.app.PendingIntent;
-          import android.appwidget.AppWidgetManager;
-          import android.appwidget.AppWidgetProvider;
-          import android.content.ComponentName;
-          import android.content.Context;
-          import android.content.Intent;
-          import android.content.SharedPreferences;
-          import android.graphics.Color;
+          import android.appwidget.*;
+          import android.content.*;
           import android.widget.RemoteViews;
-
-          public class FocusFlowWidget extends AppWidgetProvider {
-              public static final String ACT_START = "com.focusflow.offline.ACT_START";
-              public static final String ACT_STOP = "com.focusflow.offline.ACT_STOP";
-              public static final String ACT_REFRESH = "com.focusflow.offline.ACT_REFRESH";
-              public static final String PREFS = "focusflow_xm_widget_prefs";
-
-              @Override
-              public void onReceive(Context context, Intent intent) {
-                  super.onReceive(context, intent);
-                  SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-                  String action = intent.getAction();
-                  long now = System.currentTimeMillis() / 1000L;
-
-                  if (ACT_START.equals(action)) {
-                      if (!sp.getBoolean("running", false)) {
-                          sp.edit()
-                              .putBoolean("running", true)
-                              .putBoolean("stop_requested", false)
-                              .putLong("start_sec", now)
-                              .putLong("elapsed_sec", 0L)
-                              .apply();
-                      }
-                      pushAll(context);
-                  } else if (ACT_STOP.equals(action)) {
-                      long done = sp.getLong("completed_sec", 0L);
-                      if (sp.getBoolean("running", false)) {
-                          long st = sp.getLong("start_sec", now);
-                          long diff = Math.max(1L, Math.min(86400L, now - st));
-                          done = Math.min(86400L, done + diff);
-                      }
-                      sp.edit()
-                          .putBoolean("running", false)
-                          .putBoolean("stop_requested", true)
-                          .putLong("start_sec", 0L)
-                          .putLong("elapsed_sec", 0L)
-                          .putLong("completed_sec", done)
-                          .apply();
-                      pushAll(context);
-                  } else if (ACT_REFRESH.equals(action)) {
-                      pushAll(context);
+          public class FocusFlowWidget2x1 extends AppWidgetProvider {
+              public static final String ACT = "com.focusflow.offline.TOGGLE";
+              public void onReceive(Context c, Intent i) {
+                  super.onReceive(c, i);
+                  if (ACT.equals(i.getAction())) {
+                      SharedPreferences sp = c.getSharedPreferences("ff_w", Context.MODE_PRIVATE);
+                      boolean run = !sp.getBoolean("run", false);
+                      sp.edit().putBoolean("run", run).putLong("st", System.currentTimeMillis()/1000L).apply();
+                      push(c); FocusFlowWidget4x2.push(c);
                   }
               }
-
-              public static void pushAll(Context context) {
-                  AppWidgetManager mgr = AppWidgetManager.getInstance(context);
-                  int[] ids = mgr.getAppWidgetIds(new ComponentName(context, FocusFlowWidget.class));
-                  for (int id : ids) {
-                      renderOne(context, mgr, id);
-                  }
-                  FocusFlowStatsWidget.pushAll(context);
-              }
-
-              static String fmt(long sec) {
-                  long safe = Math.max(0L, Math.min(86400L, sec));
-                  long h = safe / 3600L;
-                  long m = (safe % 3600L) / 60L;
-                  long s = safe % 60L;
-                  return String.format("%02d:%02d:%02d", h, m, s);
-              }
-
-              static void renderOne(Context context, AppWidgetManager mgr, int widgetId) {
-                  SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-                  boolean running = sp.getBoolean("running", false);
-                  long now = System.currentTimeMillis() / 1000L;
-                  long st = sp.getLong("start_sec", now);
-                  long sec = running
-                      ? Math.max(0L, Math.min(86400L, now - Math.min(st, now)))
-                      : sp.getLong("elapsed_sec", 0L);
-
-                  RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.focusflow_widget);
-                  views.setTextViewText(R.id.widget_clock, fmt(sec));
-                  views.setTextViewText(R.id.widget_badge, running ? "FOCUSFLOW • RUNNING" : "FOCUSFLOW • STANDBY");
-                  views.setTextColor(R.id.widget_badge, running ? Color.parseColor("#2DD4BF") : Color.parseColor("#38BDF8"));
-
-                  views.setInt(R.id.btn_w_start, "setBackgroundResource", running ? R.drawable.btn_xm_off : R.drawable.btn_xm_start);
-                  views.setTextColor(R.id.btn_w_start, running ? Color.parseColor("#93A5C4") : Color.WHITE);
-                  views.setBoolean(R.id.btn_w_start, "setEnabled", !running);
-
-                  views.setInt(R.id.btn_w_stop, "setBackgroundResource", running ? R.drawable.btn_xm_stop : R.drawable.btn_xm_off);
-                  views.setTextColor(R.id.btn_w_stop, running ? Color.WHITE : Color.parseColor("#93A5C4"));
-                  views.setBoolean(R.id.btn_w_stop, "setEnabled", true);
-
-                  PendingIntent piStart = PendingIntent.getBroadcast(context, 801, new Intent(context, FocusFlowWidget.class).setAction(ACT_START), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  PendingIntent piStop = PendingIntent.getBroadcast(context, 802, new Intent(context, FocusFlowWidget.class).setAction(ACT_STOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  PendingIntent piRef = PendingIntent.getBroadcast(context, 803, new Intent(context, FocusFlowWidget.class).setAction(ACT_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-                  views.setOnClickPendingIntent(R.id.btn_w_start, piStart);
-                  views.setOnClickPendingIntent(R.id.btn_w_stop, piStop);
-                  views.setOnClickPendingIntent(R.id.widget_refresh, piRef);
-
-                  mgr.updateAppWidget(widgetId, views);
-              }
-
-              @Override
-              public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
-                  for (int id : appWidgetIds) {
-                      renderOne(context, appWidgetManager, id);
+              public static void push(Context c) {
+                  AppWidgetManager m = AppWidgetManager.getInstance(c);
+                  SharedPreferences sp = c.getSharedPreferences("ff_w", Context.MODE_PRIVATE);
+                  boolean run = sp.getBoolean("run", false);
+                  for (int id : m.getAppWidgetIds(new ComponentName(c, FocusFlowWidget2x1.class))) {
+                      RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.ff_widget_2x1);
+                      v.setInt(R.id.w21_root, "setBackgroundResource", run ? R.drawable.w_bg_active : R.drawable.w_bg_idle);
+                      v.setTextViewText(R.id.w21_btn, run ? "Stop" : "Start");
+                      v.setTextViewText(R.id.w21_clock, run ? "ACTIVE" : "00:00:00");
+                      v.setOnClickPendingIntent(R.id.w21_btn, PendingIntent.getBroadcast(c, 1, new Intent(c, FocusFlowWidget2x1.class).setAction(ACT), PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+                      m.updateAppWidget(id, v);
                   }
               }
+              public void onUpdate(Context c, AppWidgetManager m, int[] ids) { push(c); }
           }""")
 
-          with open(f"{java_dir}/FocusFlowStatsWidget.java", "w") as f:
+          with open(f"{jdir}/FocusFlowWidget4x2.java","w") as f:
               f.write("""package com.focusflow.offline;
           import android.app.PendingIntent;
-          import android.appwidget.AppWidgetManager;
-          import android.appwidget.AppWidgetProvider;
-          import android.content.ComponentName;
-          import android.content.Context;
-          import android.content.Intent;
-          import android.content.SharedPreferences;
+          import android.appwidget.*;
+          import android.content.*;
           import android.widget.RemoteViews;
-
-          public class FocusFlowStatsWidget extends AppWidgetProvider {
-              public static void pushAll(Context context) {
-                  AppWidgetManager mgr = AppWidgetManager.getInstance(context);
-                  int[] ids = mgr.getAppWidgetIds(new ComponentName(context, FocusFlowStatsWidget.class));
-                  for (int id : ids) {
-                      renderStats(context, mgr, id);
+          public class FocusFlowWidget4x2 extends AppWidgetProvider {
+              public static void push(Context c) {
+                  AppWidgetManager m = AppWidgetManager.getInstance(c);
+                  SharedPreferences sp = c.getSharedPreferences("ff_w", Context.MODE_PRIVATE);
+                  boolean run = sp.getBoolean("run", false);
+                  for (int id : m.getAppWidgetIds(new ComponentName(c, FocusFlowWidget4x2.class))) {
+                      RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.ff_widget_4x2);
+                      v.setInt(R.id.w42_root, "setBackgroundResource", run ? R.drawable.w_bg_active : R.drawable.w_bg_idle);
+                      v.setTextViewText(R.id.w42_today, sp.getString("today", "0h 0m") + " • " + sp.getString("exam", "Set exam"));
+                      v.setTextViewText(R.id.w42_btn, run ? "Stop Active Session" : "Start Focus Session");
+                      v.setOnClickPendingIntent(R.id.w42_btn, PendingIntent.getBroadcast(c, 2, new Intent(c, FocusFlowWidget2x1.class).setAction(FocusFlowWidget2x1.ACT), PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+                      m.updateAppWidget(id, v);
                   }
               }
-
-              static void renderStats(Context context, AppWidgetManager mgr, int widgetId) {
-                  SharedPreferences sp = context.getSharedPreferences(FocusFlowWidget.PREFS, Context.MODE_PRIVATE);
-                  String totalStr = sp.getString("total_hm", "0h 0m");
-                  RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.focusflow_stats_widget);
-                  views.setTextViewText(R.id.stats_widget_total, totalStr);
-
-                  PendingIntent piRef = PendingIntent.getBroadcast(
-                      context,
-                      809,
-                      new Intent(context, FocusFlowWidget.class).setAction(FocusFlowWidget.ACT_REFRESH),
-                      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                  );
-                  views.setOnClickPendingIntent(R.id.btn_stats_refresh, piRef);
-                  mgr.updateAppWidget(widgetId, views);
-              }
-
-              @Override
-              public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
-                  for (int id : appWidgetIds) {
-                      renderStats(context, appWidgetManager, id);
-                  }
-              }
+              public void onUpdate(Context c, AppWidgetManager m, int[] ids) { push(c); }
           }""")
 
-          with open(f"{java_dir}/MainActivity.java", "w") as f:
+          with open(f"{jdir}/MainActivity.java","w") as f:
               f.write("""package com.focusflow.offline;
-          import android.Manifest;
-          import android.content.Context;
-          import android.content.Intent;
-          import android.content.SharedPreferences;
+          import android.content.*;
           import android.net.Uri;
-          import android.net.wifi.WifiManager;
-          import android.os.Build;
           import android.os.Bundle;
-          import android.provider.Settings;
           import android.util.Base64;
           import android.webkit.JavascriptInterface;
-          import androidx.core.app.ActivityCompat;
           import androidx.core.content.FileProvider;
           import com.getcapacitor.BridgeActivity;
-          import java.io.BufferedReader;
-          import java.io.File;
-          import java.io.FileOutputStream;
-          import java.io.InputStreamReader;
-          import java.io.OutputStream;
-          import java.net.DatagramPacket;
-          import java.net.DatagramSocket;
-          import java.net.InetAddress;
-          import java.net.InetSocketAddress;
-          import java.net.InterfaceAddress;
-          import java.net.NetworkInterface;
-          import java.net.ServerSocket;
-          import java.net.Socket;
-          import java.nio.charset.StandardCharsets;
-          import java.util.ArrayList;
-          import java.util.Collections;
-          import java.util.List;
-          import java.util.Locale;
-
+          import java.io.*;
           public class MainActivity extends BridgeActivity {
-              private static ServerSocket syncServer;
-              private static DatagramSocket beaconSocket;
-              private static volatile boolean beaconRunning = false;
-              private static final List<String> incomingQueue = Collections.synchronizedList(new ArrayList<>());
-
-              public class FocusBridge {
-                  private final Context ctx;
-                  FocusBridge(Context ctx) { this.ctx = ctx; }
-
-                  @JavascriptInterface
-                  public void requestAllPermissions() {
-                      List<String> perms = new ArrayList<>();
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                          perms.add(Manifest.permission.POST_NOTIFICATIONS);
-                          perms.add(Manifest.permission.NEARBY_WIFI_DEVICES);
-                      }
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                          perms.add(Manifest.permission.BLUETOOTH_SCAN);
-                          perms.add(Manifest.permission.BLUETOOTH_CONNECT);
-                          perms.add(Manifest.permission.BLUETOOTH_ADVERTISE);
-                      } else {
-                          perms.add(Manifest.permission.BLUETOOTH);
-                          perms.add(Manifest.permission.BLUETOOTH_ADMIN);
-                      }
-                      perms.add(Manifest.permission.ACCESS_FINE_LOCATION);
-                      perms.add(Manifest.permission.ACCESS_WIFI_STATE);
-                      perms.add(Manifest.permission.CHANGE_WIFI_STATE);
-                      ActivityCompat.requestPermissions(MainActivity.this, perms.toArray(new String[0]), 808);
+              public class Bridge {
+                  @JavascriptInterface public void setWidgetState(boolean run, long st, long el, String today, String top, String exam) {
+                      getSharedPreferences("ff_w", MODE_PRIVATE).edit().putBoolean("run", run).putString("today", today).putString("exam", exam).apply();
+                      FocusFlowWidget2x1.push(MainActivity.this); FocusFlowWidget4x2.push(MainActivity.this);
                   }
-
-                  @JavascriptInterface
-                  public void openAppDetails() {
-                      runOnUiThread(() -> {
-                          try {
-                              Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                              i.setData(Uri.parse("package:" + ctx.getPackageName()));
-                              i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                              startActivity(i);
-                          } catch (Exception ignored) {}
-                      });
+                  @JavascriptInterface public void openPdf(String b64, String name) {
+                      runOnUiThread(() -> { try { File f = new File(getCacheDir(), name); try (FileOutputStream o = new FileOutputStream(f)) { o.write(Base64.decode(b64, 0)); }
+                          Uri u = FileProvider.getUriForFile(MainActivity.this, getPackageName()+".fileprovider", f);
+                          startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u,"application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK)); } catch(Exception ignored){} });
                   }
-
-                  @JavascriptInterface
-                  public String getLocalIp() {
-                      try {
-                          WifiManager wm = (WifiManager) ctx.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-                          if (wm != null) {
-                              int ip = wm.getConnectionInfo().getIpAddress();
-                              if (ip != 0) {
-                                  return String.format(Locale.US, "%d.%d.%d.%d", (ip & 0xff), (ip >> 8 & 0xff), (ip >> 16 & 0xff), (ip >> 24 & 0xff));
-                              }
-                          }
-                          for (NetworkInterface nif : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                              for (InetAddress addr : Collections.list(nif.getInetAddresses())) {
-                                  if (!addr.isLoopbackAddress() && addr.getHostAddress().indexOf(\x27:\x27) < 0) {
-                                      return addr.getHostAddress();
-                                  }
-                              }
-                          }
-                      } catch (Exception ignored) {}
-                      return "127.0.0.1";
-                  }
-
-                  private List<InetAddress> getBroadcastTargets() {
-                      List<InetAddress> list = new ArrayList<>();
-                      try {
-                          list.add(InetAddress.getByName("255.255.255.255"));
-                          for (NetworkInterface nif : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                              if (!nif.isUp() || nif.isLoopback()) continue;
-                              for (InterfaceAddress ia : nif.getInterfaceAddresses()) {
-                                  if (ia.getBroadcast() != null && !list.contains(ia.getBroadcast())) {
-                                      list.add(ia.getBroadcast());
-                                  }
-                              }
-                          }
-                      } catch (Exception ignored) {}
-                      return list;
-                  }
-
-                  @JavascriptInterface
-                  public String startAdminAutoDiscovery(int tcpPort, int udpPort) {
-                      startSyncServer(tcpPort);
-                      if (!beaconRunning) {
-                          beaconRunning = true;
-                          new Thread(() -> {
-                              try {
-                                  beaconSocket = new DatagramSocket();
-                                  beaconSocket.setBroadcast(true);
-                                  while (beaconRunning) {
-                                      String msg = "FOCUSFLOW_ADMIN:" + getLocalIp() + ":" + tcpPort;
-                                      byte[] buf = msg.getBytes(StandardCharsets.UTF_8);
-                                      for (InetAddress target : getBroadcastTargets()) {
-                                          try {
-                                              beaconSocket.send(new DatagramPacket(buf, buf.length, target, udpPort));
-                                          } catch (Exception ignored) {}
-                                      }
-                                      Thread.sleep(3000L);
-                                  }
-                              } catch (Exception ignored) {}
-                          }).start();
-                      }
-                      return getLocalIp();
-                  }
-
-                  @JavascriptInterface
-                  public String discoverAdminIpUdp(int udpPort, int timeoutMs) {
-                      try (DatagramSocket sock = new DatagramSocket(udpPort)) {
-                          sock.setBroadcast(true);
-                          sock.setSoTimeout(timeoutMs);
-                          byte[] buf = new byte[256];
-                          DatagramPacket pkt = new DatagramPacket(buf, buf.length);
-                          sock.receive(pkt);
-                          String text = new String(pkt.getData(), 0, pkt.getLength(), StandardCharsets.UTF_8).trim();
-                          if (text.startsWith("FOCUSFLOW_ADMIN:")) {
-                              String[] parts = text.split(":");
-                              if (parts.length >= 2) return parts[1];
-                          }
-                          if (pkt.getAddress() != null) return pkt.getAddress().getHostAddress();
-                      } catch (Exception ignored) {}
-                      return "";
-                  }
-
-                  @JavascriptInterface
-                  public boolean sendSyncPacketNative(String host, int port, String jsonPayload) {
-                      try (Socket sock = new Socket()) {
-                          sock.connect(new InetSocketAddress(host, port), 500);
-                          sock.setSoTimeout(500);
-                          OutputStream os = sock.getOutputStream();
-                          byte[] body = jsonPayload.getBytes(StandardCharsets.UTF_8);
-                          String req = "POST /sync HTTP/1.1\\r\\nHost: " + host + "\\r\\nContent-Type: application/json\\r\\nContent-Length: " + body.length + "\\r\\nConnection: close\\r\\n\\r\\n";
-                          os.write(req.getBytes(StandardCharsets.UTF_8));
-                          os.write(body);
-                          os.flush();
-                          BufferedReader br = new BufferedReader(new InputStreamReader(sock.getInputStream(), StandardCharsets.UTF_8));
-                          String statusLine = br.readLine();
-                          return statusLine != null && statusLine.contains("200");
-                      } catch (Exception e) {
-                          return false;
-                      }
-                  }
-
-                  @JavascriptInterface
-                  public String startSyncServer(int port) {
-                      try {
-                          if (syncServer == null || syncServer.isClosed()) {
-                              syncServer = new ServerSocket(port);
-                              new Thread(() -> {
-                                  while (!syncServer.isClosed()) {
-                                      try (Socket client = syncServer.accept();
-                                           BufferedReader br = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8))) {
-                                          String line;
-                                          StringBuilder body = new StringBuilder();
-                                          boolean isBody = false;
-                                          while ((line = br.readLine()) != null) {
-                                              if (!isBody) {
-                                                  if (line.isEmpty()) isBody = true;
-                                              } else {
-                                                  body.append(line);
-                                              }
-                                          }
-                                          String payload = body.toString().trim();
-                                          if (!payload.isEmpty()) {
-                                              incomingQueue.add(payload);
-                                          }
-                                          OutputStream os = client.getOutputStream();
-                                          String resp = "HTTP/1.1 200 OK\\r\\nContent-Type: text/plain\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nOK";
-                                          os.write(resp.getBytes(StandardCharsets.UTF_8));
-                                          os.flush();
-                                      } catch (Exception ignored) {}
-                                  }
-                              }).start();
-                          }
-                      } catch (Exception ignored) {}
-                      return getLocalIp();
-                  }
-
-                  @JavascriptInterface
-                  public String drainIncomingSyncs() {
-                      synchronized (incomingQueue) {
-                          if (incomingQueue.isEmpty()) return "[]";
-                          StringBuilder sb = new StringBuilder("[");
-                          for (int i = 0; i < incomingQueue.size(); i++) {
-                              if (i > 0) sb.append(",");
-                              sb.append(incomingQueue.get(i));
-                          }
-                          incomingQueue.clear();
-                          sb.append("]");
-                          return sb.toString();
-                      }
-                  }
-
-                  private Uri saveTempPdf(String b64, String name) throws Exception {
-                      byte[] data = Base64.decode(b64, Base64.DEFAULT);
-                      File file = new File(ctx.getCacheDir(), name);
-                      try (FileOutputStream fos = new FileOutputStream(file)) {
-                          fos.write(data);
-                      }
-                      return FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", file);
-                  }
-
-                  @JavascriptInterface
-                  public void openPdf(String b64, String name) {
-                      runOnUiThread(() -> {
-                          try {
-                              Uri uri = saveTempPdf(b64, name);
-                              Intent intent = new Intent(Intent.ACTION_VIEW);
-                              intent.setDataAndType(uri, "application/pdf");
-                              intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                              startActivity(Intent.createChooser(intent, "Open PDF"));
-                          } catch (Exception ignored) {}
-                      });
-                  }
-
-                  @JavascriptInterface
-                  public void shareFile(String b64, String name) {
-                      runOnUiThread(() -> {
-                          try {
-                              Uri uri = saveTempPdf(b64, name);
-                              Intent intent = new Intent(Intent.ACTION_SEND);
-                              intent.setType("application/pdf");
-                              intent.putExtra(Intent.EXTRA_STREAM, uri);
-                              intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                              startActivity(Intent.createChooser(intent, "Share PDF"));
-                          } catch (Exception ignored) {}
-                      });
-                  }
-
-                  @JavascriptInterface
-                  public void setWidgetState(boolean running, long startSec, long elapsedSec, String totalHm) {
-                      SharedPreferences sp = ctx.getSharedPreferences(FocusFlowWidget.PREFS, Context.MODE_PRIVATE);
-                      sp.edit()
-                          .putBoolean("running", running)
-                          .putBoolean("stop_requested", false)
-                          .putLong("start_sec", startSec)
-                          .putLong("elapsed_sec", elapsedSec)
-                          .putString("total_hm", totalHm != null ? totalHm : "0h 0m")
-                          .apply();
-                      FocusFlowWidget.pushAll(ctx);
-                  }
-
-                  @JavascriptInterface
-                  public String readWidgetLive() {
-                      SharedPreferences sp = ctx.getSharedPreferences(FocusFlowWidget.PREFS, Context.MODE_PRIVATE);
-                      boolean running = sp.getBoolean("running", false);
-                      boolean stopReq = sp.getBoolean("stop_requested", false);
-                      long startSec = sp.getLong("start_sec", 0L);
-                      long completedSec = sp.getLong("completed_sec", 0L);
-                      if (completedSec > 0L || stopReq) {
-                          sp.edit().putLong("completed_sec", 0L).putBoolean("stop_requested", false).apply();
-                      }
-                      return "{\\"running\\":" + running + ",\\"stopRequested\\":" + stopReq + ",\\"startSec\\":" + startSec + ",\\"completedSec\\":" + completedSec + "}";
+                  @JavascriptInterface public void shareFile(String b64, String name) {
+                      runOnUiThread(() -> { try { File f = new File(getCacheDir(), name); try (FileOutputStream o = new FileOutputStream(f)) { o.write(Base64.decode(b64, 0)); }
+                          Uri u = FileProvider.getUriForFile(MainActivity.this, getPackageName()+".fileprovider", f);
+                          startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share PDF")); } catch(Exception ignored){} });
                   }
               }
-
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  new FocusBridge(this).requestAllPermissions();
-                  this.bridge.getWebView().addJavascriptInterface(new FocusBridge(this), "FocusFlowBridge");
+              protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  this.bridge.getWebView().addJavascriptInterface(new Bridge(), "FocusFlowBridge");
               }
           }""")
 
-          manifest_path = "android/app/src/main/AndroidManifest.xml"
-          with open(manifest_path, "r") as f:
-              manifest = f.read()
-
-          if "android:usesCleartextTraffic" not in manifest:
-              manifest = manifest.replace("<application", "<application android:usesCleartextTraffic=\"true\"")
-
-          perms = """
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.BLUETOOTH" />
-              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
-              <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
-              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-              <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
-              <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" />
-              <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-              <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
-              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-              <uses-permission android:name="android.permission.WAKE_LOCK" />
-          """
-          provider_and_receivers = """
-              <provider
-                  android:name="androidx.core.content.FileProvider"
-                  android:authorities="${applicationId}.fileprovider"
-                  android:exported="false"
-                  android:grantUriPermissions="true">
-                  <meta-data
-                      android:name="android.support.FILE_PROVIDER_PATHS"
-                      android:resource="@xml/focusflow_file_paths" />
+          mp = "android/app/src/main/AndroidManifest.xml"
+          m = open(mp).read()
+          m = m.replace("<application", "<application android:usesCleartextTraffic=\"true\"")
+          m = m.replace("</application>", """
+              <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true">
+                  <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/focusflow_file_paths"/>
               </provider>
-              <receiver android:name=".FocusFlowWidget" android:exported="true">
-                  <intent-filter>
-                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                      <action android:name="com.focusflow.offline.ACT_START" />
-                      <action android:name="com.focusflow.offline.ACT_STOP" />
-                      <action android:name="com.focusflow.offline.ACT_REFRESH" />
-                  </intent-filter>
-                  <meta-data android:name="android.appwidget.provider" android:resource="@xml/focusflow_widget_info" />
-              </receiver>
-              <receiver android:name=".FocusFlowStatsWidget" android:exported="true">
-                  <intent-filter>
-                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                  </intent-filter>
-                  <meta-data android:name="android.appwidget.provider" android:resource="@xml/focusflow_stats_widget_info" />
-              </receiver>
-          """
-          manifest = manifest.replace("<application", perms + "\n    <application")
-          manifest = manifest.replace("</application>", provider_and_receivers + "\n    </application>")
-          with open(manifest_path, "w") as f:
-              f.write(manifest)
+              <receiver android:name=".FocusFlowWidget2x1" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/><action android:name="com.focusflow.offline.TOGGLE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/ff_w21_info"/></receiver>
+              <receiver android:name=".FocusFlowWidget4x2" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/ff_w42_info"/></receiver>
+          </application>""")
+          open(mp,"w").write(m)
           '
 
       - name: Build Debug APK
@@ -793,5 +213,5 @@ jobs:
       - name: Upload FocusFlow APK
         uses: actions/upload-artifact@v4
         with:
-          name: FocusFlow-3D-APK
+          name: FocusFlow-Redesign-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
