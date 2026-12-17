@@ -1,4 +1,4 @@
-name: Build FocusFlow APK
+name: Build FocusFlow Android APK
 
 on:
   push:
@@ -9,290 +9,212 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Prepare Web Assets & Capacitor
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Prepare web directory & Capacitor
         run: |
           mkdir -p www
-          cp index.html www/index.html
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "FocusFlow" "com.focusflow.offline" --web-dir=www
-          npx cap add android
+          if [ -f index.html ] && [ ! -f www/index.html ]; then
+            cp index.html www/index.html
+          fi
+          if [ ! -f package.json ]; then
+            npm init -y
+          fi
+          npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/android@latest
+          if [ ! -f capacitor.config.json ]; then
+            cat <<'EOF' > capacitor.config.json
+          {
+            "appId": "com.karamveer.focusflow",
+            "appName": "FocusFlow",
+            "webDir": "www"
+          }
+          EOF
+          fi
+
+      - name: Add or sync Android project
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap copy android
           npx cap sync android
 
-      - name: Inject Nearby & Wi-Fi :8080 Bridge + Permissions
+      - name: Add Google Nearby & Same-Wi-Fi permissions and dependency
         run: |
-          python3 -c '
-          import os
-          jdir = "android/app/src/main/java/com/focusflow/offline"
-          os.makedirs(jdir, exist_ok=True)
-          with open(f"{jdir}/MainActivity.java","w") as f:
-              f.write("""package com.focusflow.offline;
-          import android.Manifest;
-          import android.app.NotificationChannel;
-          import android.app.NotificationManager;
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          BUILD_GRADLE="android/app/build.gradle"
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          m_path = Path("android/app/src/main/AndroidManifest.xml")
+          if m_path.exists():
+              text = m_path.read_text(encoding="utf-8")
+              perms = [
+                  '<uses-permission android:name="android.permission.INTERNET" />',
+                  '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
+                  '<uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />',
+                  '<uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />',
+                  '<uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" android:usesPermissionFlags="neverForLocation" />',
+                  '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />',
+                  '<uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />',
+                  '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="32" />',
+                  '<uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />',
+              ]
+              insert = "\n    ".join(p for p in perms if p not in text)
+              if insert and "<application" in text:
+                  text = text.replace("<application", insert + "\n\n    <application", 1)
+                  m_path.write_text(text, encoding="utf-8")
+
+          g_path = Path("android/app/build.gradle")
+          if g_path.exists():
+              g_text = g_path.read_text(encoding="utf-8")
+              dep = "implementation 'com.google.android.gms:play-services-nearby:19.3.0'"
+              if dep not in g_text and "dependencies {" in g_text:
+                  g_text = g_text.replace("dependencies {", f"dependencies {{\n    {dep}", 1)
+                  g_path.write_text(g_text, encoding="utf-8")
+          PY
+
+      - name: Scaffold 4 Android Home-Screen Widget Providers
+        run: |
+          RES_XML="android/app/src/main/res/xml"
+          RES_LAY="android/app/src/main/res/layout"
+          SRC_JAVA="android/app/src/main/java/com/karamveer/focusflow"
+          mkdir -p "$RES_XML" "$RES_LAY" "$SRC_JAVA"
+
+          for i in 1 2 3 4; do
+            cat <<EOF > "$RES_LAY/widget_focus_$i.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/widget_root_$i"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="horizontal"
+              android:padding="12dp"
+              android:background="#EFE9DF">
+              <LinearLayout
+                  android:layout_width="0dp"
+                  android:layout_height="wrap_content"
+                  android:layout_weight="1"
+                  android:orientation="vertical">
+                  <TextView
+                      android:id="@+id/widget_status_$i"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="INACTIVE"
+                      android:textSize="11sp"
+                      android:textStyle="bold" />
+                  <TextView
+                      android:id="@+id/widget_timer_$i"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="00:00:00"
+                      android:textSize="20sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+              <Button
+                  android:id="@+id/widget_btn_$i"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:text="Start" />
+          </LinearLayout>
+          EOF
+
+            cat <<EOF > "$RES_XML/widget_info_$i.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="140dp"
+              android:minHeight="60dp"
+              android:updatePeriodMillis="60000"
+              android:initialLayout="@layout/widget_focus_$i"
+              android:widgetCategory="home_screen" />
+          EOF
+
+            cat <<EOF > "$SRC_JAVA/FocusWidget$i.java"
+          package com.karamveer.focusflow;
+
           import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
           import android.content.Context;
           import android.content.Intent;
           import android.content.SharedPreferences;
-          import android.net.Uri;
-          import android.net.wifi.WifiManager;
-          import android.os.Build;
-          import android.os.Bundle;
-          import android.webkit.JavascriptInterface;
-          import androidx.core.app.ActivityCompat;
-          import androidx.core.app.NotificationCompat;
-          import androidx.core.content.FileProvider;
-          import com.getcapacitor.BridgeActivity;
-          import java.io.BufferedReader;
-          import java.io.File;
-          import java.io.FileOutputStream;
-          import java.io.InputStreamReader;
-          import java.io.OutputStream;
-          import java.net.DatagramPacket;
-          import java.net.DatagramSocket;
-          import java.net.InetAddress;
-          import java.net.InetSocketAddress;
-          import java.net.InterfaceAddress;
-          import java.net.NetworkInterface;
-          import java.net.ServerSocket;
-          import java.net.Socket;
-          import java.nio.charset.StandardCharsets;
-          import java.util.ArrayList;
-          import java.util.Collections;
-          import java.util.List;
-          import java.util.Locale;
+          import android.graphics.Color;
+          import android.widget.RemoteViews;
 
-          public class MainActivity extends BridgeActivity {
-              private static ServerSocket localSrv8080;
-              private static DatagramSocket udpBeacon;
-              private static volatile boolean beaconActive = false;
-              private static final List<String> inbox = Collections.synchronizedList(new ArrayList<>());
-              private static final String CH_ID = "ff_sync_channel";
+          public class FocusWidget$i extends AppWidgetProvider {
+              public static final String ACTION_TOGGLE = "com.karamveer.focusflow.TOGGLE_WIDGET_$i";
 
-              private void ensureCh() {
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                      NotificationChannel ch = new NotificationChannel(CH_ID, "FocusFlow Sync", NotificationManager.IMPORTANCE_HIGH);
-                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-                      if (nm != null) nm.createNotificationChannel(ch);
+              @Override
+              public void onUpdate(Context context, AppWidgetManager mgr, int[] ids) {
+                  SharedPreferences prefs = context.getSharedPreferences("focusflow_widget_prefs", Context.MODE_PRIVATE);
+                  boolean active = prefs.getBoolean("active", false);
+                  long startTs = prefs.getLong("start_ts", 0L);
+                  long baseSec = prefs.getLong("base_sec", 0L);
+                  long sec = baseSec + (active && startTs > 0 ? Math.max(0L, (System.currentTimeMillis() - startTs) / 1000L) : 0L);
+
+                  String hms = String.format("%02d:%02d:%02d", sec / 3600, (sec % 3600) / 60, sec % 60);
+                  for (int id : ids) {
+                      RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_focus_$i);
+                      views.setTextViewText(R.id.widget_timer_$i, hms);
+                      views.setTextViewText(R.id.widget_status_$i, active ? "ACTIVE" : "INACTIVE");
+                      views.setTextViewText(R.id.widget_btn_$i, active ? "Stop" : "Start");
+                      views.setInt(R.id.widget_root_$i, "setBackgroundColor", Color.parseColor(active ? "#D9E8F5" : "#EFE9DF"));
+
+                      Intent intent = new Intent(context, FocusWidget$i.class);
+                      intent.setAction(ACTION_TOGGLE);
+                      PendingIntent pi = PendingIntent.getBroadcast(
+                          context, $i, intent,
+                          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                      );
+                      views.setOnClickPendingIntent(R.id.widget_btn_$i, pi);
+                      mgr.updateAppWidget(id, views);
                   }
-              }
-
-              private void postNotif(int id, String title, String text, String actionName) {
-                  ensureCh();
-                  Intent it = new Intent(this, MainActivity.class);
-                  it.setAction(actionName);
-                  it.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                  PendingIntent pi = PendingIntent.getActivity(this, id, it, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  NotificationCompat.Builder b = new NotificationCompat.Builder(this, CH_ID)
-                      .setSmallIcon(android.R.drawable.stat_notify_sync)
-                      .setContentTitle(title)
-                      .setContentText(text)
-                      .setPriority(NotificationCompat.PRIORITY_HIGH)
-                      .setAutoCancel(true)
-                      .setContentIntent(pi);
-                  NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-                  if (nm != null) nm.notify(id, b.build());
-                  getSharedPreferences("ff_act", MODE_PRIVATE).edit().putBoolean(actionName, true).apply();
               }
 
               @Override
-              protected void onNewIntent(Intent intent) {
-                  super.onNewIntent(intent);
-                  if (intent != null && intent.getAction() != null) {
-                      getSharedPreferences("ff_act", MODE_PRIVATE).edit().putBoolean(intent.getAction(), true).apply();
-                  }
-              }
+              public void onReceive(Context context, Intent intent) {
+                  super.onReceive(context, intent);
+                  if (ACTION_TOGGLE.equals(intent.getAction())) {
+                      SharedPreferences prefs = context.getSharedPreferences("focusflow_widget_prefs", Context.MODE_PRIVATE);
+                      boolean active = prefs.getBoolean("active", false);
+                      long now = System.currentTimeMillis();
+                      long baseSec = prefs.getLong("base_sec", 0L);
+                      long startTs = prefs.getLong("start_ts", 0L);
 
-              public class DualSyncBridge {
-                  @JavascriptInterface
-                  public void requestAllPermissions() {
-                      List<String> perms = new ArrayList<>();
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                          perms.add(Manifest.permission.POST_NOTIFICATIONS);
-                          perms.add(Manifest.permission.NEARBY_WIFI_DEVICES);
-                      }
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                          perms.add(Manifest.permission.BLUETOOTH_SCAN);
-                          perms.add(Manifest.permission.BLUETOOTH_CONNECT);
-                          perms.add(Manifest.permission.BLUETOOTH_ADVERTISE);
+                      SharedPreferences.Editor ed = prefs.edit();
+                      if (!active) {
+                          ed.putBoolean("active", true);
+                          ed.putLong("start_ts", now);
                       } else {
-                          perms.add(Manifest.permission.BLUETOOTH);
-                          perms.add(Manifest.permission.BLUETOOTH_ADMIN);
+                          long total = baseSec + (startTs > 0 ? Math.max(0L, (now - startTs) / 1000L) : 0L);
+                          ed.putBoolean("active", false);
+                          ed.putLong("base_sec", total);
+                          ed.putLong("start_ts", 0L);
                       }
-                      perms.add(Manifest.permission.ACCESS_FINE_LOCATION);
-                      perms.add(Manifest.permission.ACCESS_WIFI_STATE);
-                      ActivityCompat.requestPermissions(MainActivity.this, perms.toArray(new String[0]), 909);
-                  }
+                      ed.apply();
 
-                  @JavascriptInterface
-                  public void notifyAdminReceive(String stuName) {
-                      runOnUiThread(() -> postNotif(21, "Receive Student Data", "Tap to receive data from " + stuName, "ACTION_RECEIVE_STUDENT"));
-                  }
-
-                  @JavascriptInterface
-                  public void notifyStudentSend() {
-                      runOnUiThread(() -> postNotif(22, "Send Data to Admin", "Tap to send study data to Admin", "ACTION_SEND_STUDENT"));
-                  }
-
-                  @JavascriptInterface
-                  public boolean consumeNotifAction(String actionName) {
-                      SharedPreferences sp = getSharedPreferences("ff_act", MODE_PRIVATE);
-                      boolean val = sp.getBoolean(actionName, false);
-                      if (val) sp.edit().putBoolean(actionName, false).apply();
-                      return val;
-                  }
-
-                  @JavascriptInterface
-                  public String getLocalIp() {
-                      try {
-                          WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-                          if (wm != null) {
-                              int ip = wm.getConnectionInfo().getIpAddress();
-                              if (ip != 0) return String.format(Locale.US, "%d.%d.%d.%d", (ip&0xff),(ip>>8&0xff),(ip>>16&0xff),(ip>>24&0xff));
-                          }
-                          for (NetworkInterface nif : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                              for (InetAddress addr : Collections.list(nif.getInetAddresses())) {
-                                  if (!addr.isLoopbackAddress() && addr.getHostAddress().indexOf(\x27:\x27) < 0) return addr.getHostAddress();
-                              }
-                          }
-                      } catch (Exception ignored){}
-                      return "127.0.0.1";
-                  }
-
-                  @JavascriptInterface
-                  public String startAdminAutoDiscovery(int tcpPort, int udpPort) {
-                      try {
-                          if (localSrv8080 == null || localSrv8080.isClosed()) {
-                              localSrv8080 = new ServerSocket(tcpPort);
-                              new Thread(() -> {
-                                  while (!localSrv8080.isClosed()) {
-                                      try (Socket c = localSrv8080.accept(); BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
-                                          String line; StringBuilder sb = new StringBuilder(); boolean body = false;
-                                          while ((line = br.readLine()) != null) {
-                                              if (!body) { if (line.isEmpty()) body = true; } else sb.append(line);
-                                          }
-                                          if (sb.length() > 0) inbox.add(sb.toString().trim());
-                                          OutputStream os = c.getOutputStream();
-                                          os.write("HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\n\\r\\nOK".getBytes(StandardCharsets.UTF_8));
-                                          os.flush();
-                                      } catch (Exception ignored){}
-                                  }
-                              }).start();
-                          }
-                          if (!beaconActive) {
-                              beaconActive = true;
-                              new Thread(() -> {
-                                  try {
-                                      udpBeacon = new DatagramSocket(); udpBeacon.setBroadcast(true);
-                                      while (beaconActive) {
-                                          byte[] b = ("FF_SRV:" + getLocalIp() + ":" + tcpPort).getBytes(StandardCharsets.UTF_8);
-                                          for (NetworkInterface nif : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                                              if (!nif.isUp() || nif.isLoopback()) continue;
-                                              for (InterfaceAddress ia : nif.getInterfaceAddresses()) {
-                                                  if (ia.getBroadcast() != null) udpBeacon.send(new DatagramPacket(b, b.length, ia.getBroadcast(), udpPort));
-                                              }
-                                          }
-                                          Thread.sleep(3000L);
-                                      }
-                                  } catch (Exception ignored){}
-                              }).start();
-                          }
-                      } catch (Exception ignored){}
-                      return getLocalIp();
-                  }
-
-                  @JavascriptInterface
-                  public String discoverAdminIpUdp(int udpPort, int timeoutMs) {
-                      try (DatagramSocket s = new DatagramSocket(udpPort)) {
-                          s.setBroadcast(true); s.setSoTimeout(timeoutMs);
-                          byte[] buf = new byte[256]; DatagramPacket p = new DatagramPacket(buf, buf.length);
-                          s.receive(p);
-                          String t = new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8).trim();
-                          if (t.startsWith("FF_SRV:")) return t.split(":")[1];
-                          return p.getAddress() != null ? p.getAddress().getHostAddress() : "";
-                      } catch (Exception ignored){}
-                      return "";
-                  }
-
-                  @JavascriptInterface
-                  public boolean sendSyncPacketNative(String host, int port, String jsonPayload) {
-                      try (Socket s = new Socket()) {
-                          s.connect(new InetSocketAddress(host, port), 600); s.setSoTimeout(600);
-                          OutputStream os = s.getOutputStream();
-                          byte[] body = jsonPayload.getBytes(StandardCharsets.UTF_8);
-                          String hdr = "POST /sync HTTP/1.1\\r\\nHost: " + host + "\\r\\nContent-Length: " + body.length + "\\r\\nConnection: close\\r\\n\\r\\n";
-                          os.write(hdr.getBytes(StandardCharsets.UTF_8)); os.write(body); os.flush();
-                          return true;
-                      } catch (Exception e) { return false; }
-                  }
-
-                  @JavascriptInterface
-                  public String drainIncomingSyncs() {
-                      synchronized (inbox) {
-                          if (inbox.isEmpty()) return "[]";
-                          String out = "[" + String.join(",", inbox) + "]";
-                          inbox.clear();
-                          return out;
-                      }
-                  }
-
-                  @JavascriptInterface
-                  public void openPdf(String b64, String name) {
-                      runOnUiThread(() -> {
-                          try {
-                              File f = new File(getCacheDir(), name);
-                              try (FileOutputStream o = new FileOutputStream(f)) { o.write(android.util.Base64.decode(b64, 0)); }
-                              Uri u = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
-                              startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK));
-                          } catch (Exception ignored) {}
-                      });
+                      AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+                      int[] ids = mgr.getAppWidgetIds(new ComponentName(context, FocusWidget$i.class));
+                      onUpdate(context, mgr, ids);
                   }
               }
-
-              @Override
-              protected void onCreate(Bundle b) {
-                  super.onCreate(b);
-                  new DualSyncBridge().requestAllPermissions();
-                  this.bridge.getWebView().addJavascriptInterface(new DualSyncBridge(), "FocusFlowBridge");
-              }
-          }""")
-
-          os.makedirs("android/app/src/main/res/xml", exist_ok=True)
-          with open("android/app/src/main/res/xml/focusflow_file_paths.xml","w") as f:
-              f.write("<paths xmlns:android=\"http://schemas.android.com/apk/res/android\"><cache-path name=\"c\" path=\".\"/></paths>")
-
-          mp = "android/app/src/main/AndroidManifest.xml"
-          m = open(mp).read()
-          if "usesCleartextTraffic" not in m:
-              m = m.replace("<application", "<application android:usesCleartextTraffic=\"true\"")
-          perms = """
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-              <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" />
-              <uses-permission android:name="android.permission.BLUETOOTH" />
-              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
-              <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
-              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-              <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-          """
-          m = m.replace("<application", perms + "\n    <application")
-          m = m.replace("</application>", """
-              <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true">
-                  <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/focusflow_file_paths"/>
-              </provider>
-          </application>""")
-          open(mp,"w").write(m)
-          '
+          }
+          EOF
+          done
 
       - name: Build Debug APK
         run: |
@@ -300,8 +222,8 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload FocusFlow APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FocusFlow-Complete-APK
+          name: FocusFlow-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
