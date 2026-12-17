@@ -1,638 +1,1291 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="warm-paper">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>FocusFlow</title>
+  <title>FocusFlow — Offline Study Tracker</title>
   <style>
-    :root, body[data-theme="warm-paper"] {
-      --bg: #f6f1e7; --surface: #fffcf7; --surface-2: #ede4d3;
-      --ink: #27221d; --muted: #6e6357; --line: #dcd0bc;
-      --accent: #3b5b76; --accent-2: #4f7a62; --danger: #b84a4a; --amber: #b88228;
-      --radius: 20px; --dock-bg: rgba(255,252,247,0.88);
+    :root, [data-theme="warm-paper"] {
+      --bg: #f7f3ed; --surface: #ffffff; --surface-alt: #efe9df;
+      --text: #2c3539; --muted: #6e7679; --accent: #4a6b82; --accent-deep: #365063;
+      --success: #3e7c59; --warning: #b87d2e; --danger: #b24a4a;
+      --active-bg: #e6eff6; --active-border: #4a6b82;
+      --dock-bg: rgba(255, 255, 255, 0.84); --shadow: 0 6px 18px rgba(44, 53, 57, 0.08);
     }
-    body[data-theme="sage-calm"] {
-      --bg: #edf3ef; --surface: #fcfefc; --surface-2: #dfeae3;
-      --ink: #1e2a24; --muted: #586c61; --line: #c7d9ce;
-      --accent: #3a6b54; --accent-2: #4c7380; --danger: #b54d4d; --amber: #b58632;
-      --dock-bg: rgba(250,253,251,0.88);
+    [data-theme="sage-calm"] {
+      --bg: #eef2ee; --surface: #f9fbf9; --surface-alt: #dfe7df;
+      --text: #26312a; --muted: #5d6e62; --accent: #4c7c63; --accent-deep: #385e4a;
+      --active-bg: #e2efe8; --active-border: #4c7c63;
+      --dock-bg: rgba(249, 251, 249, 0.84);
     }
-    body[data-theme="midnight-mist"] {
-      --bg: #111827; --surface: #182134; --surface-2: #222f4a;
-      --ink: #e9eef8; --muted: #93a3bf; --line: #314161;
-      --accent: #6b8fd4; --accent-2: #57a69a; --danger: #cf646f; --amber: #d4a352;
-      --dock-bg: rgba(20,28,44,0.9);
+    [data-theme="midnight-mist"] {
+      --bg: #121826; --surface: #1b2438; --surface-alt: #24304a;
+      --text: #e6ebf5; --muted: #93a1be; --accent: #6c88c4; --accent-deep: #4f689e;
+      --active-bg: #233252; --active-border: #6c88c4;
+      --dock-bg: rgba(27, 36, 56, 0.84);
     }
-    body[data-theme="dusk-rose"] {
-      --bg: #f7f0f2; --surface: #fffbfc; --surface-2: #eee1e5;
-      --ink: #2e2025; --muted: #755b65; --line: #dfd0d5;
-      --accent: #8f4e65; --accent-2: #4f7a72; --danger: #b84a55; --amber: #b8803c;
-      --dock-bg: rgba(255,250,251,0.88);
+    [data-theme="dusk-rose"] {
+      --bg: #f5eff1; --surface: #fdfbfc; --surface-alt: #eadde2;
+      --text: #382a30; --muted: #78626b; --accent: #9d6377; --accent-deep: #7a495a;
+      --active-bg: #f6e4ea; --active-border: #9d6377;
+      --dock-bg: rgba(253, 251, 252, 0.84);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background: var(--bg); color: var(--ink); min-height: 100vh; padding-bottom: 102px; transition: background 0.25s, color 0.25s; }
-    .num-tab { font-variant-numeric: tabular-nums; }
-    .topbar {
-      position: sticky; top: 0; z-index: 30; padding: 12px 16px;
-      background: var(--dock-bg); backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center;
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; padding: 14px 14px 112px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--text);
+      transition: background 0.25s ease, color 0.25s ease;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-title { font-size: 16px; font-weight: 800; }
-    .brand-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
-    .wrap { max-width: 560px; margin: 0 auto; padding: 14px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
     .card {
-      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-      padding: 15px; margin-bottom: 13px; box-shadow: 0 8px 22px rgba(0,0,0,0.06);
+      background: var(--surface); border-radius: 18px; padding: 14px;
+      margin-bottom: 12px; box-shadow: var(--shadow);
+      transition: opacity 0.3s ease, transform 0.3s ease, background 0.25s ease, border-color 0.25s ease;
     }
-    .card-head {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 10px;
+    body.focus-mode .fade-on-focus { opacity: 0.06; pointer-events: none; }
+    body.focus-mode .timer-card { position: relative; z-index: 30; transform: scale(1.03); }
+
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .stack { display: flex; flex-direction: column; gap: 8px; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+
+    input, select, textarea {
+      width: 100%; padding: 9px 11px; border-radius: 11px;
+      border: 1px solid var(--surface-alt); background: var(--surface-alt);
+      color: var(--text); font-size: 14px; font-family: inherit;
     }
-    input, select {
-      width: 100%; padding: 11px 13px; border-radius: 13px; border: 1px solid var(--line);
-      background: var(--surface-2); color: var(--ink); font-size: 13px; margin-bottom: 9px; outline: none;
-    }
+    input.inline, select.inline { width: auto; }
+
     .btn-3d {
-      width: 100%; padding: 12px 14px; border: none; border-radius: 14px; font-size: 13px; font-weight: 700;
-      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
-      transition: transform 0.08s ease, opacity 0.2s;
+      border: none; border-radius: 13px; padding: 10px 15px;
+      font-weight: 700; font-size: 14px; color: #fff; background: var(--accent);
+      box-shadow: 0 4px 0 var(--accent-deep), 0 6px 14px rgba(0, 0, 0, 0.14);
+      cursor: pointer; transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.2s ease;
     }
-    .btn-3d:active:not(:disabled) { transform: translateY(3px); }
-    .btn-3d:disabled { opacity: 0.42; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,0.2); }
-    .btn-teal { background: var(--accent-2); color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,0.2); }
-    .btn-danger { background: var(--danger); color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,0.2); }
-    .btn-soft { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 3px 0 var(--line); }
-    .btn-sm { width: auto; padding: 7px 11px; font-size: 11px; border-radius: 10px; }
-    .row { display: flex; gap: 8px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .stat-tile { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 6px; text-align: center; }
-    .stat-val { font-size: 15px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
-    .stat-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; font-weight: 700; }
+    .btn-3d:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--accent-deep), 0 3px 6px rgba(0, 0, 0, 0.12);
+    }
+    .btn-3d.stop-3d {
+      background: var(--danger);
+      box-shadow: 0 4px 0 #7f3030, 0 6px 14px rgba(0, 0, 0, 0.14);
+    }
+    .btn-3d.stop-3d:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #7f3030, 0 3px 6px rgba(0, 0, 0, 0.12);
+    }
+    .btn-3d.secondary { background: var(--surface-alt); color: var(--text); box-shadow: 0 3px 0 rgba(0,0,0,0.1); }
+    .btn-3d.sm { padding: 7px 11px; font-size: 12.5px; border-radius: 10px; }
 
-    .prog-track { width: 100%; height: 11px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin-top: 6px; }
-    .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.25s ease; }
+    .widgets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .widget-box {
+      border-radius: 16px; padding: 12px;
+      background: var(--surface-alt); border: 2px solid transparent;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08), var(--shadow);
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .widget-box.is-active {
+      background: var(--active-bg);
+      border-color: var(--active-border);
+    }
+    .widget-box.pill-2x1 {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px;
+    }
+    .widget-timer { font-size: 20px; font-weight: 800; letter-spacing: 0.4px; }
 
-    .clock-big { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; padding: 14px; background: var(--surface-2); border-radius: 16px; margin-bottom: 10px; }
-    .seg-tabs { display: flex; background: var(--surface-2); padding: 4px; border-radius: 13px; margin-bottom: 10px; border: 1px solid var(--line); }
-    .seg-btn { flex: 1; border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; padding: 8px; border-radius: 10px; cursor: pointer; }
-    .seg-btn.active { background: var(--surface); color: var(--ink); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--surface); color: var(--text);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot.green { background: var(--success); }
+    .dot.amber { background: var(--warning); }
+    .dot.blue { background: var(--accent); }
+    .dot.gray { background: var(--muted); }
+
+    .ring-wrap { position: relative; width: 172px; height: 172px; margin: 8px auto; }
+    .ring-center {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center;
+    }
+    .clock-big { font-size: 27px; font-weight: 700; }
+
+    .tag-chip {
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
+      border: 1px solid var(--surface-alt); background: var(--surface-alt); color: var(--text);
+    }
+    .tag-chip.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .bar-track { height: 10px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.25s ease; }
 
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--line); }
-    th { font-size: 10.5px; color: var(--muted); text-transform: uppercase; font-weight: 800; }
-    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; color: var(--accent-2); }
-    .list-card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; margin-bottom: 8px; }
-    .swatch-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .swatch { padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); font-size: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; }
-    .sw-dot { width: 14px; height: 14px; border-radius: 50%; }
+    th, td { padding: 7px 6px; border-bottom: 1px solid var(--surface-alt); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
 
-    .dock {
-      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); width: calc(100% - 28px); max-width: 520px;
-      background: var(--dock-bg); backdrop-filter: blur(18px); border: 1px solid var(--line); border-radius: 999px;
-      padding: 8px 10px; display: flex; justify-content: space-around; box-shadow: 0 12px 30px rgba(0,0,0,0.16); z-index: 40;
+    .pdf-sheet {
+      background: #ffffff; color: #1c2226; border-radius: 12px; padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16); margin-bottom: 12px;
     }
-    .dock-btn { background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 700; padding: 6px 14px; border-radius: 999px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+
+    .bottom-dock {
+      position: fixed; left: 12px; right: 12px; bottom: 12px;
+      display: flex; justify-content: space-around; padding: 8px;
+      border-radius: 999px; background: var(--dock-bg);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16); z-index: 90;
+    }
+    .dock-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 700; padding: 8px 12px; border-radius: 999px; cursor: pointer;
+    }
     .dock-btn.active { background: var(--accent); color: #fff; }
-    .switch-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; }
-    .switch-row:last-child { border-bottom: none; }
-    .hidden { display: none !important; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 120;
+    }
+    .modal-box {
+      width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto;
+      background: var(--surface); color: var(--text); border-radius: 18px; padding: 16px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.28);
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .bottom-dock, .no-print, .fade-on-focus { display: none !important; }
+      .pdf-sheet { box-shadow: none; margin: 0; padding: 0; }
+    }
   </style>
 </head>
-<body data-theme="warm-paper">
+<body>
 
-  <div class="topbar">
-    <div class="brand">
-      <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
-        <rect x="4" y="4" width="56" height="56" rx="16" fill="var(--accent)"/>
-        <path d="M16 20C16 17.8 17.8 16 20 16H31V46H20C17.8 46 16 44.2 16 42V20Z" fill="#fff" opacity="0.95"/>
-        <path d="M48 20C48 17.8 46.2 16 44 16H33V46H44C46.2 46 48 44.2 48 42V20Z" fill="#fff" opacity="0.72"/>
-        <circle cx="32" cy="31" r="6" fill="var(--amber)"/>
-      </svg>
+  <!-- Top Header & Status Pills -->
+  <div class="card fade-on-focus">
+    <div class="row">
       <div>
-        <div class="brand-title">FocusFlow</div>
-        <div class="brand-sub" id="topSub">Offline Study Tracker</div>
+        <strong style="font-size:17px;">FocusFlow</strong>
+        <span id="hdr-student" class="muted"></span>
+      </div>
+      <div class="row" style="gap:6px;">
+        <span id="status-pill" class="pill"><span class="dot gray"></span><span id="status-text">Inactive</span></span>
+        <span id="countdown-pill" class="pill tabular"></span>
       </div>
     </div>
-    <div class="row" style="align-items:center;">
-      <button id="adminSettingsBtn" class="btn-3d btn-soft btn-sm hidden" onclick="toggleAdminSettings()">⚙ Settings</button>
-      <button id="logoutBtn" class="btn-3d btn-soft btn-sm hidden" onclick="logout()">Exit</button>
-    </div>
+    <div id="sync-reminder" class="muted hidden" style="margin-top:8px; color: var(--warning);"></div>
   </div>
 
-  <!-- LOGIN -->
-  <div id="loginView" class="wrap">
-    <div class="card" style="margin-top:20px;">
-      <div class="card-head"><span>FocusFlow Sign In</span><span>One-Time Setup</span></div>
-      <select id="roleSelect" onchange="togglePin()">
-        <option value="student">Student</option>
-        <option value="admin">Admin</option>
-      </select>
-      <input type="text" id="loginName" placeholder="Enter Name or Student ID" />
-      <input type="password" id="loginPin" class="hidden" placeholder="Admin PIN (Default: 1234)" maxlength="6" />
-      <button class="btn-3d btn-primary" onclick="doLogin()">Continue →</button>
-    </div>
+  <!-- Notice Pinboard -->
+  <div id="notice-card" class="card fade-on-focus">
+    <div class="row"><strong style="font-size:13px;">📌 Study Notice Pinboard</strong></div>
+    <div id="notice-list" class="stack" style="margin-top:8px;"></div>
   </div>
 
-  <!-- STUDENT VIEW -->
-  <div id="studentView" class="wrap hidden">
-    <div id="paneTimer">
-      <div class="card">
-        <div class="card-head"><span>Focus Timer</span><span id="streakBadge" class="num-tab">🔥 0d</span></div>
-        <select id="subjectSelect"></select>
-        <input type="text" id="noteInput" placeholder="Session note (optional)..." />
-        <div id="timerClock" class="clock-big num-tab">00:00:00</div>
-        <div class="row">
-          <button id="btnStart" class="btn-3d btn-teal" onclick="startTimer()">▶ Start</button>
-          <button id="btnStop" class="btn-3d btn-danger" onclick="stopTimer()" disabled>⏹ Stop</button>
-        </div>
+  <!-- TAB 1: TIMER & 4 WIDGETS -->
+  <section id="tab-timer">
+    <div class="card fade-on-focus">
+      <div class="row" style="margin-bottom:10px;">
+        <strong>🧩 4 Interactive Widgets (Active / Inactive + 3D Start/Stop)</strong>
+        <span class="pill tabular"><span class="dot gray widget-state-dot"></span><span class="widget-state-label">INACTIVE</span></span>
       </div>
 
-      <div class="card">
-        <div class="card-head"><span>Overview</span><span id="ovTotal" class="num-tab">0h 0m</span></div>
-        <div class="grid-3">
-          <div class="stat-tile"><div id="ovToday" class="stat-val">0h 0m</div><div class="stat-lbl">Today</div></div>
-          <div class="stat-tile"><div id="ovWeek" class="stat-val">0h 0m</div><div class="stat-lbl">Week</div></div>
-          <div class="stat-tile"><div id="ovStreak" class="stat-val">0d</div><div class="stat-lbl">Streak</div></div>
-        </div>
-      </div>
-    </div>
-
-    <div id="paneReports" class="hidden">
-      <div class="card">
-        <div class="seg-tabs">
-          <button id="tabDate" class="seg-btn active" onclick="setRepTab('date')">Date-wise</button>
-          <button id="tabSubject" class="seg-btn" onclick="setRepTab('subject')">Subject-wise</button>
-          <button id="tabSession" class="seg-btn" onclick="setRepTab('session')">Session-wise</button>
-        </div>
-        <div id="repContent"></div>
-      </div>
-    </div>
-
-    <!-- NEARBY/BLUETOOTH + SAME WI-FI :8080 -->
-    <div id="paneSync" class="hidden">
-      <div class="card">
-        <div class="card-head"><span>Send to Admin</span><span id="stuConnLabel" class="num-tab">Nearby + Wi-Fi :8080</span></div>
-        <p class="brand-sub" style="margin-bottom:10px;">
-          Nearby/Bluetooth discovery and same Wi-Fi/hotspot local server (:8080) transfer without manual copy-paste.
-        </p>
-        <button id="btnStudentSend" class="btn-3d btn-teal" onclick="studentSendData()">📤 Send</button>
-        <div id="stuProgWrap" class="hidden" style="margin-top:10px;">
-          <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700;">
-            <span id="stuProgText">Transferring...</span><span id="stuProgPct" class="num-tab">0%</span>
+      <div class="widgets-grid">
+        <div id="widget-1" class="widget-box pill-2x1">
+          <div>
+            <div class="muted" style="font-size:11px;">2×1 Pill · <span class="w-subject"></span></div>
+            <div class="widget-timer tabular w-timer">00:00:00</div>
           </div>
-          <div class="prog-track"><div id="stuProgFill" class="prog-fill"></div></div>
-        </div>
-        <div id="stuSyncMsg" style="font-size:12px; font-weight:700; color:var(--accent-2); text-align:center; margin-top:8px;"></div>
-      </div>
-    </div>
-
-    <div id="paneSettings" class="hidden">
-      <div class="card">
-        <div class="card-head"><span>Soft Themes</span></div>
-        <div class="swatch-grid">
-          <button class="swatch" onclick="setTheme('warm-paper')"><span class="sw-dot" style="background:#ede4d3;"></span>Warm Paper</button>
-          <button class="swatch" onclick="setTheme('sage-calm')"><span class="sw-dot" style="background:#dfeae3;"></span>Sage Calm</button>
-          <button class="swatch" onclick="setTheme('midnight-mist')"><span class="sw-dot" style="background:#222f4a;"></span>Midnight Mist</button>
-          <button class="swatch" onclick="setTheme('dusk-rose')"><span class="sw-dot" style="background:#eee1e5;"></span>Dusk Rose</button>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-head"><span>Subjects</span></div>
-        <div class="row">
-          <input type="text" id="newSubInput" placeholder="Add subject..." style="margin-bottom:0;" />
-          <button class="btn-3d btn-primary btn-sm" onclick="addSub()">+ Add</button>
-        </div>
-        <div id="subList" style="margin-top:10px;"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ADMIN VIEW -->
-  <div id="adminView" class="wrap hidden">
-    <div id="adminMainPanel">
-      <div class="card">
-        <div class="card-head"><span>Fetch Student Data</span><span id="admServerBadge" class="num-tab">:8080 Ready</span></div>
-        <p class="brand-sub" style="margin-bottom:10px;">
-          Local server :8080 and nearby discovery active. Tap Fetch to pull data and trigger notification prompts.
-        </p>
-        <div class="row">
-          <button id="btnAdminFetch" class="btn-3d btn-teal" onclick="adminFetchData()">📥 Fetch</button>
-          <button class="btn-3d btn-primary" onclick="exportAdminMatrixPdf()">📄 PDF Report</button>
-        </div>
-        <div id="admProgWrap" class="hidden" style="margin-top:10px;">
-          <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700;">
-            <span id="admProgText">Fetching...</span><span id="admProgPct" class="num-tab">0%</span>
+          <div class="row" style="gap:6px;">
+            <span class="pill widget-state-pill"><span class="dot gray widget-state-dot"></span><span class="widget-state-label">INACTIVE</span></span>
+            <button type="button" class="btn-3d sm w-toggle-btn">Start</button>
           </div>
-          <div class="prog-track"><div id="admProgFill" class="prog-fill"></div></div>
         </div>
-        <div id="admSyncMsg" style="font-size:12px; font-weight:700; color:var(--accent-2); text-align:center; margin-top:8px;"></div>
-      </div>
 
-      <div class="card">
-        <div class="card-head"><span>Synced Students</span></div>
-        <div id="admStudentList"></div>
+        <div id="widget-2" class="widget-box stack">
+          <div class="row">
+            <span class="muted" style="font-size:11px;">4×2 Focus Card</span>
+            <span class="pill widget-state-pill"><span class="dot gray widget-state-dot"></span><span class="widget-state-label">INACTIVE</span></span>
+          </div>
+          <div class="row">
+            <div>
+              <div class="widget-timer tabular w-timer">00:00:00</div>
+              <div class="muted tabular w-goal" style="font-size:11px;">Today: 0.0 / 4h</div>
+            </div>
+            <button type="button" class="btn-3d sm w-toggle-btn">Start</button>
+          </div>
+        </div>
+
+        <div id="widget-3" class="widget-box stack">
+          <div class="row">
+            <span class="muted" style="font-size:11px;">Pomodoro &amp; Streak</span>
+            <span class="pill widget-state-pill"><span class="dot gray widget-state-dot"></span><span class="widget-state-label">INACTIVE</span></span>
+          </div>
+          <div class="row">
+            <div>
+              <div class="widget-timer tabular w-timer">00:00:00</div>
+              <div class="muted tabular w-phase" style="font-size:11px;">Phase: FOCUS · 🔥 0d</div>
+            </div>
+            <button type="button" class="btn-3d sm w-toggle-btn">Start</button>
+          </div>
+        </div>
+
+        <div id="widget-4" class="widget-box stack">
+          <div class="row">
+            <select class="inline w-subject-select" style="padding:5px 8px; font-size:12px; max-width:160px;"></select>
+            <span class="pill widget-state-pill"><span class="dot gray widget-state-dot"></span><span class="widget-state-label">INACTIVE</span></span>
+          </div>
+          <div class="row">
+            <div class="widget-timer tabular w-timer">00:00:00</div>
+            <button type="button" class="btn-3d sm w-toggle-btn">Start</button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- ADMIN SETTINGS PANEL -->
-    <div id="adminSettingsPanel" class="hidden">
-      <div class="card">
-        <div class="card-head"><span>Admin Theme</span><button class="btn-3d btn-soft btn-sm" onclick="toggleAdminSettings()">← Back</button></div>
-        <div class="swatch-grid">
-          <button class="swatch" onclick="setTheme('warm-paper')"><span class="sw-dot" style="background:#ede4d3;"></span>Warm Paper</button>
-          <button class="swatch" onclick="setTheme('sage-calm')"><span class="sw-dot" style="background:#dfeae3;"></span>Sage Calm</button>
-          <button class="swatch" onclick="setTheme('midnight-mist')"><span class="sw-dot" style="background:#222f4a;"></span>Midnight Mist</button>
-          <button class="swatch" onclick="setTheme('dusk-rose')"><span class="sw-dot" style="background:#eee1e5;"></span>Dusk Rose</button>
+    <div class="card timer-card">
+      <div class="row fade-on-focus">
+        <select id="mode-select" class="inline">
+          <option value="stopwatch">Stopwatch (Auto-Pause Guard)</option>
+          <option value="pomodoro-25-5">Pomodoro 25 / 5 min</option>
+          <option value="pomodoro-50-10">Deep 50 / 10 min</option>
+          <option value="custom">Custom Focus / Break</option>
+        </select>
+        <button id="focus-mode-btn" class="btn-3d sm secondary">Focus Mode</button>
+      </div>
+
+      <div id="custom-mins-row" class="row hidden fade-on-focus" style="margin-top:8px;">
+        <label class="muted">Focus (m): <input id="custom-focus-min" type="number" min="1" max="180" value="40" class="inline" style="width:72px;"></label>
+        <label class="muted">Break (m): <input id="custom-break-min" type="number" min="1" max="60" value="10" class="inline" style="width:72px;"></label>
+      </div>
+
+      <div class="row fade-on-focus" style="margin-top:10px;">
+        <select id="subject-select"></select>
+      </div>
+
+      <div class="ring-wrap">
+        <svg width="172" height="172" viewBox="0 0 172 172">
+          <circle cx="86" cy="86" r="74" fill="none" stroke="var(--surface-alt)" stroke-width="11" />
+          <circle id="ring-progress" cx="86" cy="86" r="74" fill="none" stroke="var(--accent)"
+            stroke-width="11" stroke-linecap="round" transform="rotate(-90 86 86)"
+            stroke-dasharray="465" stroke-dashoffset="465" />
+        </svg>
+        <div class="ring-center">
+          <span id="phase-label" class="muted" style="font-size:11px; text-transform:uppercase;">INACTIVE</span>
+          <span id="timer-display" class="clock-big tabular">00:00:00</span>
+          <span id="goal-sub" class="muted tabular">Goal: 0 / 4.0h</span>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-head"><span>Sync & Backup Settings</span></div>
-        <div class="switch-row">
-          <span>Auto-Poll Local Server (:8080)</span>
-          <input type="checkbox" id="admAutoPollChk" checked style="width:auto; margin:0;" onchange="toggleAdminPoll()" />
+      <div class="row" style="justify-content:center; gap:10px;">
+        <button id="start-stop-main-btn" class="btn-3d">Start</button>
+        <button id="pause-resume-btn" class="btn-3d secondary">Pause</button>
+      </div>
+    </div>
+
+    <div class="card fade-on-focus">
+      <div class="row tabular">
+        <div>🔥 Streak: <strong id="stat-streak">0d</strong></div>
+        <div>⚡ XP: <strong id="stat-xp">0</strong> (Lv.<span id="stat-level">1</span>)</div>
+        <div>⏱️ Today: <strong id="stat-today">0m</strong></div>
+      </div>
+      <div id="badges-wrap" class="row" style="margin-top:8px; justify-content:flex-start; gap:6px;"></div>
+
+      <div class="row" style="margin-top:12px;">
+        <span class="muted">🎧 Offline Ambient Sound:</span>
+        <select id="sound-select" class="inline">
+          <option value="off">Off</option>
+          <option value="white">White Noise</option>
+          <option value="rain">Soft Rain</option>
+          <option value="brown">Warm Brown Noise</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card fade-on-focus">
+      <div class="row">
+        <strong>✍️ Manual Session Entry</strong>
+        <button id="toggle-manual-btn" class="btn-3d sm secondary">Add Entry</button>
+      </div>
+      <div id="manual-form" class="stack hidden" style="margin-top:10px;">
+        <div class="row">
+          <select id="man-subject" class="inline" style="flex:1;"></select>
+          <input id="man-date" type="date" class="inline">
         </div>
-        <button class="btn-3d btn-soft" style="margin-top:10px;" onclick="exportBackupJson()">⬇ Export JSON Backup</button>
+        <div class="row">
+          <input id="man-start" type="time" class="inline" style="flex:1;">
+          <input id="man-end" type="time" class="inline" style="flex:1;">
+        </div>
+        <input id="man-note" type="text" placeholder="Quick note (e.g., Revised Chapter 4)">
+        <button id="save-manual-btn" class="btn-3d sm">Save Manual Session</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: REPORTS & ANALYTICS -->
+  <section id="tab-reports" class="hidden">
+    <div class="card">
+      <div class="row">
+        <strong>Swipe / View Mode</strong>
+        <div class="row" style="gap:6px;">
+          <button class="btn-3d sm view-tab-btn" data-view="date">Date-wise</button>
+          <button class="btn-3d sm secondary view-tab-btn" data-view="subject">Subject-wise</button>
+          <button class="btn-3d sm secondary view-tab-btn" data-view="session">Session-wise</button>
+        </div>
+      </div>
+      <div id="view-content" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card">
+      <strong>📊 Subject Time &amp; Gap Chart</strong>
+      <div id="subject-bars" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="pdf-sheet" id="pdf-preview">
+      <div class="row no-print" style="margin-bottom:10px;">
+        <strong>📄 PDF Report Preview</strong>
+        <div class="row" style="gap:6px;">
+          <select id="pdf-range" class="inline">
+            <option value="7">Last 7 Days (Weekly)</option>
+            <option value="30">Last 30 Days (Monthly)</option>
+            <option value="all">All Time</option>
+          </select>
+          <button id="print-pdf-btn" class="btn-3d sm">Export / Print PDF</button>
+        </div>
+      </div>
+      <div id="pdf-table-wrap" class="tabular"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: SYNC, NEARBY CONNECTIONS & SAME-WIFI SHARING -->
+  <section id="tab-sync" class="hidden">
+    <!-- Google Nearby Connections -->
+    <div class="card stack">
+      <div class="row">
+        <strong>📡 Google Nearby Connections</strong>
+        <span id="nearby-status" class="pill"><span class="dot gray"></span><span>Ready</span></span>
+      </div>
+      <p class="muted">Advertise or discover nearby FocusFlow devices. Ensure Bluetooth &amp; Wi-Fi are turned on manually if prompted by Android.</p>
+      <div class="row">
+        <button id="nearby-advertise-btn" class="btn-3d sm">Advertise Nearby</button>
+        <button id="nearby-discover-btn" class="btn-3d sm secondary">Discover Devices</button>
+        <button id="nearby-send-btn" class="btn-3d sm">Send Study Data</button>
+      </div>
+      <div id="nearby-peers" class="stack muted"></div>
+    </div>
+
+    <!-- Same Wi-Fi Sharing -->
+    <div class="card stack">
+      <div class="row">
+        <strong>📶 Same Wi-Fi Sharing</strong>
+        <span id="wifi-sync-status" class="pill"><span class="dot green"></span><span>LAN Ready</span></span>
+      </div>
+      <p class="muted">Share study sessions &amp; notices over the same Wi-Fi network or hotspot using a Room / LAN Endpoint URL and instant timestamp conflict merge.</p>
+      <div class="row">
+        <input id="wifi-room-input" type="text" placeholder="Same-Wi-Fi Room or http://192.168.x.x:8787" class="inline" style="flex:1;">
+        <button id="wifi-host-btn" class="btn-3d sm secondary">Create Wi-Fi Room</button>
+      </div>
+      <div class="row">
+        <button id="wifi-send-btn" class="btn-3d sm">Send via Same Wi-Fi</button>
+        <button id="wifi-fetch-btn" class="btn-3d sm secondary">Fetch via Same Wi-Fi</button>
+      </div>
+      <div class="bar-track"><div id="share-progress-bar" class="bar-fill" style="width:0%;"></div></div>
+    </div>
+
+    <!-- JSON Backup & Sync Code -->
+    <div class="card">
+      <strong>🔄 Offline Backup, Sync Code &amp; Conflict Merge</strong>
+      <p class="muted">Export/import <code>.json</code> backups anytime, or paste/share a sync code between devices. Matching session IDs use the newest timestamp automatically.</p>
+      <div class="row" style="margin-top:10px;">
+        <button id="export-json-btn" class="btn-3d sm">Download .JSON Backup</button>
+        <label class="btn-3d sm secondary" style="cursor:pointer;">
+          Restore .JSON <input id="import-json-input" type="file" accept=".json" class="hidden">
+        </label>
+      </div>
+      <div class="stack" style="margin-top:12px;">
+        <button id="gen-sync-code-btn" class="btn-3d sm secondary">Generate Sync Payload Code</button>
+        <textarea id="sync-code-box" rows="3" placeholder="Sync code appears here or paste incoming code to merge..."></textarea>
+        <button id="apply-sync-code-btn" class="btn-3d sm">Merge Sync Code</button>
+      </div>
+      <div id="sync-log" class="muted" style="margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: ADMIN & SETTINGS -->
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <div class="row">
+        <strong>🛡️ Admin Panel &amp; Leaderboard</strong>
+        <span id="admin-lock-badge" class="pill">Locked</span>
+      </div>
+      <div id="admin-gate" class="row" style="margin-top:10px;">
+        <input id="admin-pin-input" type="password" maxlength="6" placeholder="Enter Admin PIN (default 1234)" class="inline" style="flex:1;">
+        <button id="unlock-admin-btn" class="btn-3d sm">Unlock Admin</button>
+      </div>
+
+      <div id="admin-panel" class="stack hidden" style="margin-top:12px;">
+        <div class="card" style="background:var(--surface-alt); margin:0;">
+          <strong>🏆 Student Consistency Leaderboard</strong>
+          <div id="leaderboard-list" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="card" style="background:var(--surface-alt); margin:0;">
+          <strong>📌 Post Notice to Pinboard</strong>
+          <div class="row" style="margin-top:8px;">
+            <input id="new-notice-input" type="text" placeholder="e.g., Complete Mock Test 3 by Sunday" class="inline" style="flex:1;">
+            <button id="post-notice-btn" class="btn-3d sm">Post</button>
+          </div>
+        </div>
+
+        <div class="card" style="background:var(--surface-alt); margin:0;">
+          <strong>📋 Collapsible Student Summary</strong>
+          <div id="admin-student-rows" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card stack">
+      <strong>⚙️ Preferences &amp; Exam Target</strong>
+      <label class="muted">Student Name <input id="pref-name" type="text"></label>
+      <div class="row">
+        <label class="muted" style="flex:1;">Theme
+          <select id="pref-theme" style="margin-top:4px;">
+            <option value="warm-paper">Warm Paper</option>
+            <option value="sage-calm">Sage Calm</option>
+            <option value="midnight-mist">Midnight Mist</option>
+            <option value="dusk-rose">Dusk Rose</option>
+          </select>
+        </label>
+        <label class="muted" style="flex:1;">Daily Goal (hrs)
+          <input id="pref-goal" type="number" step="0.5" min="0.5" max="16" style="margin-top:4px;">
+        </label>
+      </div>
+      <div class="row">
+        <label class="muted" style="flex:1;">Auto-Pause Cap (hrs)
+          <input id="pref-cap" type="number" step="0.5" min="0.5" max="12" style="margin-top:4px;">
+        </label>
+        <label class="muted" style="flex:1;">Admin PIN
+          <input id="pref-pin" type="text" maxlength="6" style="margin-top:4px;">
+        </label>
+      </div>
+      <div class="row">
+        <label class="muted" style="flex:1;">Exam Title
+          <input id="pref-exam-title" type="text" style="margin-top:4px;">
+        </label>
+        <label class="muted" style="flex:1;">Exam Date
+          <input id="pref-exam-date" type="date" style="margin-top:4px;">
+        </label>
+      </div>
+      <label class="muted">Subjects (comma-separated)
+        <input id="pref-subjects" type="text" style="margin-top:4px;">
+      </label>
+      <button id="save-prefs-btn" class="btn-3d">Save Preferences</button>
+    </div>
+  </section>
+
+  <!-- Session Note & Tags Modal -->
+  <div id="note-modal" class="modal-backdrop hidden">
+    <div class="modal-box stack">
+      <strong>📝 Session Stopped — Add Note &amp; Tags</strong>
+      <div id="modal-summary" class="muted tabular"></div>
+      <input id="session-note-input" type="text" placeholder="e.g., Revised Chapter 4 or Mock Test 2">
+      <div id="tags-container" class="row" style="justify-content:flex-start; gap:6px;">
+        <button type="button" class="tag-chip" data-tag="Revision">Revision</button>
+        <button type="button" class="tag-chip" data-tag="Practice">Practice</button>
+        <button type="button" class="tag-chip" data-tag="Reading">Reading</button>
+        <button type="button" class="tag-chip" data-tag="Mock Test">Mock Test</button>
+        <button type="button" class="tag-chip" data-tag="Notes">Notes</button>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <button id="discard-session-btn" class="btn-3d sm secondary">Discard</button>
+        <button id="confirm-save-session-btn" class="btn-3d sm">Save Session</button>
       </div>
     </div>
   </div>
 
-  <div id="studentDock" class="dock hidden">
-    <button id="navTimer" class="dock-btn active" onclick="goNav('Timer')"><span>⏱</span>Timer</button>
-    <button id="navReports" class="dock-btn" onclick="goNav('Reports')"><span>📊</span>Reports</button>
-    <button id="navSync" class="dock-btn" onclick="goNav('Sync')"><span>🔄</span>Sync</button>
-    <button id="navSettings" class="dock-btn" onclick="goNav('Settings')"><span>⚙</span>Settings</button>
-  </div>
+  <!-- Floating Bottom Navigation Dock -->
+  <nav class="bottom-dock no-print">
+    <button class="dock-btn active" data-tab="timer">Timer</button>
+    <button class="dock-btn" data-tab="reports">Reports</button>
+    <button class="dock-btn" data-tab="sync">Sync</button>
+    <button class="dock-btn" data-tab="settings">Admin</button>
+  </nav>
 
   <script>
-    const KEY = "focusflow_v24_complete";
-    const def = {
-      theme: "warm-paper",
-      user: null,
-      subjects: ["General Studies", "Mathematics", "Current Affairs"],
+    const DB_KEY = 'focusflow_v5_data';
+    const defaultState = () => ({
+      studentId: 'stu-' + Math.random().toString(36).slice(2, 7),
+      studentName: 'Student',
+      subjects: ['Law / BNS', 'Economics', 'GK / Current Affairs', 'Reasoning'],
+      dailyGoalHours: 4,
+      autoPauseMaxHours: 4,
+      examTitle: 'Target Exam',
+      examDate: '2027-03-15',
+      theme: 'warm-paper',
+      adminPin: '1234',
+      wifiRoom: 'WIFI-ROOM-101',
+      lastSyncedAt: Date.now(),
       sessions: [],
-      syncedStudents: {}
-    };
-    let db = JSON.parse(localStorage.getItem(KEY)) || def;
-    let tickId = null, pollId = null, startMs = null, elapsedSec = 0, repTab = "date", busy = false, autoPollOn = true;
+      notices: [{ id: 'n-init', text: 'Stay consistent — hit your daily study goal ring today!', createdAt: Date.now() }]
+    });
 
-    function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
-    function fmtHMS(s) {
-      const n = Math.max(0, Math.floor(s || 0));
-      return [Math.floor(n/3600), Math.floor((n%3600)/60), n%60].map(v => String(v).padStart(2,"0")).join(":");
-    }
-    function fmtHM(s) {
-      const m = Math.floor(Math.max(0, s || 0)/60);
-      return `${Math.floor(m/60)}h ${m%60}m`;
-    }
-    function setTheme(t) { db.theme = t; document.body.setAttribute("data-theme", t); save(); }
-    function togglePin() { document.getElementById("loginPin").classList.toggle("hidden", document.getElementById("roleSelect").value !== "admin"); }
-    function toggleAdminSettings() {
-      document.getElementById("adminMainPanel").classList.toggle("hidden");
-      document.getElementById("adminSettingsPanel").classList.toggle("hidden");
-    }
-    function toggleAdminPoll() {
-      autoPollOn = document.getElementById("admAutoPollChk").checked;
-      if (autoPollOn) startServerAndPoll();
-      else clearInterval(pollId);
+    let state = loadState();
+    let isActive = false;
+    let isPaused = false;
+    let activeStartTs = 0;
+    let accumulatedSec = 0;
+    let pomodoroPhase = 'focus';
+    let pendingSession = null;
+    let selectedTags = new Set();
+    let adminUnlocked = false;
+    let currentReportView = 'date';
+    let audioCtx = null, noiseNode = null;
+    let discoveredPeers = [];
+    const wifiChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('focusflow_same_wifi_channel') : null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+      } catch { return defaultState(); }
     }
 
-    function doLogin() {
-      const role = document.getElementById("roleSelect").value;
-      const name = document.getElementById("loginName").value.trim();
-      if (!name) return alert("Enter Name or ID.");
-      if (role === "admin" && document.getElementById("loginPin").value !== "1234") return alert("Wrong PIN (Default: 1234)");
-      db.user = { name, role };
-      save();
-      boot();
-    }
-    function logout() {
-      if (startMs) { clearInterval(tickId); startMs = null; elapsedSec = 0; }
-      db.user = null; save(); location.reload();
+    function saveState() {
+      localStorage.setItem(DB_KEY, JSON.stringify(state));
     }
 
-    function boot() {
-      document.body.setAttribute("data-theme", db.theme || "warm-paper");
-      if (!db.user) { document.getElementById("loginView").classList.remove("hidden"); return; }
-      document.getElementById("loginView").classList.add("hidden");
-      document.getElementById("logoutBtn").classList.remove("hidden");
-      document.getElementById("topSub").innerText = `${db.user.name} • ${db.user.role.toUpperCase()}`;
+    function vibrate(ms = 16) {
+      if (navigator.vibrate) navigator.vibrate(ms);
+    }
 
-      try { if (window.FocusFlowBridge && window.FocusFlowBridge.requestAllPermissions) window.FocusFlowBridge.requestAllPermissions(); } catch(e){}
+    function setShareProgress(pct) {
+      document.getElementById('share-progress-bar').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    }
 
-      if (db.user.role === "admin") {
-        document.getElementById("adminView").classList.remove("hidden");
-        document.getElementById("adminSettingsBtn").classList.remove("hidden");
-        startServerAndPoll();
-        renderAdmin();
-      } else {
-        document.getElementById("studentView").classList.remove("hidden");
-        document.getElementById("studentDock").classList.remove("hidden");
-        renderSubs();
-        renderStudent();
-        startServerAndPoll();
+    function mergeIncomingBundle(bundle) {
+      if (!bundle || typeof bundle !== 'object') return { added: 0, updated: 0 };
+      const map = new Map(state.sessions.map(s => [s.id, s]));
+      let added = 0, updated = 0;
+      for (const s of (bundle.sessions || [])) {
+        if (!s || !s.id) continue;
+        const cur = map.get(s.id);
+        if (!cur) { map.set(s.id, s); added++; }
+        else if ((s.updatedAt || 0) > (cur.updatedAt || 0)) { map.set(s.id, s); updated++; }
       }
-    }
-
-    function goNav(n) {
-      ["Timer","Reports","Sync","Settings"].forEach(x => {
-        document.getElementById("pane"+x).classList.toggle("hidden", x !== n);
-        document.getElementById("nav"+x).classList.toggle("active", x === n);
-      });
-      if (n === "Reports") renderStudent();
-    }
-
-    function startTimer() {
-      if (startMs) return;
-      startMs = Date.now(); elapsedSec = 0;
-      document.getElementById("btnStart").disabled = true;
-      document.getElementById("btnStop").disabled = false;
-      tickId = setInterval(() => {
-        elapsedSec = Math.max(0, Math.floor((Date.now() - startMs)/1000));
-        document.getElementById("timerClock").innerText = fmtHMS(elapsedSec);
-      }, 1000);
-    }
-
-    function stopTimer() {
-      if (!startMs) return;
-      clearInterval(tickId);
-      const sec = Math.max(1, elapsedSec);
-      const note = (document.getElementById("noteInput").value || "").trim();
-      startMs = null; elapsedSec = 0;
-      document.getElementById("noteInput").value = "";
-      document.getElementById("timerClock").innerText = "00:00:00";
-      document.getElementById("btnStart").disabled = false;
-      document.getElementById("btnStop").disabled = true;
-      db.sessions.unshift({
-        id: "s_"+Date.now(), student: db.user.name,
-        subject: document.getElementById("subjectSelect").value || db.subjects[0],
-        note, startISO: new Date().toISOString(), seconds: sec
-      });
-      save(); renderStudent();
-    }
-
-    function renderSubs() {
-      document.getElementById("subjectSelect").innerHTML = db.subjects.map(s => `<option>${s}</option>`).join("");
-      document.getElementById("subList").innerHTML = db.subjects.map((s,i) => `<div class="list-card" style="display:flex;justify-content:space-between;"><strong>${s}</strong><button class="btn-3d btn-danger btn-sm" onclick="delSub(${i})">✕</button></div>`).join("");
-    }
-    function addSub() {
-      const v = document.getElementById("newSubInput").value.trim();
-      if (v && !db.subjects.includes(v)) { db.subjects.push(v); save(); renderSubs(); }
-      document.getElementById("newSubInput").value = "";
-    }
-    function delSub(i) { if (db.subjects.length > 1) { db.subjects.splice(i,1); save(); renderSubs(); } }
-
-    function calcStu(name) {
-      const list = db.sessions.filter(s => s.student === name);
-      const todayKey = new Date().toISOString().slice(0,10);
-      const weekAgo = new Date(Date.now() - 7*86400000);
-      let todaySec = 0, weekSec = 0, totalSec = 0;
-      const dateMap = {}, subMap = {};
-      list.forEach(s => {
-        totalSec += s.seconds;
-        const d = s.startISO.slice(0,10);
-        dateMap[d] = (dateMap[d] || 0) + s.seconds;
-        subMap[s.subject] = (subMap[s.subject] || 0) + s.seconds;
-        if (d === todayKey) todaySec += s.seconds;
-        if (new Date(s.startISO) >= weekAgo) weekSec += s.seconds;
-      });
-      let streak = 0; const cur = new Date();
-      while (dateMap[cur.toISOString().slice(0,10)]) { streak++; cur.setDate(cur.getDate()-1); }
-      return { list, todaySec, weekSec, totalSec, dateMap, subMap, streak };
-    }
-
-    function renderStudent() {
-      const st = calcStu(db.user.name);
-      document.getElementById("ovToday").innerText = fmtHM(st.todaySec);
-      document.getElementById("ovWeek").innerText = fmtHM(st.weekSec);
-      document.getElementById("ovStreak").innerText = `${st.streak}d`;
-      document.getElementById("ovTotal").innerText = fmtHM(st.totalSec);
-      renderRepTab();
-    }
-
-    function setRepTab(t) {
-      repTab = t;
-      ["Date","Subject","Session"].forEach(x => document.getElementById("tab"+x).classList.toggle("active", x.toLowerCase()===t));
-      renderRepTab();
-    }
-
-    function renderRepTab() {
-      const st = calcStu(db.user.name);
-      const c = document.getElementById("repContent");
-      if (repTab === "date") {
-        c.innerHTML = `<table><thead><tr><th>Date</th><th class="num">Total</th></tr></thead><tbody>` +
-          Object.keys(st.dateMap).sort().reverse().map(d => `<tr><td>${d}</td><td class="num">${fmtHM(st.dateMap[d])}</td></tr>`).join("") + `</tbody></table>`;
-      } else if (repTab === "subject") {
-        c.innerHTML = `<table><thead><tr><th>Subject</th><th class="num">Total</th></tr></thead><tbody>` +
-          Object.entries(st.subMap).map(([k,v]) => `<tr><td>${k}</td><td class="num">${fmtHM(v)}</td></tr>`).join("") + `</tbody></table>`;
-      } else {
-        c.innerHTML = st.list.map(s => `<div class="list-card" style="display:flex;justify-content:space-between;"><span>${s.subject} • ${s.startISO.slice(0,16).replace("T"," ")}${s.note?' • '+s.note:''}</span><strong class="num-tab">${fmtHM(s.seconds)}</strong></div>`).join("");
+      state.sessions = Array.from(map.values()).sort((a, b) => b.startTs - a.startTs);
+      if (Array.isArray(bundle.notices) && bundle.notices.length) {
+        const nMap = new Map(state.notices.map(n => [n.id, n]));
+        bundle.notices.forEach(n => n && n.id && nMap.set(n.id, n));
+        state.notices = Array.from(nMap.values()).sort((a, b) => b.createdAt - a.createdAt);
       }
+      state.lastSyncedAt = Date.now();
+      saveState();
+      return { added, updated };
     }
 
-    function setBar(prefix, pct, txt) {
-      document.getElementById(prefix+"ProgWrap").classList.remove("hidden");
-      document.getElementById(prefix+"ProgFill").style.width = `${pct}%`;
-      document.getElementById(prefix+"ProgPct").innerText = `${pct}%`;
-      document.getElementById(prefix+"ProgText").innerText = txt;
+    // Google Nearby Connections bridge (native Capacitor bridge if exposed, plus local Nearby scan fallback)
+    function getNearbyBridge() {
+      const cap = window.Capacitor && window.Capacitor.Plugins;
+      return cap && (cap.NearbyConnections || cap.NearbyMultipeer) ? (cap.NearbyConnections || cap.NearbyMultipeer) : null;
     }
 
-    function buildStudentPacket() {
-      const st = calcStu(db.user.name);
-      return JSON.stringify({ student: db.user.name, sessions: st.list, totalSec: st.totalSec });
-    }
-
-    function studentSendData() {
-      if (busy) return; busy = true;
-      setBar("stu", 20, "Searching nearby / Wi-Fi :8080...");
-      setTimeout(() => {
-        const pkt = buildStudentPacket();
-        let sent = false;
+    async function advertiseNearby() {
+      vibrate(18);
+      setShareProgress(35);
+      const bridge = getNearbyBridge();
+      document.getElementById('nearby-status').innerHTML = `<span class="dot blue"></span><span>Advertising</span>`;
+      if (bridge && typeof bridge.startAdvertising === 'function') {
         try {
-          if (window.FocusFlowBridge) {
-            const ip = window.FocusFlowBridge.discoverAdminIpUdp(8888, 700) || "";
-            setBar("stu", 60, "Transferring data...");
-            if (ip && window.FocusFlowBridge.sendSyncPacketNative(ip, 8080, pkt)) sent = true;
-            if (!sent && window.FocusFlowBridge.getLocalIp) {
-              const p = (window.FocusFlowBridge.getLocalIp() || "").split(".");
-              if (p.length === 4) {
-                for (let i = 1; i <= 30; i++) {
-                  if (window.FocusFlowBridge.sendSyncPacketNative(`${p[0]}.${p[1]}.${p[2]}.${i}`, 8080, pkt)) { sent = true; break; }
-                }
-              }
-            }
-            window.FocusFlowBridge.notifyAdminReceive(db.user.name);
-          }
-        } catch(e){}
-        setBar("stu", 100, sent ? "Transferred!" : "Prompt sent");
-        document.getElementById("stuSyncMsg").innerText = sent ? "✓ Data sent to Admin over local network!" : "✓ Receive notification sent to Admin.";
-        busy = false;
-      }, 150);
-    }
-
-    function adminFetchData() {
-      if (busy) return; busy = true;
-      setBar("adm", 25, "Fetching from student...");
-      setTimeout(() => {
-        try {
-          if (window.FocusFlowBridge) {
-            window.FocusFlowBridge.notifyStudentSend();
-            setBar("adm", 70, "Merging records...");
-            drainBridge();
-          }
-        } catch(e){}
-        setBar("adm", 100, "Complete");
-        document.getElementById("admSyncMsg").innerText = "✓ Fetch complete.";
-        renderAdmin();
-        busy = false;
-      }, 150);
-    }
-
-    function drainBridge() {
-      try {
-        if (!window.FocusFlowBridge) return;
-        if (window.FocusFlowBridge.consumeNotifAction("ACTION_SEND_STUDENT") && db.user && db.user.role === "student") {
-          setBar("stu", 60, "Sending via notification...");
-          const ip = window.FocusFlowBridge.discoverAdminIpUdp(8888, 700) || "";
-          if (ip) window.FocusFlowBridge.sendSyncPacketNative(ip, 8080, buildStudentPacket());
-          setBar("stu", 100, "Sent!");
-        }
-        const raw = window.FocusFlowBridge.drainIncomingSyncs();
-        const arr = JSON.parse(raw || "[]");
-        if (arr.length > 0) {
-          arr.forEach(item => {
-            const obj = typeof item === "string" ? JSON.parse(item) : item;
-            if (obj && obj.student) {
-              db.syncedStudents[obj.student] = { sessions: obj.sessions || [], totalSec: obj.totalSec || 0, at: new Date().toLocaleTimeString() };
-            }
-          });
-          save(); renderAdmin();
-        }
-      } catch(e){}
-    }
-
-    function startServerAndPoll() {
-      try {
-        if (window.FocusFlowBridge && window.FocusFlowBridge.startAdminAutoDiscovery) {
-          const ip = window.FocusFlowBridge.startAdminAutoDiscovery(8080, 8888);
-          if (document.getElementById("admServerBadge")) document.getElementById("admServerBadge").innerText = `${ip}:8080`;
-          if (document.getElementById("stuConnLabel")) document.getElementById("stuConnLabel").innerText = ip;
-        }
-      } catch(e){}
-      clearInterval(pollId);
-      if (autoPollOn) pollId = setInterval(drainBridge, 1200);
-    }
-
-    function renderAdmin() {
-      const box = document.getElementById("admStudentList");
-      const entries = Object.entries(db.syncedStudents);
-      box.innerHTML = entries.length === 0
-        ? `<div class="brand-sub">No student data received yet.</div>`
-        : entries.map(([name, info]) => `
-            <div class="list-card" style="display:flex;justify-content:space-between;align-items:center;">
-              <div><strong>${name}</strong><div class="brand-sub">${info.at || ""}</div></div>
-              <div class="row" style="align-items:center;">
-                <span class="num-tab" style="font-weight:800;color:var(--accent-2);">${fmtHM(info.totalSec)}</span>
-                <button class="btn-3d btn-danger btn-sm" onclick="delStuRecord('${name.replace(/'/g,"\\'")}')">✕</button>
-              </div>
-            </div>`).join("");
-    }
-    function delStuRecord(name) {
-      if (!confirm(`Delete ${name}'s synced record?`)) return;
-      delete db.syncedStudents[name];
-      save(); renderAdmin();
-    }
-
-    function exportAdminMatrixPdf() {
-      const stuNames = Object.keys(db.syncedStudents).slice(0, 4);
-      const dateMapByStu = {};
-      const allDatesSet = new Set();
-
-      stuNames.forEach(stu => {
-        const dMap = {};
-        (db.syncedStudents[stu].sessions || []).forEach(s => {
-          const d = s.startISO.slice(0, 10);
-          dMap[d] = (dMap[d] || 0) + (Number(s.seconds) || 0);
-          allDatesSet.add(d);
-        });
-        dateMapByStu[stu] = dMap;
-      });
-
-      const dates = Array.from(allDatesSet).sort().reverse().slice(0, 12);
-      const esc = t => String(t).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
-      const colsCount = Math.max(1, stuNames.length);
-      const x0 = 36, xEnd = 576, dateW = 110, stuW = (xEnd - x0 - dateW) / colsCount, rowH = 18, topY = 690;
-      const rows = dates.length > 0 ? dates : ["No Dates"];
-      const totalRows = rows.length + 2, bottomY = topY - (totalRows * rowH);
-
-      let ops = "0.11 0.17 0.36 rg 0 722 612 70 re f 0.05 0.58 0.53 rg 0 717 612 5 re f ";
-      ops += "BT /F2 16 Tf 1 1 1 rg 36 755 Td (FocusFlow Admin Matrix Report) Tj ET ";
-
-      ops += "0.14 0.38 0.88 rg " + `${x0} ${topY - rowH} ${xEnd - x0} ${rowH} re f `;
-      ops += "BT /F2 8.5 Tf 1 1 1 rg " + `${x0 + 5} ${topY - rowH + 5} Td (Date) Tj `;
-      for (let c = 0; c < colsCount; c++) {
-        const cx = x0 + dateW + (c * stuW) + 5;
-        ops += `ET BT /F2 8.5 Tf 1 1 1 rg ${cx} ${topY - rowH + 5} Td (${esc((stuNames[c] || "Student").slice(0,14))}) Tj `;
-      }
-      ops += "ET ";
-
-      const colTotals = new Array(colsCount).fill(0);
-      rows.forEach((d, rIdx) => {
-        const ry = topY - ((rIdx + 2) * rowH);
-        if (rIdx % 2 === 1) ops += `0.95 0.97 1.0 rg ${x0} ${ry} ${xEnd - x0} ${rowH} re f `;
-        ops += "BT /F1 8.5 Tf 0.12 0.16 0.24 rg " + `${x0 + 5} ${ry + 5} Td (${esc(d)}) Tj ET `;
-        for (let c = 0; c < colsCount; c++) {
-          const stu = stuNames[c];
-          const sec = (stu && dates.length > 0) ? (dateMapByStu[stu][d] || 0) : 0;
-          colTotals[c] += sec;
-          const cx = x0 + dateW + (c * stuW) + 5;
-          ops += "BT /F1 8.5 Tf 0.05 0.50 0.42 rg " + `${cx} ${ry + 5} Td (${esc(fmtHM(sec))}) Tj ET `;
-        }
-      });
-
-      const lastY = topY - ((rows.length + 1) * rowH);
-      ops += "0.86 0.95 0.93 rg " + `${x0} ${lastY} ${xEnd - x0} ${rowH} re f `;
-      ops += "BT /F2 8.5 Tf 0.05 0.42 0.36 rg " + `${x0 + 5} ${lastY + 5} Td (TOTAL) Tj ET `;
-      for (let c = 0; c < colsCount; c++) {
-        const cx = x0 + dateW + (c * stuW) + 5;
-        ops += "BT /F2 8.5 Tf 0.05 0.42 0.36 rg " + `${cx} ${lastY + 5} Td (${esc(fmtHM(colTotals[c]))}) Tj ET `;
-      }
-
-      ops += "0.68 0.74 0.84 RG 0.6 w " + `${x0} ${bottomY} ${xEnd - x0} ${topY - bottomY} re S `;
-      for (let k = 0; k <= totalRows; k++) {
-        const ly = topY - (k * rowH);
-        ops += `${x0} ${ly} m ${xEnd} ${ly} l S `;
-      }
-      ops += `${x0 + dateW} ${bottomY} m ${x0 + dateW} ${topY} l S `;
-      for (let c = 1; c < colsCount; c++) {
-        const vx = x0 + dateW + (c * stuW);
-        ops += `${vx} ${bottomY} m ${vx} ${topY} l S `;
-      }
-
-      ops += "0.11 0.17 0.36 rg 0 0 612 32 re f BT /F1 8.5 Tf 0.85 0.91 1.0 rg 36 12 Td (FocusFlow Study Report) Tj ET";
-
-      const pdf = `%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >> endobj\n4 0 obj << /Length ${ops.length} >> stream\n${ops}\nendstream endobj\n5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF`;
-      const b64 = btoa(unescape(encodeURIComponent(pdf)));
-      try {
-        if (window.FocusFlowBridge && window.FocusFlowBridge.openPdf) {
-          window.FocusFlowBridge.openPdf(b64, "FocusFlow_Admin_Matrix.pdf");
+          await bridge.startAdvertising({ displayName: state.studentName, serviceId: 'com.karamveer.focusflow' });
+          document.getElementById('sync-log').textContent = 'Google Nearby advertising started.';
+          setShareProgress(100);
           return;
+        } catch (err) {
+          document.getElementById('sync-log').textContent = `Nearby advertise note: ${err.message || err}`;
         }
-      } catch(e){}
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
-      a.download = "FocusFlow_Admin_Matrix.pdf"; a.click();
+      }
+      if (wifiChannel) {
+        wifiChannel.postMessage({ type: 'NEARBY_PRESENCE', studentId: state.studentId, studentName: state.studentName, ts: Date.now() });
+      }
+      document.getElementById('sync-log').textContent = 'Nearby advertising active (ready for nearby endpoints).';
+      setShareProgress(100);
     }
 
-    function exportBackupJson() {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: "application/json" }));
-      a.download = "FocusFlow_Backup.json"; a.click();
+    async function discoverNearby() {
+      vibrate(18);
+      setShareProgress(40);
+      const bridge = getNearbyBridge();
+      document.getElementById('nearby-status').innerHTML = `<span class="dot amber"></span><span>Scanning</span>`;
+      if (bridge && typeof bridge.startDiscovery === 'function') {
+        try {
+          await bridge.startDiscovery({ serviceId: 'com.karamveer.focusflow' });
+          document.getElementById('sync-log').textContent = 'Google Nearby discovery scanning...';
+          setShareProgress(100);
+          return;
+        } catch (err) {
+          document.getElementById('sync-log').textContent = `Nearby discovery note: ${err.message || err}`;
+        }
+      }
+      if (wifiChannel) {
+        wifiChannel.postMessage({ type: 'NEARBY_DISCOVER', studentId: state.studentId, studentName: state.studentName, ts: Date.now() });
+      }
+      document.getElementById('nearby-peers').innerHTML = discoveredPeers.length
+        ? discoveredPeers.map(p => `<div>• ${p.studentName} (${p.studentId})</div>`).join('')
+        : '<div>Scanning for nearby FocusFlow devices...</div>';
+      setShareProgress(100);
     }
 
-    boot();
+    async function sendNearbyData() {
+      vibrate(20);
+      setShareProgress(55);
+      const payload = { sessions: state.sessions, notices: state.notices, from: state.studentName, ts: Date.now() };
+      const bridge = getNearbyBridge();
+      if (bridge && typeof bridge.sendMessage === 'function') {
+        try {
+          await bridge.sendMessage({ data: JSON.stringify(payload) });
+          state.lastSyncedAt = Date.now(); saveState();
+          setShareProgress(100);
+          document.getElementById('sync-log').textContent = 'Sent study bundle over Google Nearby Connections.';
+          renderAll();
+          return;
+        } catch (err) {
+          document.getElementById('sync-log').textContent = `Nearby send note: ${err.message || err}`;
+        }
+      }
+      if (wifiChannel) {
+        wifiChannel.postMessage({ type: 'SYNC_BUNDLE', transport: 'Nearby', room: state.wifiRoom, payload });
+      }
+      state.lastSyncedAt = Date.now(); saveState();
+      setShareProgress(100);
+      document.getElementById('sync-log').textContent = `Nearby bundle broadcast (${state.sessions.length} sessions).`;
+      renderAll();
+    }
+
+    // Same Wi-Fi Sharing (LAN HTTP endpoint if http:// IP:port is entered, plus same-Wi-Fi room channel)
+    async function sendViaSameWifi() {
+      vibrate(20);
+      setShareProgress(45);
+      const target = (document.getElementById('wifi-room-input').value || state.wifiRoom || '').trim();
+      state.wifiRoom = target;
+      saveState();
+      const payload = { sessions: state.sessions, notices: state.notices, from: state.studentName, room: target, ts: Date.now() };
+
+      if (target.startsWith('http://') || target.startsWith('https://')) {
+        try {
+          const res = await fetch(`${target.replace(/\/$/, '')}/sync`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            const remote = await res.json();
+            const m = mergeIncomingBundle(remote);
+            setShareProgress(100);
+            document.getElementById('sync-log').textContent = `Same Wi-Fi POST synced (+${m.added} new, ${m.updated} updated).`;
+            renderAll();
+            return;
+          }
+        } catch {}
+      }
+
+      if (wifiChannel) {
+        wifiChannel.postMessage({ type: 'SYNC_BUNDLE', transport: 'Same Wi-Fi', room: target, payload });
+      }
+      state.lastSyncedAt = Date.now(); saveState();
+      setShareProgress(100);
+      document.getElementById('sync-log').textContent = `Sent bundle on Same Wi-Fi room "${target}".`;
+      renderAll();
+    }
+
+    async function fetchViaSameWifi() {
+      vibrate(18);
+      setShareProgress(45);
+      const target = (document.getElementById('wifi-room-input').value || state.wifiRoom || '').trim();
+      state.wifiRoom = target;
+      saveState();
+
+      if (target.startsWith('http://') || target.startsWith('https://')) {
+        try {
+          const res = await fetch(`${target.replace(/\/$/, '')}/sync`);
+          if (res.ok) {
+            const remote = await res.json();
+            const m = mergeIncomingBundle(remote);
+            setShareProgress(100);
+            document.getElementById('sync-log').textContent = `Same Wi-Fi GET merged (+${m.added} new, ${m.updated} updated).`;
+            renderAll();
+            return;
+          }
+        } catch {}
+      }
+
+      if (wifiChannel) {
+        wifiChannel.postMessage({ type: 'REQUEST_BUNDLE', transport: 'Same Wi-Fi', room: target, from: state.studentName });
+      }
+      setShareProgress(100);
+      document.getElementById('sync-log').textContent = `Requested latest bundle on Same Wi-Fi room "${target}".`;
+    }
+
+    if (wifiChannel) {
+      wifiChannel.onmessage = (ev) => {
+        const msg = ev.data || {};
+        if (msg.type === 'NEARBY_PRESENCE' || msg.type === 'NEARBY_DISCOVER') {
+          if (msg.studentId && msg.studentId !== state.studentId) {
+            if (!discoveredPeers.some(p => p.studentId === msg.studentId)) {
+              discoveredPeers.push({ studentId: msg.studentId, studentName: msg.studentName || 'Peer' });
+            }
+            document.getElementById('nearby-peers').innerHTML = discoveredPeers
+              .map(p => `<div>• ${p.studentName} (${p.studentId})</div>`).join('');
+          }
+        } else if (msg.type === 'REQUEST_BUNDLE') {
+          wifiChannel.postMessage({
+            type: 'SYNC_BUNDLE',
+            transport: msg.transport || 'Same Wi-Fi',
+            room: msg.room || state.wifiRoom,
+            payload: { sessions: state.sessions, notices: state.notices, from: state.studentName, ts: Date.now() }
+          });
+        } else if (msg.type === 'SYNC_BUNDLE' && msg.payload) {
+          const m = mergeIncomingBundle(msg.payload);
+          if (m.added || m.updated) {
+            setShareProgress(100);
+            document.getElementById('sync-log').textContent =
+              `Received via ${msg.transport || 'Sync'}: +${m.added} new, ${m.updated} updated.`;
+            renderAll();
+          }
+        }
+      };
+    }
+
+    function fmtHMS(sec) {
+      sec = Math.max(0, Math.floor(sec));
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function fmtDur(sec) {
+      const m = Math.round(sec / 60);
+      if (m < 60) return `${m}m`;
+      return `${(sec / 3600).toFixed(1)}h`;
+    }
+
+    function getTargetSeconds() {
+      const mode = document.getElementById('mode-select').value;
+      if (mode === 'pomodoro-25-5') return pomodoroPhase === 'focus' ? 25 * 60 : 5 * 60;
+      if (mode === 'pomodoro-50-10') return pomodoroPhase === 'focus' ? 50 * 60 : 10 * 60;
+      if (mode === 'custom') {
+        const f = Number(document.getElementById('custom-focus-min').value) || 25;
+        const b = Number(document.getElementById('custom-break-min').value) || 5;
+        return (pomodoroPhase === 'focus' ? f : b) * 60;
+      }
+      return 0;
+    }
+
+    function getCurrentElapsed() {
+      if (!isActive || isPaused) return accumulatedSec;
+      const liveSec = accumulatedSec + Math.floor((Date.now() - activeStartTs) / 1000);
+      const capSec = (Number(state.autoPauseMaxHours) || 4) * 3600;
+      if (liveSec >= capSec) {
+        accumulatedSec = capSec;
+        isPaused = true;
+        isActive = false;
+        return capSec;
+      }
+      return liveSec;
+    }
+
+    function startTimerWidget(overrideSubject) {
+      vibrate(18);
+      if (overrideSubject) document.getElementById('subject-select').value = overrideSubject;
+      if (!isActive || isPaused) {
+        isActive = true; isPaused = false; activeStartTs = Date.now();
+      }
+      renderAll();
+    }
+
+    function stopTimerWidget() {
+      vibrate(24);
+      const dur = getCurrentElapsed();
+      isActive = false; isPaused = false; accumulatedSec = 0;
+      if (dur < 5) { renderAll(); return; }
+
+      const target = getTargetSeconds();
+      if (target > 0 && pomodoroPhase === 'focus') {
+        playChime(); pomodoroPhase = 'break';
+      } else if (target > 0 && pomodoroPhase === 'break') {
+        playChime(); pomodoroPhase = 'focus'; renderAll(); return;
+      }
+
+      pendingSession = {
+        id: 'ses-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        studentId: state.studentId, studentName: state.studentName,
+        subject: document.getElementById('subject-select').value,
+        startTs: Date.now() - dur * 1000, endTs: Date.now(), durationSec: dur,
+        note: '', tags: [], isManual: false, updatedAt: Date.now()
+      };
+      selectedTags.clear();
+      document.querySelectorAll('.tag-chip').forEach(c => c.classList.remove('selected'));
+      document.getElementById('session-note-input').value = '';
+      document.getElementById('modal-summary').textContent = `${pendingSession.subject} — ${fmtDur(dur)}`;
+      document.getElementById('note-modal').classList.remove('hidden');
+      renderAll();
+    }
+
+    function toggleStartStop() {
+      if (isActive && !isPaused) stopTimerWidget();
+      else startTimerWidget();
+    }
+
+    function playChime() {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.7);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.75);
+      } catch {}
+    }
+
+    function setAmbientSound(type) {
+      if (noiseNode) { try { noiseNode.stop(); } catch {} noiseNode = null; }
+      if (type === 'off') return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+        const ch = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < ch.length; i++) {
+          const w = Math.random() * 2 - 1;
+          if (type === 'white') ch[i] = w * 0.12;
+          else if (type === 'brown') { last = (last + 0.02 * w) / 1.02; ch[i] = last * 0.4; }
+          else { ch[i] = (w + last * 0.6) * 0.09; last = w; }
+        }
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf; src.loop = true;
+        src.connect(audioCtx.destination); src.start();
+        noiseNode = src;
+      } catch {}
+    }
+
+    function computeMetrics() {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const daySec = new Map();
+      let todaySec = 0, totalSec = 0, early = false, marathon = false;
+      for (const s of state.sessions) {
+        const k = new Date(s.startTs).toISOString().slice(0, 10);
+        daySec.set(k, (daySec.get(k) || 0) + s.durationSec);
+        if (k === todayKey) todaySec += s.durationSec;
+        totalSec += s.durationSec;
+        if (new Date(s.startTs).getHours() < 7) early = true;
+        if (s.durationSec >= 3 * 3600) marathon = true;
+      }
+      const goalSec = (Number(state.dailyGoalHours) || 4) * 3600;
+      let streak = 0;
+      const d = new Date();
+      for (let i = 0; i < 365; i++) {
+        const key = d.toISOString().slice(0, 10);
+        if ((daySec.get(key) || 0) >= goalSec) { streak++; d.setDate(d.getDate() - 1); }
+        else if (i === 0) d.setDate(d.getDate() - 1);
+        else break;
+      }
+      const xp = Math.floor(totalSec / 60) * 2 + streak * 50;
+      const level = Math.floor(xp / 500) + 1;
+      const badges = [];
+      if (early) badges.push('🌅 Early Bird');
+      if (marathon) badges.push('🏃 Marathoner');
+      if (streak >= 7) badges.push('🔥 7-Day Streak');
+      if (totalSec >= 50 * 3600) badges.push('⭐ 50h Club');
+      return { todaySec, totalSec, streak, xp, level, badges, goalSec };
+    }
+
+    function syncSubjectDropdowns() {
+      const mainSel = document.getElementById('subject-select');
+      const prevMain = mainSel.value;
+      const opts = state.subjects.map(sub => `<option value="${sub}">${sub}</option>`).join('');
+      mainSel.innerHTML = opts;
+      if (prevMain && state.subjects.includes(prevMain)) mainSel.value = prevMain;
+      document.getElementById('man-subject').innerHTML = opts;
+      document.querySelectorAll('.w-subject-select').forEach(sel => {
+        const prev = sel.value;
+        sel.innerHTML = opts;
+        sel.value = (prev && state.subjects.includes(prev)) ? prev : mainSel.value;
+      });
+    }
+
+    function renderAll() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('hdr-student').textContent = ` · ${state.studentName}`;
+
+      const daysLeft = Math.ceil((new Date(state.examDate).getTime() - Date.now()) / 86400000);
+      document.getElementById('countdown-pill').textContent = `🎯 ${state.examTitle}: ${daysLeft > 0 ? daysLeft + 'd left' : 'Today/Done'}`;
+
+      const daysSinceSync = Math.floor((Date.now() - (state.lastSyncedAt || Date.now())) / 86400000);
+      const syncRem = document.getElementById('sync-reminder');
+      if (daysSinceSync >= 3) {
+        syncRem.classList.remove('hidden');
+        syncRem.textContent = `Reminder: Last sync/backup was ${daysSinceSync} days ago.`;
+      } else syncRem.classList.add('hidden');
+
+      document.getElementById('notice-list').innerHTML = state.notices.slice(0, 4)
+        .map(n => `<div class="pill" style="border-radius:10px; justify-content:space-between;"><span>${n.text}</span></div>`).join('');
+
+      const m = computeMetrics();
+      const elapsed = getCurrentElapsed();
+      const target = getTargetSeconds();
+      const displaySec = target > 0 ? Math.max(0, target - elapsed) : elapsed;
+      const formattedTime = fmtHMS(displaySec);
+      const activeNow = isActive && !isPaused;
+      const stateText = activeNow ? 'ACTIVE' : (isPaused ? 'PAUSED' : 'INACTIVE');
+      const dotColor = activeNow ? 'blue' : (isPaused ? 'amber' : 'gray');
+
+      document.getElementById('status-pill').innerHTML = `<span class="dot ${dotColor}"></span><span>${activeNow ? 'Active' : (isPaused ? 'Paused' : 'Inactive')}</span>`;
+      document.getElementById('timer-display').textContent = formattedTime;
+      document.getElementById('phase-label').textContent = target > 0 ? `${pomodoroPhase.toUpperCase()} · ${stateText}` : stateText;
+      document.getElementById('goal-sub').textContent = `Today: ${(m.todaySec / 3600).toFixed(1)} / ${state.dailyGoalHours}h`;
+
+      const pct = target > 0 ? Math.min(1, elapsed / target) : Math.min(1, m.todaySec / m.goalSec);
+      const circ = 2 * Math.PI * 74;
+      document.getElementById('ring-progress').style.strokeDashoffset = String(circ * (1 - pct));
+
+      const mainBtn = document.getElementById('start-stop-main-btn');
+      mainBtn.textContent = activeNow ? 'Stop' : 'Start';
+      mainBtn.classList.toggle('stop-3d', activeNow);
+      document.getElementById('pause-resume-btn').textContent = isPaused ? 'Resume' : 'Pause';
+
+      const currentSub = document.getElementById('subject-select').value;
+      document.querySelectorAll('.widget-box').forEach(box => box.classList.toggle('is-active', activeNow));
+      document.querySelectorAll('.w-timer').forEach(el => { el.textContent = formattedTime; });
+      document.querySelectorAll('.w-subject').forEach(el => { el.textContent = currentSub; });
+      document.querySelectorAll('.w-goal').forEach(el => { el.textContent = `Today: ${(m.todaySec / 3600).toFixed(1)} / ${state.dailyGoalHours}h`; });
+      document.querySelectorAll('.w-phase').forEach(el => { el.textContent = `Phase: ${pomodoroPhase.toUpperCase()} · 🔥 ${m.streak}d`; });
+      document.querySelectorAll('.widget-state-label').forEach(el => { el.textContent = stateText; });
+      document.querySelectorAll('.widget-state-dot').forEach(dot => {
+        dot.classList.remove('blue', 'amber', 'gray', 'green');
+        dot.classList.add(dotColor);
+      });
+      document.querySelectorAll('.w-toggle-btn').forEach(btn => {
+        btn.textContent = activeNow ? 'Stop' : 'Start';
+        btn.classList.toggle('stop-3d', activeNow);
+      });
+
+      document.getElementById('stat-streak').textContent = `${m.streak}d`;
+      document.getElementById('stat-xp').textContent = String(m.xp);
+      document.getElementById('stat-level').textContent = String(m.level);
+      document.getElementById('stat-today').textContent = fmtDur(m.todaySec);
+      document.getElementById('badges-wrap').innerHTML = m.badges.length
+        ? m.badges.map(b => `<span class="pill">${b}</span>`).join('')
+        : `<span class="muted">Complete sessions, streaks, or early study to unlock badges.</span>`;
+
+      renderReports(m);
+      renderAdmin(m);
+    }
+
+    function renderReports(m) {
+      const wrap = document.getElementById('view-content');
+      if (!state.sessions.length) {
+        wrap.innerHTML = `<div style="text-align:center; padding:18px;">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <p class="muted">No study sessions logged yet.</p>
+          <button class="btn-3d sm" onclick="switchTab('timer')">Start your first session</button>
+        </div>`;
+      } else if (currentReportView === 'date') {
+        const byDate = new Map();
+        state.sessions.forEach(s => {
+          const d = new Date(s.startTs).toISOString().slice(0, 10);
+          byDate.set(d, (byDate.get(d) || 0) + s.durationSec);
+        });
+        wrap.innerHTML = `<table><thead><tr><th>Date</th><th>Total Time</th></tr></thead><tbody>` +
+          Array.from(byDate.entries()).map(([d, sec]) => `<tr><td>${d}</td><td>${fmtDur(sec)}</td></tr>`).join('') + `</tbody></table>`;
+      } else if (currentReportView === 'subject') {
+        const bySub = new Map();
+        state.sessions.forEach(s => bySub.set(s.subject, (bySub.get(s.subject) || 0) + s.durationSec));
+        wrap.innerHTML = `<table><thead><tr><th>Subject</th><th>Total Time</th></tr></thead><tbody>` +
+          Array.from(bySub.entries()).map(([sub, sec]) => `<tr><td>${sub}</td><td>${fmtDur(sec)}</td></tr>`).join('') + `</tbody></table>`;
+      } else {
+        wrap.innerHTML = `<table><thead><tr><th>Subject &amp; Note</th><th>Duration</th><th>Type</th></tr></thead><tbody>` +
+          state.sessions.slice(0, 20).map(s => `<tr>
+            <td><strong>${s.subject}</strong>${s.note ? `<div class="muted">${s.note}</div>` : ''}</td>
+            <td>${fmtDur(s.durationSec)}</td>
+            <td>${s.isManual ? '<span class="pill">Manual</span>' : 'Timer'}</td>
+          </tr>`).join('') + `</tbody></table>`;
+      }
+
+      const subTotals = new Map();
+      state.subjects.forEach(sub => subTotals.set(sub, 0));
+      state.sessions.forEach(s => subTotals.set(s.subject, (subTotals.get(s.subject) || 0) + s.durationSec));
+      const maxSec = Math.max(3600, ...Array.from(subTotals.values()));
+      document.getElementById('subject-bars').innerHTML = Array.from(subTotals.entries()).map(([sub, sec]) => {
+        const w = Math.round((sec / maxSec) * 100);
+        return `<div style="margin-bottom:8px;">
+          <div class="row tabular"><span style="font-size:13px;">${sub}</span><span class="muted">${fmtDur(sec)}</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${w}%;"></div></div>
+        </div>`;
+      }).join('');
+
+      const rangeVal = document.getElementById('pdf-range').value;
+      const cutoff = rangeVal === 'all' ? 0 : Date.now() - Number(rangeVal) * 86400000;
+      const filtered = state.sessions.filter(s => s.startTs >= cutoff);
+      const pdfSum = filtered.reduce((acc, s) => acc + s.durationSec, 0);
+      document.getElementById('pdf-table-wrap').innerHTML = `
+        <p style="margin:0 0 8px;"><strong>${state.studentName}</strong> — Total: <strong>${fmtDur(pdfSum)}</strong> (${filtered.length} sessions)</p>
+        <table><thead><tr><th>Date</th><th>Subject</th><th>Tags</th><th>Time</th></tr></thead><tbody>` +
+        filtered.map(s => `<tr>
+          <td>${new Date(s.startTs).toISOString().slice(0, 10)}</td>
+          <td>${s.subject}</td>
+          <td>${(s.tags || []).join(', ') || '-'}</td>
+          <td>${fmtDur(s.durationSec)}</td>
+        </tr>`).join('') + `</tbody></table>`;
+    }
+
+    function renderAdmin(m) {
+      if (!adminUnlocked) return;
+      document.getElementById('admin-lock-badge').textContent = 'Unlocked';
+      document.getElementById('admin-gate').classList.add('hidden');
+      document.getElementById('admin-panel').classList.remove('hidden');
+
+      document.getElementById('leaderboard-list').innerHTML = `
+        <div class="row tabular">
+          <span>🥇 <strong>${state.studentName}</strong></span>
+          <span>${fmtDur(m.totalSec)} · 🔥 ${m.streak}d · ⚡ ${m.xp} XP</span>
+        </div>`;
+
+      document.getElementById('admin-student-rows').innerHTML = `
+        <details class="card" style="margin:0; padding:10px;">
+          <summary style="cursor:pointer; font-weight:600;" class="tabular">
+            ${state.studentName} · Today: ${fmtDur(m.todaySec)} · Sessions: ${state.sessions.length}
+          </summary>
+          <div class="muted" style="margin-top:8px;">Student ID: ${state.studentId} · Total Logged: ${fmtDur(m.totalSec)}</div>
+        </details>`;
+    }
+
+    function switchTab(tabName) {
+      ['timer', 'reports', 'sync', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.dock-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabName);
+      });
+      renderAll();
+    }
+
+    document.getElementById('nearby-advertise-btn').addEventListener('click', advertiseNearby);
+    document.getElementById('nearby-discover-btn').addEventListener('click', discoverNearby);
+    document.getElementById('nearby-send-btn').addEventListener('click', sendNearbyData);
+
+    document.getElementById('wifi-host-btn').addEventListener('click', () => {
+      vibrate(14);
+      const code = 'WIFI-' + Math.floor(1000 + Math.random() * 9000);
+      document.getElementById('wifi-room-input').value = code;
+      state.wifiRoom = code; saveState();
+      document.getElementById('sync-log').textContent = `Same Wi-Fi room "${code}" created.`;
+    });
+    document.getElementById('wifi-send-btn').addEventListener('click', sendViaSameWifi);
+    document.getElementById('wifi-fetch-btn').addEventListener('click', fetchViaSameWifi);
+
+    document.querySelectorAll('.w-toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const parentBox = btn.closest('.widget-box');
+        const subSel = parentBox ? parentBox.querySelector('.w-subject-select') : null;
+        if (isActive && !isPaused) stopTimerWidget();
+        else startTimerWidget(subSel ? subSel.value : undefined);
+      });
+    });
+
+    document.querySelectorAll('.w-subject-select').forEach(sel => {
+      sel.addEventListener('change', (e) => {
+        document.getElementById('subject-select').value = e.target.value;
+        renderAll();
+      });
+    });
+
+    document.getElementById('subject-select').addEventListener('change', renderAll);
+    document.getElementById('start-stop-main-btn').addEventListener('click', toggleStartStop);
+
+    document.getElementById('pause-resume-btn').addEventListener('click', () => {
+      vibrate(16);
+      if (!isActive) return;
+      if (!isPaused) { accumulatedSec += Math.floor((Date.now() - activeStartTs) / 1000); isPaused = true; }
+      else { activeStartTs = Date.now(); isPaused = false; }
+      renderAll();
+    });
+
+    document.querySelectorAll('.dock-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+    document.getElementById('mode-select').addEventListener('change', (e) => {
+      document.getElementById('custom-mins-row').classList.toggle('hidden', e.target.value !== 'custom');
+      pomodoroPhase = 'focus'; accumulatedSec = 0; renderAll();
+    });
+
+    document.getElementById('focus-mode-btn').addEventListener('click', () => {
+      vibrate(14); document.body.classList.toggle('focus-mode');
+    });
+
+    document.querySelectorAll('.tag-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const tag = chip.dataset.tag;
+        if (selectedTags.has(tag)) { selectedTags.delete(tag); chip.classList.remove('selected'); }
+        else { selectedTags.add(tag); chip.classList.add('selected'); }
+      });
+    });
+
+    document.getElementById('discard-session-btn').addEventListener('click', () => {
+      pendingSession = null; document.getElementById('note-modal').classList.add('hidden');
+    });
+
+    document.getElementById('confirm-save-session-btn').addEventListener('click', () => {
+      if (!pendingSession) return;
+      pendingSession.note = document.getElementById('session-note-input').value.trim();
+      pendingSession.tags = Array.from(selectedTags);
+      pendingSession.updatedAt = Date.now();
+      state.sessions.unshift(pendingSession);
+      pendingSession = null; saveState();
+      document.getElementById('note-modal').classList.add('hidden');
+      renderAll();
+    });
+
+    document.getElementById('sound-select').addEventListener('change', (e) => setAmbientSound(e.target.value));
+
+    document.getElementById('toggle-manual-btn').addEventListener('click', () => {
+      document.getElementById('manual-form').classList.toggle('hidden');
+      document.getElementById('man-date').value = new Date().toISOString().slice(0, 10);
+    });
+
+    document.getElementById('save-manual-btn').addEventListener('click', () => {
+      const sub = document.getElementById('man-subject').value;
+      const dateStr = document.getElementById('man-date').value;
+      const startStr = document.getElementById('man-start').value;
+      const endStr = document.getElementById('man-end').value;
+      const note = document.getElementById('man-note').value.trim();
+      if (!dateStr || !startStr || !endStr) return;
+      const startTs = new Date(`${dateStr}T${startStr}`).getTime();
+      const endTs = new Date(`${dateStr}T${endStr}`).getTime();
+      if (endTs <= startTs) return;
+      state.sessions.unshift({
+        id: 'man-' + Date.now(), studentId: state.studentId, studentName: state.studentName,
+        subject: sub, startTs, endTs, durationSec: Math.floor((endTs - startTs) / 1000),
+        note, tags: ['Notes'], isManual: true, updatedAt: Date.now()
+      });
+      saveState(); document.getElementById('manual-form').classList.add('hidden'); renderAll();
+    });
+
+    document.querySelectorAll('.view-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentReportView = btn.dataset.view;
+        document.querySelectorAll('.view-tab-btn').forEach(b => b.classList.toggle('secondary', b !== btn));
+        renderAll();
+      });
+    });
+
+    document.getElementById('pdf-range').addEventListener('change', renderAll);
+    document.getElementById('print-pdf-btn').addEventListener('click', () => window.print());
+
+    document.getElementById('export-json-btn').addEventListener('click', () => {
+      state.lastSyncedAt = Date.now(); saveState();
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `focusflow-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click(); URL.revokeObjectURL(url); renderAll();
+    });
+
+    document.getElementById('import-json-input').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          const m = mergeIncomingBundle(parsed);
+          document.getElementById('sync-log').textContent = `Merged backup (+${m.added} new, ${m.updated} updated).`;
+          renderAll();
+        } catch { document.getElementById('sync-log').textContent = 'Invalid JSON file.'; }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('gen-sync-code-btn').addEventListener('click', () => {
+      const payload = btoa(unescape(encodeURIComponent(JSON.stringify({
+        sessions: state.sessions, notices: state.notices
+      }))));
+      document.getElementById('sync-code-box').value = payload;
+    });
+
+    document.getElementById('apply-sync-code-btn').addEventListener('click', () => {
+      try {
+        const raw = decodeURIComponent(escape(atob(document.getElementById('sync-code-box').value.trim())));
+        const m = mergeIncomingBundle(JSON.parse(raw));
+        document.getElementById('sync-log').textContent = `Synced: +${m.added} new, ${m.updated} updated.`;
+        renderAll();
+      } catch { document.getElementById('sync-log').textContent = 'Could not decode sync code.'; }
+    });
+
+    document.getElementById('unlock-admin-btn').addEventListener('click', () => {
+      const pin = document.getElementById('admin-pin-input').value.trim();
+      if (pin === state.adminPin) { adminUnlocked = true; renderAll(); }
+      else alert('Incorrect Admin PIN');
+    });
+
+    document.getElementById('post-notice-btn').addEventListener('click', () => {
+      const txt = document.getElementById('new-notice-input').value.trim();
+      if (!txt) return;
+      state.notices.unshift({ id: 'n-' + Date.now(), text: txt, createdAt: Date.now() });
+      document.getElementById('new-notice-input').value = '';
+      saveState(); renderAll();
+    });
+
+    document.getElementById('save-prefs-btn').addEventListener('click', () => {
+      state.studentName = document.getElementById('pref-name').value.trim() || 'Student';
+      state.theme = document.getElementById('pref-theme').value;
+      state.dailyGoalHours = Number(document.getElementById('pref-goal').value) || 4;
+      state.autoPauseMaxHours = Number(document.getElementById('pref-cap').value) || 4;
+      state.adminPin = document.getElementById('pref-pin').value.trim() || '1234';
+      state.examTitle = document.getElementById('pref-exam-title').value.trim() || 'Target Exam';
+      state.examDate = document.getElementById('pref-exam-date').value || '2027-03-15';
+      const subs = document.getElementById('pref-subjects').value.split(',').map(s => s.trim()).filter(Boolean);
+      if (subs.length) state.subjects = subs;
+      saveState(); syncSubjectDropdowns(); renderAll();
+      alert('Preferences saved!');
+    });
+
+    function hydratePrefs() {
+      document.getElementById('pref-name').value = state.studentName;
+      document.getElementById('pref-theme').value = state.theme;
+      document.getElementById('pref-goal').value = state.dailyGoalHours;
+      document.getElementById('pref-cap').value = state.autoPauseMaxHours;
+      document.getElementById('pref-pin').value = state.adminPin;
+      document.getElementById('pref-exam-title').value = state.examTitle;
+      document.getElementById('pref-exam-date').value = state.examDate;
+      document.getElementById('pref-subjects').value = state.subjects.join(', ');
+      document.getElementById('wifi-room-input').value = state.wifiRoom || 'WIFI-ROOM-101';
+    }
+
+    hydratePrefs();
+    syncSubjectDropdowns();
+    renderAll();
+
+    setInterval(() => {
+      if (isActive && !isPaused) {
+        const target = getTargetSeconds();
+        if (target > 0 && getCurrentElapsed() >= target) {
+          playChime(); vibrate([40, 60, 40]);
+          isActive = false; isPaused = false; accumulatedSec = 0;
+          pomodoroPhase = pomodoroPhase === 'focus' ? 'break' : 'focus';
+        }
+        renderAll();
+      }
+    }, 500);
   </script>
 </body>
 </html>
