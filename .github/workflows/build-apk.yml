@@ -34,12 +34,11 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Generate 3D Book Icon, 2x1 & 4x2 Widgets, Shortcuts & Bridge
+      - name: Generate 3D Book Icon, 4 Widget Styles with Manual Refresh & Quick Share Bridge
         run: |
           python3 -c '
-          import os, struct, zlib, math
+          import os, struct, zlib
 
-          # 3D App Icon with 3D Open Book inside
           def make_3d_book_icon(w, h, path):
               os.makedirs(os.path.dirname(path), exist_ok=True)
               raw = bytearray()
@@ -50,13 +49,10 @@ jobs:
                       ny = (y - h * 0.5) / (h * 0.5)
                       shade = 1.0 - (nx * 0.16 + ny * 0.22)
                       in_card = abs(nx) < 0.86 and abs(ny) < 0.86
-                      # 3D angled open book covers & pages
                       spine = abs(nx) < 0.04 and -0.40 <= ny <= 0.46
                       left_page = (-0.58 <= nx <= -0.04) and (-0.36 + abs(nx)*0.12 <= ny <= 0.42 + abs(nx)*0.10)
                       right_page = (0.04 <= nx <= 0.58) and (-0.36 + abs(nx)*0.12 <= ny <= 0.42 + abs(nx)*0.10)
                       bookmark = (0.16 <= nx <= 0.28) and (-0.34 <= ny <= 0.20)
-                      shadow = (-0.60 <= nx <= 0.60) and (0.42 <= ny <= 0.54)
-
                       if bookmark:
                           raw.extend([217, 164, 65, 255])
                       elif left_page:
@@ -67,13 +63,8 @@ jobs:
                           raw.extend([int(240*s), int(244*s), int(250*s), 255])
                       elif spine:
                           raw.extend([42, 66, 94, 255])
-                      elif shadow and in_card:
-                          raw.extend([22, 34, 52, 255])
                       elif in_card:
-                          rr = max(0, min(255, int(61 * shade)))
-                          gg = max(0, min(255, int(90 * shade)))
-                          bb = max(0, min(255, int(128 * shade)))
-                          raw.extend([rr, gg, bb, 255])
+                          raw.extend([max(0, min(255, int(61*shade))), max(0, min(255, int(90*shade))), max(0, min(255, int(128*shade))), 255])
                       else:
                           raw.extend([28, 38, 56, 255])
               def chunk(tag, data):
@@ -116,56 +107,101 @@ jobs:
               <solid android:color="#B84A4A" />
               <corners android:radius="11dp" />
           </shape>""")
+          with open(f"{res}/drawable/w_btn_ref.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#3D5A80" />
+              <corners android:radius="11dp" />
+          </shape>""")
 
           os.makedirs(f"{res}/layout", exist_ok=True)
-          # 2x1 Compact Widget
-          with open(f"{res}/layout/ff_widget_2x1.xml", "w") as f:
-              f.write("""<?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:id="@+id/w21_root"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:orientation="horizontal"
-              android:gravity="center_vertical"
-              android:background="@drawable/w_bg_idle"
-              android:padding="10dp">
-              <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                  <TextView android:id="@+id/w21_sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Study" android:textColor="#9FB0CC" android:textSize="11sp" android:textStyle="bold" />
-                  <TextView android:id="@+id/w21_clock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="00:00:00" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" />
-              </LinearLayout>
-              <Button android:id="@+id/w21_btn" android:layout_width="wrap_content" android:layout_height="36dp" android:text="▶" android:textColor="#FFFFFF" android:background="@drawable/w_btn_teal" />
-          </LinearLayout>""")
-
-          # 4x2 Rich Widget
           with open(f"{res}/layout/ff_widget_4x2.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:id="@+id/w42_root"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:orientation="vertical"
-              android:background="@drawable/w_bg_idle"
-              android:padding="12dp">
-              <TextView android:id="@+id/w42_badge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="FOCUSFLOW • IDLE" android:textColor="#9FB0CC" android:textSize="10sp" android:textStyle="bold" />
-              <TextView android:id="@+id/w42_clock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="00:00:00" android:textColor="#FFFFFF" android:textSize="26sp" android:textStyle="bold" />
-              <TextView android:id="@+id/w42_meta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Today: 0h 0m • Exam: --" android:textColor="#CBD5E1" android:textSize="11sp" android:layout_marginBottom="8dp" />
+              android:id="@+id/w42_root" android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:orientation="vertical" android:background="@drawable/w_bg_idle" android:padding="12dp">
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                  <TextView android:id="@+id/w42_badge" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                      android:text="FOCUSFLOW • IDLE" android:textColor="#9FB0CC" android:textSize="10sp" android:textStyle="bold" />
+                  <Button android:id="@+id/w42_ref" android:layout_width="wrap_content" android:layout_height="28dp"
+                      android:text="↻ Refresh" android:textColor="#FFFFFF" android:textSize="10sp" android:background="@drawable/w_btn_ref" />
+              </LinearLayout>
+              <TextView android:id="@+id/w42_clock" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                  android:text="00:00:00" android:textColor="#FFFFFF" android:textSize="26sp" android:textStyle="bold" />
+              <TextView android:id="@+id/w42_meta" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                  android:text="Today: 0h 0m • Exam: --" android:textColor="#CBD5E1" android:textSize="11sp" android:layout_marginBottom="8dp" />
               <LinearLayout android:layout_width="match_parent" android:layout_height="38dp" android:orientation="horizontal">
-                  <Button android:id="@+id/w42_start" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="Start" android:textColor="#FFFFFF" android:background="@drawable/w_btn_teal" android:layout_marginEnd="6dp" />
-                  <Button android:id="@+id/w42_stop" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="Stop" android:textColor="#FFFFFF" android:background="@drawable/w_btn_stop" android:layout_marginStart="6dp" />
+                  <Button android:id="@+id/w42_start" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                      android:text="Start" android:textColor="#FFFFFF" android:background="@drawable/w_btn_teal" android:layout_marginEnd="6dp" />
+                  <Button android:id="@+id/w42_stop" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                      android:text="Stop" android:textColor="#FFFFFF" android:background="@drawable/w_btn_stop" android:layout_marginStart="6dp" />
               </LinearLayout>
           </LinearLayout>""")
 
-          os.makedirs(f"{res}/xml", exist_ok=True)
-          with open(f"{res}/xml/ff_widget_2x1_info.xml", "w") as f:
+          with open(f"{res}/layout/ff_widget_2x1.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
-          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-              android:minWidth="140dp" android:minHeight="48dp" android:targetCellWidth="2" android:targetCellHeight="1"
-              android:updatePeriodMillis="0" android:initialLayout="@layout/ff_widget_2x1" android:resizeMode="horizontal" android:widgetCategory="home_screen" />""")
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/w21_root" android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/w_bg_idle" android:padding="10dp">
+              <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                  <TextView android:id="@+id/w21_sub" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:text="Study" android:textColor="#9FB0CC" android:textSize="11sp" android:textStyle="bold" />
+                  <TextView android:id="@+id/w21_clock" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:text="00:00:00" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold" />
+              </LinearLayout>
+              <Button android:id="@+id/w21_btn" android:layout_width="wrap_content" android:layout_height="34dp"
+                  android:text="▶" android:textColor="#FFFFFF" android:background="@drawable/w_btn_teal" android:layout_marginEnd="4dp" />
+              <Button android:id="@+id/w21_ref" android:layout_width="wrap_content" android:layout_height="34dp"
+                  android:text="↻" android:textColor="#FFFFFF" android:background="@drawable/w_btn_ref" />
+          </LinearLayout>""")
+
+          with open(f"{res}/layout/ff_widget_tile.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/wtile_root" android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:orientation="vertical" android:gravity="center" android:background="@drawable/w_bg_idle" android:padding="12dp">
+              <TextView android:id="@+id/wtile_clock" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                  android:text="00:00:00" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" android:layout_marginBottom="8dp" />
+              <LinearLayout android:layout_width="wrap_content" android:layout_height="36dp" android:orientation="horizontal">
+                  <Button android:id="@+id/wtile_toggle" android:layout_width="wrap_content" android:layout_height="match_parent"
+                      android:text="Start" android:textColor="#FFFFFF" android:background="@drawable/w_btn_teal" android:layout_marginEnd="6dp" />
+                  <Button android:id="@+id/wtile_ref" android:layout_width="wrap_content" android:layout_height="match_parent"
+                      android:text="↻ Refresh" android:textColor="#FFFFFF" android:background="@drawable/w_btn_ref" />
+              </LinearLayout>
+          </LinearLayout>""")
+
+          with open(f"{res}/layout/ff_widget_strip.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/wstrip_root" android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/w_bg_idle" android:padding="10dp">
+              <TextView android:id="@+id/wstrip_info" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                  android:text="Today: 0h 0m" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+              <Button android:id="@+id/wstrip_ref" android:layout_width="wrap_content" android:layout_height="34dp"
+                  android:text="↻ Refresh" android:textColor="#FFFFFF" android:background="@drawable/w_btn_ref" />
+          </LinearLayout>""")
+
+          os.makedirs(f"{res}/xml", exist_ok=True)
           with open(f"{res}/xml/ff_widget_4x2_info.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:minWidth="240dp" android:minHeight="100dp" android:targetCellWidth="4" android:targetCellHeight="2"
               android:updatePeriodMillis="0" android:initialLayout="@layout/ff_widget_4x2" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen" />""")
+          with open(f"{res}/xml/ff_widget_2x1_info.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="140dp" android:minHeight="48dp" android:targetCellWidth="2" android:targetCellHeight="1"
+              android:updatePeriodMillis="0" android:initialLayout="@layout/ff_widget_2x1" android:resizeMode="horizontal" android:widgetCategory="home_screen" />""")
+          with open(f"{res}/xml/ff_widget_tile_info.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="140dp" android:minHeight="110dp" android:targetCellWidth="2" android:targetCellHeight="2"
+              android:updatePeriodMillis="0" android:initialLayout="@layout/ff_widget_tile" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen" />""")
+          with open(f"{res}/xml/ff_widget_strip_info.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="240dp" android:minHeight="48dp" android:targetCellWidth="4" android:targetCellHeight="1"
+              android:updatePeriodMillis="0" android:initialLayout="@layout/ff_widget_strip" android:resizeMode="horizontal" android:widgetCategory="home_screen" />""")
           with open(f"{res}/xml/shortcuts.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
@@ -197,6 +233,7 @@ jobs:
               public static final String PREFS = "ff_v21_prefs";
               public static final String ACT_START = "com.focusflow.offline.START";
               public static final String ACT_STOP = "com.focusflow.offline.STOP";
+              public static final String ACT_REFRESH = "com.focusflow.offline.REFRESH";
 
               @Override
               public void onReceive(Context ctx, Intent i) {
@@ -205,17 +242,22 @@ jobs:
                   long now = System.currentTimeMillis() / 1000L;
                   if (ACT_START.equals(i.getAction())) {
                       sp.edit().putBoolean("running", true).putLong("start_sec", now).apply();
-                      pushAll(ctx);
                   } else if (ACT_STOP.equals(i.getAction())) {
                       sp.edit().putBoolean("running", false).putLong("start_sec", 0L).apply();
-                      pushAll(ctx);
                   }
+                  pushAll(ctx);
               }
 
               public static void pushAll(Context ctx) {
                   AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
                   for (int id : mgr.getAppWidgetIds(new ComponentName(ctx, FocusFlowWidget4x2.class))) render(ctx, mgr, id);
                   FocusFlowWidget2x1.pushAll(ctx);
+                  FocusFlowWidgetTile.pushAll(ctx);
+                  FocusFlowWidgetStrip.pushAll(ctx);
+              }
+
+              static PendingIntent pi(Context ctx, int code, String act) {
+                  return PendingIntent.getBroadcast(ctx, code, new Intent(ctx, FocusFlowWidget4x2.class).setAction(act), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
               }
 
               static void render(Context ctx, AppWidgetManager mgr, int id) {
@@ -227,8 +269,9 @@ jobs:
                   v.setInt(R.id.w42_root, "setBackgroundResource", run ? R.drawable.w_bg_active : R.drawable.w_bg_idle);
                   v.setTextViewText(R.id.w42_badge, run ? "FOCUSFLOW • ACTIVE" : "FOCUSFLOW • IDLE");
                   v.setTextViewText(R.id.w42_meta, "Today: " + today + " • Exam: " + exam);
-                  v.setOnClickPendingIntent(R.id.w42_start, PendingIntent.getBroadcast(ctx, 1, new Intent(ctx, FocusFlowWidget4x2.class).setAction(ACT_START), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-                  v.setOnClickPendingIntent(R.id.w42_stop, PendingIntent.getBroadcast(ctx, 2, new Intent(ctx, FocusFlowWidget4x2.class).setAction(ACT_STOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+                  v.setOnClickPendingIntent(R.id.w42_start, pi(ctx, 11, ACT_START));
+                  v.setOnClickPendingIntent(R.id.w42_stop, pi(ctx, 12, ACT_STOP));
+                  v.setOnClickPendingIntent(R.id.w42_ref, pi(ctx, 13, ACT_REFRESH));
                   mgr.updateAppWidget(id, v);
               }
 
@@ -240,12 +283,10 @@ jobs:
 
           with open(f"{java_dir}/FocusFlowWidget2x1.java", "w") as f:
               f.write("""package com.focusflow.offline;
-          import android.app.PendingIntent;
           import android.appwidget.AppWidgetManager;
           import android.appwidget.AppWidgetProvider;
           import android.content.ComponentName;
           import android.content.Context;
-          import android.content.Intent;
           import android.content.SharedPreferences;
           import android.widget.RemoteViews;
 
@@ -254,24 +295,71 @@ jobs:
                   AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
                   for (int id : mgr.getAppWidgetIds(new ComponentName(ctx, FocusFlowWidget2x1.class))) render(ctx, mgr, id);
               }
-
               static void render(Context ctx, AppWidgetManager mgr, int id) {
                   SharedPreferences sp = ctx.getSharedPreferences(FocusFlowWidget4x2.PREFS, Context.MODE_PRIVATE);
                   boolean run = sp.getBoolean("running", false);
-                  String sub = sp.getString("subject", "Study");
                   RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.ff_widget_2x1);
                   v.setInt(R.id.w21_root, "setBackgroundResource", run ? R.drawable.w_bg_active : R.drawable.w_bg_idle);
-                  v.setTextViewText(R.id.w21_sub, sub);
+                  v.setTextViewText(R.id.w21_sub, sp.getString("subject", "Study"));
                   v.setTextViewText(R.id.w21_btn, run ? "■" : "▶");
-                  String act = run ? FocusFlowWidget4x2.ACT_STOP : FocusFlowWidget4x2.ACT_START;
-                  v.setOnClickPendingIntent(R.id.w21_btn, PendingIntent.getBroadcast(ctx, 3, new Intent(ctx, FocusFlowWidget4x2.class).setAction(act), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+                  v.setOnClickPendingIntent(R.id.w21_btn, FocusFlowWidget4x2.pi(ctx, 21, run ? FocusFlowWidget4x2.ACT_STOP : FocusFlowWidget4x2.ACT_START));
+                  v.setOnClickPendingIntent(R.id.w21_ref, FocusFlowWidget4x2.pi(ctx, 22, FocusFlowWidget4x2.ACT_REFRESH));
                   mgr.updateAppWidget(id, v);
               }
+              @Override public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) { for (int id : ids) render(ctx, mgr, id); }
+          }""")
 
-              @Override
-              public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
-                  for (int id : ids) render(ctx, mgr, id);
+          with open(f"{java_dir}/FocusFlowWidgetTile.java", "w") as f:
+              f.write("""package com.focusflow.offline;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import android.widget.RemoteViews;
+
+          public class FocusFlowWidgetTile extends AppWidgetProvider {
+              public static void pushAll(Context ctx) {
+                  AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+                  for (int id : mgr.getAppWidgetIds(new ComponentName(ctx, FocusFlowWidgetTile.class))) render(ctx, mgr, id);
               }
+              static void render(Context ctx, AppWidgetManager mgr, int id) {
+                  SharedPreferences sp = ctx.getSharedPreferences(FocusFlowWidget4x2.PREFS, Context.MODE_PRIVATE);
+                  boolean run = sp.getBoolean("running", false);
+                  RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.ff_widget_tile);
+                  v.setInt(R.id.wtile_root, "setBackgroundResource", run ? R.drawable.w_bg_active : R.drawable.w_bg_idle);
+                  v.setTextViewText(R.id.wtile_toggle, run ? "Stop" : "Start");
+                  v.setOnClickPendingIntent(R.id.wtile_toggle, FocusFlowWidget4x2.pi(ctx, 31, run ? FocusFlowWidget4x2.ACT_STOP : FocusFlowWidget4x2.ACT_START));
+                  v.setOnClickPendingIntent(R.id.wtile_ref, FocusFlowWidget4x2.pi(ctx, 32, FocusFlowWidget4x2.ACT_REFRESH));
+                  mgr.updateAppWidget(id, v);
+              }
+              @Override public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) { for (int id : ids) render(ctx, mgr, id); }
+          }""")
+
+          with open(f"{java_dir}/FocusFlowWidgetStrip.java", "w") as f:
+              f.write("""package com.focusflow.offline;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import android.widget.RemoteViews;
+
+          public class FocusFlowWidgetStrip extends AppWidgetProvider {
+              public static void pushAll(Context ctx) {
+                  AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+                  for (int id : mgr.getAppWidgetIds(new ComponentName(ctx, FocusFlowWidgetStrip.class))) render(ctx, mgr, id);
+              }
+              static void render(Context ctx, AppWidgetManager mgr, int id) {
+                  SharedPreferences sp = ctx.getSharedPreferences(FocusFlowWidget4x2.PREFS, Context.MODE_PRIVATE);
+                  boolean run = sp.getBoolean("running", false);
+                  RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.ff_widget_strip);
+                  v.setInt(R.id.wstrip_root, "setBackgroundResource", run ? R.drawable.w_bg_active : R.drawable.w_bg_idle);
+                  v.setTextViewText(R.id.wstrip_info, "Today: " + sp.getString("today_hm", "0h 0m"));
+                  v.setOnClickPendingIntent(R.id.wstrip_ref, FocusFlowWidget4x2.pi(ctx, 41, FocusFlowWidget4x2.ACT_REFRESH));
+                  mgr.updateAppWidget(id, v);
+              }
+              @Override public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) { for (int id : ids) render(ctx, mgr, id); }
           }""")
 
           with open(f"{java_dir}/MainActivity.java", "w") as f:
@@ -294,15 +382,28 @@ jobs:
           import java.util.List;
 
           public class MainActivity extends BridgeActivity {
-              public class BridgeV21 {
+              public class BridgeV22 {
                   private final Context ctx;
-                  BridgeV21(Context ctx) { this.ctx = ctx; }
+                  BridgeV22(Context ctx) { this.ctx = ctx; }
 
                   @JavascriptInterface
                   public void setWidgetState(boolean run, long startSec, long elapsed, String todayHm, String sub, String examLeft) {
                       SharedPreferences sp = ctx.getSharedPreferences(FocusFlowWidget4x2.PREFS, Context.MODE_PRIVATE);
                       sp.edit().putBoolean("running", run).putLong("start_sec", startSec).putString("today_hm", todayHm).putString("subject", sub).putString("exam_left", examLeft).apply();
                       FocusFlowWidget4x2.pushAll(ctx);
+                  }
+
+                  @JavascriptInterface
+                  public void shareSyncText(String text) {
+                      runOnUiThread(() -> {
+                          try {
+                              Intent i = new Intent(Intent.ACTION_SEND);
+                              i.setType("text/plain");
+                              i.putExtra(Intent.EXTRA_TEXT, text);
+                              i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                              startActivity(Intent.createChooser(i, "Quick Share / Nearby Share"));
+                          } catch (Exception ignored) {}
+                      });
                   }
 
                   private Uri saveTempPdf(String b64, String name) throws Exception {
@@ -345,8 +446,8 @@ jobs:
                       perms.add(Manifest.permission.BLUETOOTH_SCAN);
                       perms.add(Manifest.permission.BLUETOOTH_CONNECT);
                   }
-                  if (!perms.isEmpty()) ActivityCompat.requestPermissions(this, perms.toArray(new String[0]), 909);
-                  this.bridge.getWebView().addJavascriptInterface(new BridgeV21(this), "FocusFlowBridge");
+                  if (!perms.isEmpty()) ActivityCompat.requestPermissions(this, perms.toArray(new String[0]), 919);
+                  this.bridge.getWebView().addJavascriptInterface(new BridgeV22(this), "FocusFlowBridge");
               }
           }""")
 
@@ -372,14 +473,21 @@ jobs:
                       <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                       <action android:name="com.focusflow.offline.START" />
                       <action android:name="com.focusflow.offline.STOP" />
+                      <action android:name="com.focusflow.offline.REFRESH" />
                   </intent-filter>
                   <meta-data android:name="android.appwidget.provider" android:resource="@xml/ff_widget_4x2_info" />
               </receiver>
               <receiver android:name=".FocusFlowWidget2x1" android:exported="true">
-                  <intent-filter>
-                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                  </intent-filter>
+                  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
                   <meta-data android:name="android.appwidget.provider" android:resource="@xml/ff_widget_2x1_info" />
+              </receiver>
+              <receiver android:name=".FocusFlowWidgetTile" android:exported="true">
+                  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+                  <meta-data android:name="android.appwidget.provider" android:resource="@xml/ff_widget_tile_info" />
+              </receiver>
+              <receiver android:name=".FocusFlowWidgetStrip" android:exported="true">
+                  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+                  <meta-data android:name="android.appwidget.provider" android:resource="@xml/ff_widget_strip_info" />
               </receiver>
           """
           manifest = manifest.replace("<application", perms + "\n    <application")
