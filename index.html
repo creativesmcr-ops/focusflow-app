@@ -2,497 +2,990 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FocusFlow Offline</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FocusFlow</title>
   <style>
-    :root {
-      --bg: #eef2ef;
-      --card: #ffffff;
-      --ink: #1b2420;
-      --muted: #56635c;
-      --accent: #366b58;
-      --accent-2: #5b7c99;
-      --soft: #e2ede8;
-      --line: #d6e0da;
+    :root, body[data-theme="warm-paper"] {
+      --bg: #f6f1e7; --surface: rgba(255,252,247,0.92); --surface-2: #ede4d3;
+      --ink: #27221d; --muted: #6e6357; --line: #dcd0bc;
+      --accent: #3b5b76; --accent-2: #4f7a62; --danger: #b84a4a; --amber: #b88228;
+      --radius: 20px; --dock-bg: rgba(255,252,247,0.82);
     }
-    body.theme-warm {
-      --bg: #f5f0e6;
-      --card: #fffdf9;
-      --ink: #25221e;
-      --muted: #686055;
-      --accent: #7a5c3e;
-      --accent-2: #4f6d7a;
-      --soft: #efe7da;
-      --line: #e3d9c8;
+    body[data-theme="sage-calm"] {
+      --bg: #edf3ef; --surface: rgba(252,254,252,0.94); --surface-2: #dfeae3;
+      --ink: #1e2a24; --muted: #586c61; --line: #c7d9ce;
+      --accent: #3a6b54; --accent-2: #4c7380; --danger: #b54d4d; --amber: #b58632;
+      --dock-bg: rgba(250,253,251,0.82);
     }
-    body.theme-mist {
-      --bg: #e9eef5;
-      --card: #ffffff;
-      --ink: #192231;
-      --muted: #536075;
-      --accent: #3d5a80;
-      --accent-2: #5c7a6b;
-      --soft: #dfe8f3;
-      --line: #cfdbe9;
+    body[data-theme="midnight-mist"] {
+      --bg: #111827; --surface: rgba(24,33,52,0.92); --surface-2: #222f4a;
+      --ink: #e9eef8; --muted: #93a3bf; --line: #314161;
+      --accent: #6b8fd4; --accent-2: #57a69a; --danger: #cf646f; --amber: #d4a352;
+      --dock-bg: rgba(20,28,44,0.84);
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body {
-      margin: 0;
-      padding: 14px 14px 92px;
-      background: var(--bg);
-      color: var(--ink);
+    body[data-theme="dusk-rose"] {
+      --bg: #f7f0f2; --surface: rgba(255,251,252,0.94); --surface-2: #eee1e5;
+      --ink: #2e2025; --muted: #755b65; --line: #dfd0d5;
+      --accent: #8f4e65; --accent-2: #4f7a72; --danger: #b84a55; --amber: #b8803c;
+      --dock-bg: rgba(255,250,251,0.82);
     }
-    .box {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      padding: 15px;
-      margin-bottom: 12px;
-      box-shadow: 0 8px 0 var(--line), 0 12px 24px rgba(20, 30, 25, 0.06);
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--ink); min-height: 100vh; padding-bottom: 104px; transition: background 0.25s, color 0.25s; }
+    .num-tab { font-variant-numeric: tabular-nums; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30; padding: 12px 16px;
+      background: var(--dock-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center;
     }
-    .timer {
-      font-size: 40px;
-      font-weight: 800;
-      text-align: center;
-      margin: 14px 0;
-      color: var(--accent);
-      font-variant-numeric: tabular-nums;
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.2px; }
+    .brand-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
+      border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--line); background: var(--surface-2);
     }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .dot-green { background: #3b8a62; } .dot-amber { background: #c48b2b; } .dot-blue { background: #4a7eb8; }
+
+    .wrap { max-width: 560px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 15px; margin-bottom: 13px; box-shadow: 0 8px 22px rgba(0,0,0,0.06);
+      transition: opacity 0.3s, transform 0.25s;
+    }
+    body.focus-mode .focus-fade { opacity: 0.14; pointer-events: none; transform: scale(0.985); }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 10px;
+    }
+
     input, select, textarea {
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      padding: 10px 12px;
-      font-size: 14px;
-      background: #fff;
-      color: var(--ink);
+      width: 100%; padding: 11px 13px; border-radius: 13px; border: 1px solid var(--line);
+      background: var(--surface-2); color: var(--ink); font-size: 13px; margin-bottom: 9px; outline: none;
     }
-    button {
-      border: none;
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 14px;
-      font-weight: 600;
-      background: var(--accent);
-      color: #fff;
-      cursor: pointer;
-      box-shadow: 0 3px 0 rgba(0,0,0,0.14);
-      transition: transform 0.08s ease;
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    .btn-3d {
+      width: 100%; padding: 12px 14px; border: none; border-radius: 14px; font-size: 13px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.2s;
     }
-    button:active { transform: translateY(2px); }
-    button.alt { background: var(--soft); color: var(--accent); box-shadow: none; }
-    button.blue { background: var(--accent-2); }
-    button.warn { background: #a8483b; }
-    .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--soft);
-      color: var(--accent);
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      margin: 3px 4px 3px 0;
+    .btn-3d:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.18) !important; }
+    .btn-3d:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,0.2); }
+    .btn-teal { background: var(--accent-2); color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,0.2); }
+    .btn-danger { background: var(--danger); color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,0.2); }
+    .btn-soft { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 3px 0 var(--line); }
+    .btn-sm { width: auto; padding: 7px 11px; font-size: 11px; border-radius: 10px; }
+
+    .row { display: flex; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-tile { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 6px; text-align: center; }
+    .stat-val { font-size: 15px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; font-weight: 700; }
+
+    /* Radial Timer Ring */
+    .ring-wrap { position: relative; width: 214px; height: 214px; margin: 6px auto 14px; display: flex; align-items: center; justify-content: center; }
+    .ring-svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: var(--surface-2); stroke-width: 11; }
+    .ring-fg { fill: none; stroke: var(--accent-2); stroke-width: 11; stroke-linecap: round; stroke-dasharray: 590; stroke-dashoffset: 590; transition: stroke-dashoffset 0.5s linear, stroke 0.25s; }
+    .ring-center { text-align: center; z-index: 2; }
+    .clock-big { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.5px; }
+    .clock-sub { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 4px; }
+
+    /* Swipeable View Tabs */
+    .seg-tabs { display: flex; background: var(--surface-2); padding: 4px; border-radius: 13px; margin-bottom: 10px; border: 1px solid var(--line); }
+    .seg-btn { flex: 1; border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; padding: 8px; border-radius: 10px; cursor: pointer; }
+    .seg-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+    th { font-size: 10.5px; color: var(--muted); text-transform: uppercase; font-weight: 800; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; color: var(--accent-2); }
+
+    .list-card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; margin-bottom: 8px; }
+    .tag-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; background: var(--surface); border: 1px solid var(--line); margin-left: 5px; }
+    .badge-chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--surface-2); border: 1px solid var(--line); margin: 3px 4px 0 0; }
+    .badge-chip.earned { background: var(--accent-2); color: #fff; border-color: var(--accent-2); }
+
+    /* Theme Swatch Buttons */
+    .swatch-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .swatch { padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); font-size: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+    .swatch.active { border: 2px solid var(--accent); }
+    .sw-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.15); }
+
+    /* Floating Glassmorphism Bottom Nav */
+    .dock {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); width: calc(100% - 28px); max-width: 520px;
+      background: var(--dock-bg); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--line); border-radius: 999px; padding: 8px 10px;
+      display: flex; justify-content: space-around; box-shadow: 0 12px 30px rgba(0,0,0,0.16); z-index: 40;
     }
-    .chip button { padding: 1px 6px; font-size: 11px; border-radius: 999px; box-shadow: none; }
-    .nav {
-      position: fixed;
-      bottom: 10px;
-      left: 10px;
-      right: 10px;
-      background: rgba(255,255,255,0.95);
-      border: 1px solid var(--line);
-      border-radius: 22px;
-      display: flex;
-      justify-content: space-around;
-      padding: 8px 6px;
-      box-shadow: 0 10px 24px rgba(0,0,0,0.12);
-    }
-    .nav button { background: transparent; color: var(--muted); box-shadow: none; padding: 8px 8px; font-size: 13px; }
-    .nav button.active { background: var(--soft); color: var(--accent); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
-    th, td { text-align: left; padding: 7px 4px; border-bottom: 1px solid var(--line); }
-    .hidden { display: none; }
-    .pdf-sheet {
-      background: #fff;
-      color: #111;
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      padding: 16px;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
-    }
-    .pdf-header {
-      border-bottom: 2px solid var(--accent);
-      padding-bottom: 8px;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-    }
-    .pdf-footer {
-      border-top: 1px solid #cbd5e1;
-      margin-top: 12px;
-      padding-top: 8px;
-      font-size: 11px;
-      color: #64748b;
-      display: flex;
-      justify-content: space-between;
-    }
-    @media print {
-      body { background: #fff !important; padding: 0 !important; }
-      .nav, .no-print, #headerBox { display: none !important; }
-      #view-pdf { display: block !important; }
-      .box { box-shadow: none !important; border: none !important; padding: 0 !important; }
-      .pdf-sheet { box-shadow: none !important; border: none !important; padding: 8px !important; }
-    }
+    .dock-btn { background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 700; padding: 6px 14px; border-radius: 999px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .dock-btn.active { background: var(--accent); color: #fff; }
+
+    /* Modal Sheet & Card-Style PDF Preview */
+    .modal-bg { position: fixed; inset: 0; background: rgba(10,14,22,0.55); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal-card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 18px; width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
+    .pdf-paper { background: #fff; color: #182230; border-radius: 12px; padding: 16px; box-shadow: 0 10px 26px rgba(0,0,0,0.18); border: 1px solid #d9e1ea; font-size: 12px; margin-bottom: 12px; }
+    .hidden { display: none !important; }
+    .empty-state { text-align: center; padding: 18px 10px; color: var(--muted); font-size: 12.5px; }
   </style>
 </head>
-<body>
-  <div id="headerBox" class="box no-print">
-    <div class="row" style="justify-content:space-between;">
+<body data-theme="warm-paper">
+
+  <div class="topbar">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+        <rect x="4" y="4" width="56" height="56" rx="16" fill="var(--accent)"/>
+        <path d="M16 20C16 17.8 17.8 16 20 16H31V46H20C17.8 46 16 44.2 16 42V20Z" fill="#fff" opacity="0.95"/>
+        <path d="M48 20C48 17.8 46.2 16 44 16H33V46H44C46.2 46 48 44.2 48 42V20Z" fill="#fff" opacity="0.72"/>
+        <circle cx="32" cy="31" r="6" fill="var(--amber)"/>
+      </svg>
       <div>
-        <h2 style="margin:0;">FocusFlow</h2>
-        <small id="roleLabel" style="color:var(--muted);">Student Dashboard • Offline Ready</small>
+        <div class="brand-title">FocusFlow</div>
+        <div class="brand-sub" id="topUserSub">Offline Study Tracker</div>
       </div>
-      <select id="roleSelect" onchange="changeRole()">
-        <option value="student">Student</option>
-        <option value="admin">Admin</option>
+    </div>
+    <div class="row" style="align-items:center;">
+      <span id="statusPill" class="pill hidden"><span class="dot dot-green"></span><span id="statusPillText">Idle</span></span>
+      <button id="logoutBtn" class="btn-3d btn-soft btn-sm hidden" onclick="logout()">Exit</button>
+    </div>
+  </div>
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="wrap">
+    <div class="card" style="margin-top:20px;">
+      <div class="card-head"><span>Welcome to FocusFlow</span><span>Offline & Private</span></div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.5;">
+        Pomodoro intervals, streaks, badges, ambient study sounds, direct sync, and admin analytics—all saved permanently on your device.
+      </p>
+      <select id="roleSelect" onchange="togglePinField()">
+        <option value="student">Student Login</option>
+        <option value="admin">Admin Dashboard (PIN Protected)</option>
       </select>
+      <input type="text" id="loginName" placeholder="Enter your Name / Student ID" />
+      <input type="password" id="loginPin" class="hidden" placeholder="Enter 4-digit Admin PIN (Default: 1234)" maxlength="6" />
+      <button class="btn-3d btn-primary" onclick="doLogin()">Enter FocusFlow →</button>
     </div>
   </div>
 
-  <!-- STUDY SCREEN -->
-  <div id="view-study" class="no-print">
-    <div class="box">
-      <label><b>Student Name</b></label>
-      <input id="studentInput" style="width:100%; margin:6px 0 10px;" onchange="saveMeta()" />
+  <!-- STUDENT APP -->
+  <div id="studentView" class="wrap hidden">
 
-      <label><b>Subject</b></label>
-      <div class="row" style="margin-top:6px;">
-        <select id="subjectSelect" style="flex:1;"></select>
-        <input id="newSubInput" placeholder="Add subject" style="width:130px;" />
-        <button class="alt" onclick="addSubject()">+ Add</button>
-      </div>
-      <div id="subjectChips" style="margin-top:8px;"></div>
-
-      <div class="timer" id="timerText">00:00:00</div>
-
-      <div class="row" style="justify-content:center;">
-        <button id="btnStart" onclick="startStudy()">Start Study</button>
-        <button id="btnStop" class="warn" onclick="stopStudy()" disabled>Stop & Save</button>
-      </div>
-    </div>
-
-    <div class="box">
-      <h3 style="margin:0 0 8px;">Summary Totals</h3>
-      <div id="summaryBox"></div>
-    </div>
-  </div>
-
-  <!-- REPORTS SCREEN -->
-  <div id="view-reports" class="hidden no-print">
-    <div class="box">
-      <h3 style="margin:0 0 8px;">Subject-Wise & Date-Wise Totals</h3>
-      <div id="reportSubject"></div>
-      <hr style="border:none; border-top:1px solid var(--line); margin:10px 0;" />
-      <div id="reportDate"></div>
-    </div>
-    <div class="box">
-      <h3 style="margin:0 0 8px;">Session-Wise Log</h3>
-      <div id="sessionLog"></div>
-    </div>
-  </div>
-
-  <!-- PDF REPORT / PRINT SCREEN -->
-  <div id="view-pdf" class="hidden">
-    <div class="box no-print">
-      <h3 style="margin:0 0 8px;">PDF Report Preview & Export</h3>
-      <div class="row" style="margin-bottom:8px;">
-        <button class="alt" onclick="setPdfRange('week')">Weekly (7 Days)</button>
-        <button class="alt" onclick="setPdfRange('month')">Monthly (30 Days)</button>
-        <button class="alt" onclick="setPdfRange('all')">All Time</button>
-      </div>
-      <div class="row" style="margin-bottom:8px;">
-        <input type="date" id="pdfFrom" onchange="renderPdf()" />
-        <span>to</span>
-        <input type="date" id="pdfTo" onchange="renderPdf()" />
-        <button class="blue" onclick="window.print()">Print / Save PDF</button>
-      </div>
-      <small style="color:var(--muted);">Tip: When the print screen opens, choose <b>Save as PDF</b> to export this formatted report.</small>
-    </div>
-
-    <div class="pdf-sheet" id="pdfSheet">
-      <div class="pdf-header">
-        <div>
-          <h2 style="margin:0; color:#1b2420;">FocusFlow Study Report</h2>
-          <small id="pdfMeta" style="color:#475569;"></small>
+    <!-- 1. TIMER PANE -->
+    <div id="paneTimer">
+      <div id="syncReminderBanner" class="card focus-fade hidden" style="border-color:var(--amber);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span style="font-size:12px; font-weight:700;" id="syncReminderText">Sync reminder</span>
+          <button class="btn-3d btn-soft btn-sm" onclick="goNav('Sync')">Sync Now</button>
         </div>
-        <div id="pdfTotalBadge" style="font-weight:700; color:#366b58;"></div>
       </div>
 
-      <table>
-        <thead>
-          <tr><th>Date</th><th>Student</th><th>Subject</th><th>Duration</th></tr>
-        </thead>
-        <tbody id="pdfTableBody"></tbody>
-      </table>
+      <div id="noticePinCard" class="card focus-fade hidden">
+        <div class="card-head"><span>📌 Admin Notice</span></div>
+        <div id="studentNoticeText" style="font-size:13px; font-weight:600;"></div>
+      </div>
 
-      <div class="pdf-footer">
-        <span>Generated offline by FocusFlow</span>
-        <span id="pdfDateStamp"></span>
+      <div class="card">
+        <div class="card-head">
+          <span id="modeLabel">Focus Timer</span>
+          <label style="display:flex; align-items:center; gap:5px; font-size:11px; cursor:pointer;">
+            <input type="checkbox" id="focusModeChk" style="width:auto; margin:0;" onchange="toggleFocusMode()" /> Focus Mode
+          </label>
+        </div>
+
+        <div class="row focus-fade" style="margin-bottom:8px;">
+          <select id="subjectSelect" style="margin-bottom:0;"></select>
+          <select id="intervalPreset" style="margin-bottom:0; max-width:130px;" onchange="applyIntervalPreset()">
+            <option value="free">Free Timer</option>
+            <option value="25/5">25 / 5</option>
+            <option value="50/10">50 / 10</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+
+        <div id="customIntervalRow" class="row focus-fade hidden">
+          <input type="number" id="customWorkMin" min="5" max="180" value="40" placeholder="Work min" />
+          <input type="number" id="customBreakMin" min="1" max="60" value="10" placeholder="Break min" />
+        </div>
+
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 214 214">
+            <circle class="ring-bg" cx="107" cy="107" r="94"></circle>
+            <circle id="timerRingArc" class="ring-fg" cx="107" cy="107" r="94"></circle>
+          </svg>
+          <div class="ring-center">
+            <div id="timerClock" class="clock-big num-tab">00:00:00</div>
+            <div id="timerSubText" class="clock-sub">Ready to focus</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <button id="btnStart" class="btn-3d btn-teal" onclick="startTimer()">▶ Start</button>
+          <button id="btnStop" class="btn-3d btn-danger" onclick="promptStopSession()" disabled>⏹ Stop</button>
+        </div>
+      </div>
+
+      <!-- Ambient Sounds & Exam Countdown -->
+      <div class="grid-2 focus-fade">
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-head"><span>Ambient Sound</span></div>
+          <select id="ambientSelect" onchange="changeAmbientSound()" style="margin-bottom:0;">
+            <option value="off">Off (Silent)</option>
+            <option value="white">Soft White Noise</option>
+            <option value="rain">Gentle Rain</option>
+            <option value="brown">Brown Noise</option>
+          </select>
+        </div>
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-head"><span>Exam Countdown</span></div>
+          <div id="examDaysVal" class="stat-val" style="text-align:left; font-size:18px;">Set Date</div>
+          <div id="examDateSub" class="brand-sub">In Settings</div>
+        </div>
+      </div>
+
+      <!-- Goals, XP & Badges -->
+      <div class="card focus-fade" style="margin-top:13px;">
+        <div class="card-head"><span>Today's Goal & Progress</span><span id="xpLevelText" class="num-tab">Lv.1 • 0 XP</span></div>
+        <div class="grid-3" style="margin-bottom:10px;">
+          <div class="stat-tile"><div id="ovToday" class="stat-val">0h 0m</div><div class="stat-lbl">Today</div></div>
+          <div class="stat-tile"><div id="ovWeek" class="stat-val">0h 0m</div><div class="stat-lbl">Week</div></div>
+          <div class="stat-tile"><div id="ovStreak" class="stat-val">0d</div><div class="stat-lbl">Streak</div></div>
+        </div>
+        <div id="badgesRow"></div>
+      </div>
+    </div>
+
+    <!-- 2. REPORTS PANE -->
+    <div id="paneReports" class="hidden">
+      <div class="card">
+        <div class="card-head"><span>Manual Entry & PDF</span><span id="repTotalBadge" class="num-tab">0h 0m</span></div>
+        <div class="row">
+          <button class="btn-3d btn-teal" onclick="openManualModal()">+ Log Session</button>
+          <button class="btn-3d btn-primary" onclick="openPdfPreview('student')">📄 Preview PDF</button>
+        </div>
+      </div>
+
+      <div class="card" id="swipeReportsCard">
+        <div class="seg-tabs">
+          <button id="subTabDate" class="seg-btn active" onclick="setReportTab('date')">Date-wise</button>
+          <button id="subTabSubject" class="seg-btn" onclick="setReportTab('subject')">Subject-wise</button>
+          <button id="subTabSession" class="seg-btn" onclick="setReportTab('session')">Session-wise</button>
+        </div>
+        <div id="reportTabContent"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Subject Gap Chart</span></div>
+        <div id="subjectChartBox"></div>
+      </div>
+    </div>
+
+    <!-- 3. SYNC PANE -->
+    <div id="paneSync" class="hidden">
+      <div class="card">
+        <div class="card-head"><span>Send Sync Code & Direct Sync</span></div>
+        <input type="text" id="syncChannelInput" placeholder="Group / Channel ID (e.g. batch-1)" />
+        <div class="row" style="margin-bottom:8px;">
+          <button class="btn-3d btn-teal" onclick="sendStudentSyncCode()">📤 Send Sync Code</button>
+          <button class="btn-3d btn-soft" onclick="copySyncCode()">📋 Copy Code</button>
+        </div>
+        <textarea id="studentCodeOut" rows="2" readonly placeholder="Your FFSYNC:... code appears here"></textarea>
+        <div id="studentSyncMsg" style="font-size:12px; color:var(--accent-2); font-weight:700; text-align:center;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>JSON Backup & Restore</span></div>
+        <div class="row">
+          <button class="btn-3d btn-soft" onclick="exportJsonBackup()">⬇ Export .json</button>
+          <label class="btn-3d btn-soft" style="cursor:pointer;">
+            ⬆ Restore .json
+            <input type="file" accept=".json,application/json" style="display:none;" onchange="importJsonBackup(event)" />
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. SETTINGS PANE -->
+    <div id="paneSettings" class="hidden">
+      <div class="card">
+        <div class="card-head"><span>Soft Theme Presets</span></div>
+        <div class="swatch-grid">
+          <button class="swatch" onclick="setTheme('warm-paper')"><span class="sw-dot" style="background:#f6f1e7;"></span>Warm Paper</button>
+          <button class="swatch" onclick="setTheme('sage-calm')"><span class="sw-dot" style="background:#dfeae3;"></span>Sage Calm</button>
+          <button class="swatch" onclick="setTheme('midnight-mist')"><span class="sw-dot" style="background:#182134;"></span>Midnight Mist</button>
+          <button class="swatch" onclick="setTheme('dusk-rose')"><span class="sw-dot" style="background:#eee1e5;"></span>Dusk Rose</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Study Goals & Guard</span></div>
+        <label class="brand-sub">Daily Goal (hours)</label>
+        <input type="number" id="cfgDailyHrs" min="1" max="16" onchange="saveCfg()" />
+        <label class="brand-sub">Auto-Pause Cap (hours per session)</label>
+        <input type="number" id="cfgMaxSessionHrs" min="1" max="12" onchange="saveCfg()" />
+        <label class="brand-sub">Target Exam Date</label>
+        <input type="date" id="cfgExamDate" onchange="saveCfg()" />
+        <label class="brand-sub">Auto-Sync Reminder (days)</label>
+        <select id="cfgSyncRemindDays" onchange="saveCfg()">
+          <option value="3">Every 3 Days</option>
+          <option value="7">Every 7 Days</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Manage Subjects</span></div>
+        <div class="row">
+          <input type="text" id="newSubjectName" placeholder="Add new subject..." style="margin-bottom:0;" />
+          <button class="btn-3d btn-primary btn-sm" onclick="addSubject()">+ Add</button>
+        </div>
+        <div id="subjectsManageBox" style="margin-top:10px;"></div>
       </div>
     </div>
   </div>
 
-  <!-- SYNC & THEME SCREEN -->
-  <div id="view-sync" class="hidden no-print">
-    <div class="box">
-      <h3 style="margin:0 0 8px;">Offline Sync Code (No Internet Needed)</h3>
-      <p style="margin:0 0 8px; font-size:13px; color:var(--muted);">Generate a sync code to share via Bluetooth/Nearby Share/chat, or paste a code below to merge sessions.</p>
+  <!-- ADMIN VIEW -->
+  <div id="adminView" class="wrap hidden">
+    <div class="card">
+      <div class="card-head"><span>Admin Broadcast & Fetch Code</span><span id="adminIpBadge" class="num-tab">Local Ready</span></div>
+      <input type="text" id="adminNoticeInput" placeholder="Post study target, notice, or quote for students..." />
       <div class="row" style="margin-bottom:8px;">
-        <button class="blue" onclick="makeSyncCode()">Create Sync Code</button>
-        <button class="alt" onclick="applySyncCode()">Import Sync Code</button>
+        <button class="btn-3d btn-teal" onclick="fetchAdminCodes()">📥 Fetch Code</button>
+        <button class="btn-3d btn-primary" onclick="openPdfPreview('admin')">📄 PDF Report</button>
       </div>
-      <textarea id="syncBox" rows="3" style="width:100%;" placeholder="Sync code will appear here or paste code to import..."></textarea>
+      <textarea id="adminCodePaste" rows="2" placeholder="Paste FFSYNC:... code from student"></textarea>
+      <div class="row">
+        <button class="btn-3d btn-soft" onclick="applyPastedCode()">✓ Apply Code</button>
+        <button class="btn-3d btn-soft" onclick="exportJsonBackup()">⬇ Backup .json</button>
+      </div>
+      <div id="adminMsg" style="font-size:12px; color:var(--accent-2); font-weight:700; text-align:center; margin-top:8px;"></div>
     </div>
 
-    <div class="box">
-      <h3 style="margin:0 0 8px;">Theme & Backup</h3>
-      <div class="row" style="margin-bottom:10px;">
-        <button class="alt" onclick="setTheme('')">Sage Calm</button>
-        <button class="alt" onclick="setTheme('theme-warm')">Warm Paper</button>
-        <button class="alt" onclick="setTheme('theme-mist')">Midnight Mist</button>
+    <div class="card">
+      <div class="card-head"><span>Leaderboard</span>
+        <select id="lbSort" onchange="renderAdmin()" style="width:auto; padding:4px 8px; margin:0; font-size:11px;">
+          <option value="total">Total Hours</option>
+          <option value="weekly">Weekly Hours</option>
+          <option value="streak">Longest Streak</option>
+        </select>
       </div>
-      <button class="alt" onclick="downloadJson()">Download JSON Backup</button>
+      <div id="leaderboardBox"></div>
     </div>
-  </div>
 
-  <!-- ADMIN SCREEN -->
-  <div id="view-admin" class="hidden no-print">
-    <div class="box">
-      <h3 style="margin:0 0 8px;">Admin Student-Date Records</h3>
-      <div class="row" style="margin-bottom:8px;">
-        <button class="warn" onclick="wipeData()">Delete All Records</button>
-      </div>
-      <table>
-        <thead>
-          <tr><th>Student</th><th>Date</th><th>Subject</th><th>Mins</th><th>Action</th></tr>
-        </thead>
-        <tbody id="adminRows"></tbody>
-      </table>
+    <div class="card">
+      <div class="card-head"><span>Students (Tap to Expand)</span></div>
+      <div id="adminStudentCards"></div>
     </div>
   </div>
 
-  <div class="nav no-print">
-    <button id="n-study" class="active" onclick="openView('study')">Timer</button>
-    <button id="n-reports" onclick="openView('reports')">Reports</button>
-    <button id="n-pdf" onclick="openView('pdf')">PDF</button>
-    <button id="n-sync" onclick="openView('sync')">Sync</button>
-    <button id="n-admin" onclick="openView('admin')">Admin</button>
+  <!-- FLOATING GLASS DOCK (Student Only) -->
+  <div id="studentDock" class="dock hidden">
+    <button id="navTimer" class="dock-btn active" onclick="goNav('Timer')"><span>⏱</span>Timer</button>
+    <button id="navReports" class="dock-btn" onclick="goNav('Reports')"><span>📊</span>Reports</button>
+    <button id="navSync" class="dock-btn" onclick="goNav('Sync')"><span>🔄</span>Sync</button>
+    <button id="navSettings" class="dock-btn" onclick="goNav('Settings')"><span>⚙</span>Settings</button>
+  </div>
+
+  <!-- STOP SESSION NOTE & TAG MODAL -->
+  <div id="stopModal" class="modal-bg hidden">
+    <div class="modal-card">
+      <div class="card-head"><span>Save Study Session</span><span id="stopDurLabel" class="num-tab">0m</span></div>
+      <label class="brand-sub">Session Tag</label>
+      <select id="stopTagSelect">
+        <option value="Revision">Revision</option>
+        <option value="Practice">Practice</option>
+        <option value="Reading">Reading</option>
+        <option value="Mock Test">Mock Test</option>
+      </select>
+      <label class="brand-sub">Quick Note (optional)</label>
+      <input type="text" id="stopNoteInput" placeholder="e.g., Revised Chapter 4" />
+      <div class="row">
+        <button class="btn-3d btn-soft" onclick="closeModal('stopModal')">Resume</button>
+        <button class="btn-3d btn-teal" onclick="confirmStopSession()">Save Session</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MANUAL ENTRY MODAL -->
+  <div id="manualModal" class="modal-bg hidden">
+    <div class="modal-card">
+      <div class="card-head"><span>Log Manual Session</span><span>Flagged</span></div>
+      <select id="manSubject"></select>
+      <input type="date" id="manDate" />
+      <input type="number" id="manMinutes" min="1" max="600" placeholder="Duration in minutes (e.g., 45)" />
+      <select id="manTag">
+        <option value="Revision">Revision</option>
+        <option value="Practice">Practice</option>
+        <option value="Reading">Reading</option>
+      </select>
+      <input type="text" id="manNote" placeholder="Note (e.g., Morning revision)" />
+      <div class="row">
+        <button class="btn-3d btn-soft" onclick="closeModal('manualModal')">Cancel</button>
+        <button class="btn-3d btn-primary" onclick="saveManualSession()">Add Session</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD-STYLE PDF PREVIEW MODAL -->
+  <div id="pdfModal" class="modal-bg hidden">
+    <div class="modal-card">
+      <div class="card-head"><span>PDF Preview</span><button class="btn-3d btn-soft btn-sm" onclick="closeModal('pdfModal')">Close</button></div>
+      <div id="pdfPaperContent" class="pdf-paper"></div>
+      <div class="row" style="position:sticky; bottom:0; background:var(--surface); padding-top:8px;">
+        <button class="btn-3d btn-primary" onclick="exportActualPdf('open')">👁 Open PDF</button>
+        <button class="btn-3d btn-teal" onclick="exportActualPdf('share')">📤 Share PDF</button>
+      </div>
+    </div>
   </div>
 
   <script>
-    const STORE_KEY = "focusflow_clean_v1";
-    let app = JSON.parse(localStorage.getItem(STORE_KEY)) || {
-      student: "Karam Veer",
-      theme: "",
-      subjects: ["General Studies", "Law (BNS/BNSS)", "Reasoning"],
-      sessions: []
+    const KEY = "focusflow_v21_full";
+    const defaultDb = {
+      theme: "warm-paper",
+      user: null,
+      adminNotice: "Stay consistent — even 1 focused hour counts.",
+      lastSyncISO: "",
+      syncChannel: "batch-1",
+      cfg: { dailyHrs: 4, maxSessionHrs: 4, examDate: "", syncRemindDays: 3 },
+      subjects: ["General Studies", "Mathematics", "Current Affairs", "Language"],
+      sessions: [], // { id, student, subject, tag, note, startISO, seconds, manual }
+      syncedStudents: {} // { name: { sessions, totalSec, lastSync } }
     };
-    let startMs = null;
-    let timerId = null;
 
-    function persist() {
-      localStorage.setItem(STORE_KEY, JSON.stringify(app));
+    let db = JSON.parse(localStorage.getItem(KEY)) || defaultDb;
+    db.cfg = Object.assign({}, defaultDb.cfg, db.cfg || {});
+
+    let tickId = null, startMs = null, elapsedSec = 0, isBreak = false, activeReportTab = "date", pendingPdfRole = "student";
+    let audioCtx = null, noiseNode = null;
+
+    function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch(e){} }
+    function save() { localStorage.setItem(KEY, JSON.stringify(db)); pushWidget(); }
+    function fmtHMS(s) {
+      const n = Math.max(0, Math.floor(s || 0));
+      return [Math.floor(n/3600), Math.floor((n%3600)/60), n%60].map(v => String(v).padStart(2,"0")).join(":");
     }
-    function setTheme(cls) {
-      app.theme = cls;
-      document.body.className = cls;
-      persist();
+    function fmtHM(s) {
+      const m = Math.floor(Math.max(0, s || 0)/60);
+      return `${Math.floor(m/60)}h ${m%60}m`;
     }
-    function saveMeta() {
-      app.student = document.getElementById("studentInput").value.trim() || "Student";
-      persist();
-      render();
+
+    function pushWidget() {
+      try {
+        if (window.FocusFlowBridge && window.FocusFlowBridge.setWidgetState) {
+          const sum = db.user && db.user.role === "student" ? calcStudent(db.user.name) : { todaySec: 0, topSub: "Study" };
+          const daysLeft = getExamDays();
+          window.FocusFlowBridge.setWidgetState(
+            Boolean(startMs),
+            startMs ? Math.floor(startMs/1000) : 0,
+            elapsedSec,
+            fmtHM(sum.todaySec),
+            sum.topSub || "Study",
+            daysLeft >= 0 ? `${daysLeft}d left` : "Set exam"
+          );
+        }
+      } catch(e){}
     }
-    function addSubject() {
-      const el = document.getElementById("newSubInput");
-      const name = el.value.trim();
-      if (!name) return;
-      if (!app.subjects.includes(name)) app.subjects.push(name);
-      el.value = "";
-      persist();
-      render();
+
+    function getExamDays() {
+      if (!db.cfg.examDate) return -1;
+      const diff = new Date(db.cfg.examDate + "T00:00:00") - new Date(new Date().toISOString().slice(0,10) + "T00:00:00");
+      return Math.ceil(diff / 86400000);
     }
-    function removeSubject(name) {
-      if (app.subjects.length <= 1) return;
-      app.subjects = app.subjects.filter(s => s !== name);
-      persist();
-      render();
+
+    function setTheme(t) { db.theme = t; document.body.setAttribute("data-theme", t); save(); }
+    function togglePinField() { document.getElementById("loginPin").classList.toggle("hidden", document.getElementById("roleSelect").value !== "admin"); }
+
+    function doLogin() {
+      const role = document.getElementById("roleSelect").value;
+      const name = document.getElementById("loginName").value.trim();
+      if (!name) return alert("Enter your Name or ID.");
+      if (role === "admin" && document.getElementById("loginPin").value !== "1234") return alert("Invalid PIN (Default: 1234)");
+      vibrate(25);
+      db.user = { name, role };
+      save();
+      boot();
     }
-    function startStudy() {
+
+    function logout() {
+      stopAmbient();
+      if (startMs) { clearInterval(tickId); startMs = null; elapsedSec = 0; }
+      db.user = null;
+      save();
+      location.reload();
+    }
+
+    function boot() {
+      document.body.setAttribute("data-theme", db.theme || "warm-paper");
+      if (!db.user) {
+        document.getElementById("loginView").classList.remove("hidden");
+        return;
+      }
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      document.getElementById("topUserSub").innerText = `${db.user.name} • ${db.user.role.toUpperCase()}`;
+
+      if (db.user.role === "admin") {
+        document.getElementById("adminView").classList.remove("hidden");
+        document.getElementById("adminNoticeInput").value = db.adminNotice || "";
+        startAdminListener();
+        renderAdmin();
+      } else {
+        document.getElementById("studentView").classList.remove("hidden");
+        document.getElementById("studentDock").classList.remove("hidden");
+        document.getElementById("statusPill").classList.remove("hidden");
+        document.getElementById("syncChannelInput").value = db.syncChannel || "batch-1";
+        loadCfgInputs();
+        renderSubjects();
+        renderStudentAll();
+      }
+    }
+
+    function goNav(name) {
+      ["Timer","Reports","Sync","Settings"].forEach(p => {
+        document.getElementById("pane"+p).classList.toggle("hidden", p !== name);
+        document.getElementById("nav"+p).classList.toggle("active", p === name);
+      });
+      if (name === "Reports") renderReports();
+    }
+
+    function toggleFocusMode() {
+      document.body.classList.toggle("focus-mode", document.getElementById("focusModeChk").checked && Boolean(startMs));
+    }
+
+    function applyIntervalPreset() {
+      const p = document.getElementById("intervalPreset").value;
+      document.getElementById("customIntervalRow").classList.toggle("hidden", p !== "custom");
+      document.getElementById("modeLabel").innerText = p === "free" ? "Focus Timer" : `Pomodoro (${p})`;
+    }
+
+    function getWorkBreakSec() {
+      const p = document.getElementById("intervalPreset").value;
+      if (p === "25/5") return { w: 25*60, b: 5*60 };
+      if (p === "50/10") return { w: 50*60, b: 10*60 };
+      if (p === "custom") return { w: (parseInt(document.getElementById("customWorkMin").value)||40)*60, b: (parseInt(document.getElementById("customBreakMin").value)||10)*60 };
+      return { w: 0, b: 0 };
+    }
+
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.type = "sine"; osc.frequency.value = 528;
+        osc.connect(ctx.destination); osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 350);
+      } catch(e){}
+      vibrate([120, 80, 120]);
+    }
+
+    function startTimer() {
       if (startMs) return;
+      vibrate(25);
       startMs = Date.now();
+      elapsedSec = 0;
       document.getElementById("btnStart").disabled = true;
       document.getElementById("btnStop").disabled = false;
-      timerId = setInterval(() => {
-        const totalSec = Math.floor((Date.now() - startMs) / 1000);
-        const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
-        const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
-        const s = String(totalSec % 60).padStart(2, "0");
-        document.getElementById("timerText").textContent = `${h}:${m}:${s}`;
-      }, 500);
+      document.getElementById("statusPillText").innerText = "Active";
+      toggleFocusMode();
+      tickId = setInterval(() => {
+        elapsedSec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+        document.getElementById("timerClock").innerText = fmtHMS(elapsedSec);
+        // Auto-pause inactivity guard
+        const capSec = (db.cfg.maxSessionHrs || 4) * 3600;
+        if (elapsedSec >= capSec) {
+          playChime();
+          confirmStopSession(true);
+          return;
+        }
+        const { w } = getWorkBreakSec();
+        const target = w > 0 ? w : (db.cfg.dailyHrs || 4) * 3600;
+        const pct = Math.min(1, elapsedSec / target);
+        document.getElementById("timerRingArc").style.strokeDashoffset = 590 - (590 * pct);
+        if (w > 0 && elapsedSec >= w && !isBreak) {
+          isBreak = true;
+          playChime();
+          document.getElementById("timerSubText").innerText = "Break time! Stop to log session.";
+        }
+      }, 1000);
+      pushWidget();
     }
-    function stopStudy() {
+
+    function promptStopSession() {
       if (!startMs) return;
-      clearInterval(timerId);
-      const mins = Math.max(1, Math.round((Date.now() - startMs) / 60000));
-      startMs = null;
+      vibrate(20);
+      document.getElementById("stopDurLabel").innerText = fmtHM(elapsedSec) + ` (${elapsedSec}s)`;
+      document.getElementById("stopModal").classList.remove("hidden");
+    }
+
+    function confirmStopSession(autoPaused) {
+      closeModal("stopModal");
+      clearInterval(tickId);
+      const sec = Math.max(1, elapsedSec);
+      const sub = document.getElementById("subjectSelect").value || db.subjects[0];
+      const tag = document.getElementById("stopTagSelect").value || "Revision";
+      const note = autoPaused ? "Auto-paused at cap" : document.getElementById("stopNoteInput").value.trim();
+      startMs = null; elapsedSec = 0; isBreak = false;
+      document.body.classList.remove("focus-mode");
+      document.getElementById("timerClock").innerText = "00:00:00";
+      document.getElementById("timerRingArc").style.strokeDashoffset = 590;
+      document.getElementById("timerSubText").innerText = "Session saved!";
       document.getElementById("btnStart").disabled = false;
       document.getElementById("btnStop").disabled = true;
-      document.getElementById("timerText").textContent = "00:00:00";
+      document.getElementById("stopNoteInput").value = "";
 
-      app.sessions.unshift({
-        id: Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-        student: app.student,
-        subject: document.getElementById("subjectSelect").value,
-        date: new Date().toISOString().slice(0, 10),
-        minutes: mins
+      db.sessions.unshift({
+        id: "s_" + Date.now(), student: db.user.name, subject: sub, tag, note,
+        startISO: new Date().toISOString(), seconds: sec, manual: false
       });
-      persist();
-      render();
+      save();
+      renderStudentAll();
     }
-    function deleteSession(id) {
-      app.sessions = app.sessions.filter(x => x.id !== id);
-      persist();
-      render();
+
+    // Web Audio API Ambient Noise Generators
+    function stopAmbient() {
+      try { if (noiseNode) { noiseNode.stop(); noiseNode = null; } if (audioCtx) { audioCtx.close(); audioCtx = null; } } catch(e){}
     }
-    function wipeData() {
-      if (!confirm("Delete all saved study sessions?")) return;
-      app.sessions = [];
-      persist();
-      render();
-    }
-    function makeSyncCode() {
-      const payload = JSON.stringify({ student: app.student, sessions: app.sessions });
-      document.getElementById("syncBox").value = btoa(unescape(encodeURIComponent(payload)));
-    }
-    function applySyncCode() {
+    function changeAmbientSound() {
+      stopAmbient();
+      const type = document.getElementById("ambientSelect").value;
+      if (type === "off") return;
       try {
-        const raw = document.getElementById("syncBox").value.trim();
-        if (!raw) return;
-        const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
-        const existingIds = new Set(app.sessions.map(x => x.id));
-        (parsed.sessions || []).forEach(item => {
-          if (!existingIds.has(item.id)) app.sessions.unshift(item);
-        });
-        persist();
-        render();
-        alert("Sync imported!");
-      } catch (e) {
-        alert("Invalid sync code.");
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const bufSize = audioCtx.sampleRate * 2;
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const white = Math.random() * 2 - 1;
+          if (type === "brown") { lastOut = (lastOut + 0.02 * white) / 1.02; data[i] = lastOut * 3.0; }
+          else if (type === "rain") { lastOut = (lastOut + 0.08 * white) / 1.08; data[i] = lastOut * 1.4; }
+          else { data[i] = white * 0.25; }
+        }
+        noiseNode = audioCtx.createBufferSource();
+        noiseNode.buffer = buf; noiseNode.loop = true;
+        const gain = audioCtx.createGain();
+        gain.gain.value = type === "white" ? 0.12 : 0.22;
+        noiseNode.connect(gain); gain.connect(audioCtx.destination);
+        noiseNode.start();
+      } catch(e){}
+    }
+
+    function calcStudent(name) {
+      const list = db.sessions.filter(s => s.student === name);
+      const todayKey = new Date().toISOString().slice(0,10);
+      const weekAgo = new Date(Date.now() - 7*86400000);
+      let todaySec = 0, weekSec = 0, totalSec = 0, earlyBird = false, marathon = false;
+      const subMap = {}, dateMap = {};
+      list.forEach(s => {
+        totalSec += s.seconds;
+        const d = s.startISO.slice(0,10);
+        if (!dateMap[d]) dateMap[d] = 0; dateMap[d] += s.seconds;
+        subMap[s.subject] = (subMap[s.subject] || 0) + s.seconds;
+        if (d === todayKey) todaySec += s.seconds;
+        if (new Date(s.startISO) >= weekAgo) weekSec += s.seconds;
+        if (new Date(s.startISO).getHours() < 7) earlyBird = true;
+        if (s.seconds >= 10800) marathon = true;
+      });
+      // Streak
+      let streak = 0; const cur = new Date();
+      while (dateMap[cur.toISOString().slice(0,10)]) { streak++; cur.setDate(cur.getDate()-1); }
+      const topSub = Object.entries(subMap).sort((a,b)=>b[1]-a[1])[0]?.[0] || "Study";
+      const xp = Math.floor(totalSec / 60);
+      return { list, todaySec, weekSec, totalSec, subMap, dateMap, streak, topSub, xp, earlyBird, marathon };
+    }
+
+    function renderStudentAll() {
+      const st = calcStudent(db.user.name);
+      document.getElementById("ovToday").innerText = fmtHM(st.todaySec);
+      document.getElementById("ovWeek").innerText = fmtHM(st.weekSec);
+      document.getElementById("ovStreak").innerText = `${st.streak}d`;
+      document.getElementById("repTotalBadge").innerText = fmtHM(st.totalSec);
+      document.getElementById("xpLevelText").innerText = `Lv.${Math.floor(st.xp/120)+1} • ${st.xp} XP`;
+
+      const daysLeft = getExamDays();
+      document.getElementById("examDaysVal").innerText = daysLeft >= 0 ? `${daysLeft} Days` : "Set Date";
+      document.getElementById("examDateSub").innerText = db.cfg.examDate || "Open Settings";
+
+      if (db.adminNotice) {
+        document.getElementById("noticePinCard").classList.remove("hidden");
+        document.getElementById("studentNoticeText").innerText = db.adminNotice;
+      }
+
+      // Sync reminder
+      const daysSince = db.lastSyncISO ? Math.floor((Date.now() - new Date(db.lastSyncISO)) / 86400000) : 99;
+      const showRem = daysSince >= (parseInt(db.cfg.syncRemindDays) || 3);
+      document.getElementById("syncReminderBanner").classList.toggle("hidden", !showRem);
+      document.getElementById("syncReminderText").innerText = daysSince === 99 ? "Sync pending — send your first report!" : `Last synced ${daysSince}d ago`;
+
+      // Badges
+      document.getElementById("badgesRow").innerHTML = `
+        <span class="badge-chip ${st.earlyBird?'earned':''}">🌅 Early Bird</span>
+        <span class="badge-chip ${st.marathon?'earned':''}">🏃 Marathoner</span>
+        <span class="badge-chip ${st.streak>=7?'earned':''}">🔥 7-Day Streak</span>`;
+      renderReports();
+    }
+
+    function setReportTab(tab) {
+      activeReportTab = tab;
+      ["Date","Subject","Session"].forEach(t => document.getElementById("subTab"+t).classList.toggle("active", t.toLowerCase()===tab));
+      renderReports();
+    }
+
+    function renderReports() {
+      const st = calcStudent(db.user.name);
+      const box = document.getElementById("reportTabContent");
+      if (st.list.length === 0) {
+        box.innerHTML = `<div class="empty-state"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="14" y2="12"/></svg><p style="margin:8px 0;">No study sessions logged yet.</p><button class="btn-3d btn-teal btn-sm" onclick="goNav('Timer')">Start your first session</button></div>`;
+      } else if (activeReportTab === "date") {
+        box.innerHTML = `<table><thead><tr><th>Date</th><th class="num">Total</th></tr></thead><tbody>` +
+          Object.keys(st.dateMap).sort().reverse().map(d => `<tr><td>${d}</td><td class="num">${fmtHM(st.dateMap[d])}</td></tr>`).join("") + `</tbody></table>`;
+      } else if (activeReportTab === "subject") {
+        box.innerHTML = `<table><thead><tr><th>Subject</th><th class="num">Total</th></tr></thead><tbody>` +
+          Object.entries(st.subMap).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `<tr><td>${k}</td><td class="num">${fmtHM(v)}</td></tr>`).join("") + `</tbody></table>`;
+      } else {
+        box.innerHTML = st.list.slice(0,25).map(s => `
+          <div class="list-card">
+            <div style="display:flex; justify-content:space-between; font-weight:700; font-size:13px;">
+              <span>${s.subject}<span class="tag-pill">${s.tag||'Study'}</span>${s.manual?'<span class="tag-pill">Manual</span>':''}</span>
+              <span class="num-tab" style="color:var(--accent-2);">${fmtHM(s.seconds)}</span>
+            </div>
+            <div class="brand-sub" style="margin-top:3px;">${s.startISO.slice(0,16).replace("T"," ")}${s.note?' • '+s.note:''}</div>
+          </div>`).join("");
+      }
+
+      // Subject Gap SVG Bar Chart
+      const maxVal = Math.max(60, ...Object.values(st.subMap));
+      document.getElementById("subjectChartBox").innerHTML = Object.keys(st.subMap).length === 0
+        ? `<div class="brand-sub">Log sessions to view subject balance.</div>`
+        : Object.entries(st.subMap).map(([k,v]) => {
+            const pct = Math.max(4, Math.round((v/maxVal)*100));
+            return `<div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;"><span>${k}</span><span class="num-tab">${fmtHM(v)}</span></div><svg width="100%" height="10"><rect width="100%" height="10" rx="5" fill="var(--surface-2)"/><rect width="${pct}%" height="10" rx="5" fill="var(--accent-2)"/></svg></div>`;
+          }).join("");
+    }
+
+    // Swipe gesture on reports card
+    let touchX = 0;
+    const rc = document.getElementById("swipeReportsCard");
+    rc.addEventListener("touchstart", e => touchX = e.changedTouches[0].screenX, { passive: true });
+    rc.addEventListener("touchend", e => {
+      const dx = e.changedTouches[0].screenX - touchX;
+      const order = ["date","subject","session"];
+      let idx = order.indexOf(activeReportTab);
+      if (dx < -55 && idx < 2) setReportTab(order[idx+1]);
+      if (dx > 55 && idx > 0) setReportTab(order[idx-1]);
+    }, { passive: true });
+
+    function renderSubjects() {
+      document.getElementById("subjectSelect").innerHTML = db.subjects.map(s => `<option value="${s}">${s}</option>`).join("");
+      document.getElementById("manSubject").innerHTML = db.subjects.map(s => `<option value="${s}">${s}</option>`).join("");
+      document.getElementById("subjectsManageBox").innerHTML = db.subjects.map((s,i) => `
+        <div class="list-card" style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="font-size:13px;">${s}</strong>
+          <button class="btn-3d btn-danger btn-sm" onclick="delSubject(${i})">Delete</button>
+        </div>`).join("");
+    }
+    function addSubject() {
+      const v = document.getElementById("newSubjectName").value.trim();
+      if (v && !db.subjects.includes(v)) { db.subjects.push(v); save(); renderSubjects(); }
+      document.getElementById("newSubjectName").value = "";
+    }
+    function delSubject(i) { if (db.subjects.length > 1) { db.subjects.splice(i,1); save(); renderSubjects(); } }
+
+    function loadCfgInputs() {
+      document.getElementById("cfgDailyHrs").value = db.cfg.dailyHrs || 4;
+      document.getElementById("cfgMaxSessionHrs").value = db.cfg.maxSessionHrs || 4;
+      document.getElementById("cfgExamDate").value = db.cfg.examDate || "";
+      document.getElementById("cfgSyncRemindDays").value = db.cfg.syncRemindDays || 3;
+    }
+    function saveCfg() {
+      db.cfg.dailyHrs = parseFloat(document.getElementById("cfgDailyHrs").value) || 4;
+      db.cfg.maxSessionHrs = parseFloat(document.getElementById("cfgMaxSessionHrs").value) || 4;
+      db.cfg.examDate = document.getElementById("cfgExamDate").value;
+      db.cfg.syncRemindDays = parseInt(document.getElementById("cfgSyncRemindDays").value) || 3;
+      save(); renderStudentAll();
+    }
+
+    function openManualModal() {
+      document.getElementById("manDate").value = new Date().toISOString().slice(0,10);
+      document.getElementById("manualModal").classList.remove("hidden");
+    }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+    function saveManualSession() {
+      const mins = parseInt(document.getElementById("manMinutes").value, 10);
+      if (!mins || mins < 1) return alert("Enter valid minutes.");
+      const d = document.getElementById("manDate").value || new Date().toISOString().slice(0,10);
+      db.sessions.unshift({
+        id: "m_" + Date.now(), student: db.user.name,
+        subject: document.getElementById("manSubject").value,
+        tag: document.getElementById("manTag").value,
+        note: document.getElementById("manNote").value.trim(),
+        startISO: `${d}T12:00:00.000Z`, seconds: mins * 60, manual: true
+      });
+      closeModal("manualModal"); save(); renderStudentAll();
+    }
+
+    // Sync Code with deduplication & conflict resolution by session ID
+    function makeSyncCode() {
+      const st = calcStudent(db.user.name);
+      const pkt = { student: db.user.name, sessions: st.list, totalSec: st.totalSec, notice: db.adminNotice, syncedAt: new Date().toISOString() };
+      return "FFSYNC:" + btoa(unescape(encodeURIComponent(JSON.stringify(pkt))));
+    }
+    function sendStudentSyncCode() {
+      vibrate(25);
+      const code = makeSyncCode();
+      document.getElementById("studentCodeOut").value = code;
+      db.lastSyncISO = new Date().toISOString();
+      localStorage.setItem("ff_pending_code", code);
+      save();
+      document.getElementById("studentSyncMsg").innerText = "✓ Sync Code generated & saved for Admin Fetch Code.";
+      renderStudentAll();
+    }
+    function copySyncCode() {
+      const code = makeSyncCode();
+      document.getElementById("studentCodeOut").value = code;
+      if (navigator.clipboard) navigator.clipboard.writeText(code).catch(()=>{});
+      document.getElementById("studentSyncMsg").innerText = "✓ Copied Sync Code!";
+    }
+
+    function mergeStudentPacket(pkt) {
+      if (!pkt || !pkt.student) return false;
+      const existing = db.syncedStudents[pkt.student]?.sessions || [];
+      const byId = {};
+      [...existing, ...(pkt.sessions || [])].forEach(s => { if (s && s.id) byId[s.id] = s; });
+      const merged = Object.values(byId);
+      const totalSec = merged.reduce((a,b) => a + (Number(b.seconds)||0), 0);
+      db.syncedStudents[pkt.student] = { sessions: merged, totalSec, lastSync: new Date().toLocaleTimeString() };
+      if (pkt.notice) db.adminNotice = pkt.notice;
+      save();
+      return true;
+    }
+
+    function fetchAdminCodes() {
+      const c = document.getElementById("adminCodePaste").value.trim() || localStorage.getItem("ff_pending_code") || "";
+      if (c.startsWith("FFSYNC:")) {
+        document.getElementById("adminCodePaste").value = c;
+        applyPastedCode();
+      } else {
+        document.getElementById("adminMsg").innerText = "No pending code found. Paste an FFSYNC:... code above.";
       }
     }
-    function downloadJson() {
-      const blob = new Blob([JSON.stringify(app, null, 2)], { type: "application/json" });
+    function applyPastedCode() {
+      db.adminNotice = document.getElementById("adminNoticeInput").value.trim();
+      const raw = document.getElementById("adminCodePaste").value.trim();
+      const m = raw.match(/FFSYNC:([A-Za-z0-9+/=]+)/);
+      if (m && m[1]) {
+        try {
+          const pkt = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+          if (mergeStudentPacket(pkt)) {
+            document.getElementById("adminMsg").innerText = `✓ Merged ${pkt.student} (${fmtHM(pkt.totalSec)}) with duplicate protection!`;
+            renderAdmin();
+            return;
+          }
+        } catch(e){}
+      }
+      document.getElementById("adminMsg").innerText = "Invalid Sync Code.";
+    }
+    function startAdminListener() {
+      try {
+        if (window.FocusFlowBridge && window.FocusFlowBridge.startAdminAutoDiscovery) {
+          const ip = window.FocusFlowBridge.startAdminAutoDiscovery(8765, 8888);
+          document.getElementById("adminIpBadge").innerText = ip;
+        }
+      } catch(e){}
+    }
+
+    function renderAdmin() {
+      const all = {};
+      db.sessions.forEach(s => {
+        if (!all[s.student]) all[s.student] = { sessions: [], totalSec: 0, lastSync: "Local" };
+        all[s.student].sessions.push(s); all[s.student].totalSec += s.seconds;
+      });
+      Object.entries(db.syncedStudents).forEach(([k,v]) => all[k] = v);
+
+      const sortMode = document.getElementById("lbSort").value;
+      const rows = Object.entries(all).map(([name, d]) => {
+        const weekSec = (d.sessions||[]).filter(s => new Date(s.startISO) >= new Date(Date.now()-7*86400000)).reduce((a,b)=>a+b.seconds,0);
+        const days = new Set((d.sessions||[]).map(s => s.startISO.slice(0,10)));
+        return { name, totalSec: d.totalSec||0, weekSec, streak: days.size, lastSync: d.lastSync||"Synced", sessions: d.sessions||[] };
+      }).sort((a,b) => sortMode==="weekly" ? b.weekSec-a.weekSec : (sortMode==="streak" ? b.streak-a.streak : b.totalSec-a.totalSec));
+
+      document.getElementById("leaderboardBox").innerHTML = rows.length === 0
+        ? `<div class="brand-sub">No student data yet.</div>`
+        : rows.map((r,i) => `<div class="list-card" style="display:flex;justify-content:space-between;"><strong>#${i+1} ${r.name}</strong><span class="num-tab">${fmtHM(sortMode==="weekly"?r.weekSec:r.totalSec)} • ${r.streak}d</span></div>`).join("");
+
+      document.getElementById("adminStudentCards").innerHTML = rows.map(r => `
+        <details class="list-card">
+          <summary style="cursor:pointer;display:flex;justify-content:space-between;font-weight:700;font-size:13px;">
+            <span>${r.name}</span><span class="num-tab">${fmtHM(r.totalSec)} • ${r.lastSync}</span>
+          </summary>
+          <div style="margin-top:8px;">
+            <div class="brand-sub" style="margin-bottom:6px;">Sessions: ${r.sessions.length}</div>
+            <button class="btn-3d btn-danger btn-sm" onclick="deleteAdminStudent('${r.name.replace(/'/g,"\\'")}')">Delete Student</button>
+          </div>
+        </details>`).join("");
+    }
+    function deleteAdminStudent(name) {
+      if (!confirm(`Delete all records for ${name}?`)) return;
+      db.sessions = db.sessions.filter(s => s.student !== name);
+      delete db.syncedStudents[name];
+      save(); renderAdmin();
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "focusflow-data.json";
+      a.download = `FocusFlow_Backup_${new Date().toISOString().slice(0,10)}.json`;
       a.click();
     }
-    function setPdfRange(mode) {
-      const today = new Date();
-      const toStr = today.toISOString().slice(0, 10);
-      let fromStr = "2000-01-01";
-      if (mode === "week") {
-        const d = new Date(today);
-        d.setDate(d.getDate() - 6);
-        fromStr = d.toISOString().slice(0, 10);
-      } else if (mode === "month") {
-        const d = new Date(today);
-        d.setDate(d.getDate() - 29);
-        fromStr = d.toISOString().slice(0, 10);
+    async function importJsonBackup(ev) {
+      const f = ev.target.files[0]; if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        if (parsed && parsed.sessions) { db = parsed; save(); location.reload(); }
+      } catch(e) { alert("Invalid backup JSON file."); }
+    }
+
+    function openPdfPreview(role) {
+      pendingPdfRole = role;
+      const box = document.getElementById("pdfPaperContent");
+      if (role === "student") {
+        const st = calcStudent(db.user.name);
+        box.innerHTML = `<div style="background:#1c2b5c;color:#fff;padding:12px;border-radius:8px;margin-bottom:10px;"><strong>FocusFlow Student Report</strong><br><small>${db.user.name} • Total: ${fmtHM(st.totalSec)}</small></div>` +
+          `<table><thead><tr><th>Date</th><th class="num">Total</th></tr></thead><tbody>` +
+          Object.keys(st.dateMap).sort().reverse().map(d => `<tr><td>${d}</td><td class="num">${fmtHM(st.dateMap[d])}</td></tr>`).join("") + `</tbody></table>`;
+      } else {
+        const names = Object.keys(db.syncedStudents);
+        box.innerHTML = `<div style="background:#1c2b5c;color:#fff;padding:12px;border-radius:8px;margin-bottom:10px;"><strong>FocusFlow Admin Report</strong><br><small>Students: ${names.length}</small></div>` +
+          `<table><thead><tr><th>Student</th><th class="num">Total</th></tr></thead><tbody>` +
+          names.map(n => `<tr><td>${n}</td><td class="num">${fmtHM(db.syncedStudents[n].totalSec)}</td></tr>`).join("") + `</tbody></table>`;
       }
-      document.getElementById("pdfFrom").value = fromStr;
-      document.getElementById("pdfTo").value = toStr;
-      renderPdf();
+      document.getElementById("pdfModal").classList.remove("hidden");
     }
-    function renderPdf() {
-      const from = document.getElementById("pdfFrom").value || "2000-01-01";
-      const to = document.getElementById("pdfTo").value || "2099-12-31";
-      const rows = app.sessions.filter(x => x.date >= from && x.date <= to);
-      const total = rows.reduce((a, b) => a + b.minutes, 0);
 
-      document.getElementById("pdfMeta").textContent = `Student: ${app.student} • Range: ${from} to ${to}`;
-      document.getElementById("pdfTotalBadge").textContent = `Total: ${fmtHM(total)}`;
-      document.getElementById("pdfDateStamp").textContent = `Printed: ${new Date().toLocaleDateString()}`;
-      document.getElementById("pdfTableBody").innerHTML = rows.length
-        ? rows.map(x => `<tr><td>${x.date}</td><td>${x.student}</td><td>${x.subject}</td><td>${fmtHM(x.minutes)}</td></tr>`).join("")
-        : `<tr><td colspan="4" style="text-align:center;color:#64748b;">No sessions in this date range.</td></tr>`;
+    function exportActualPdf(mode) {
+      const lines = pendingPdfRole === "student"
+        ? [`FocusFlow Report - ${db.user.name}`, `Total: ${fmtHM(calcStudent(db.user.name).totalSec)}`]
+        : [`FocusFlow Admin Report`];
+      const esc = t => String(t).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
+      let ops = "0.11 0.17 0.36 rg 0 726 612 66 re f BT /F2 16 Tf 1 1 1 rg 36 756 Td (" + esc(lines[0]) + ") Tj ET ";
+      const pdf = `%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >> endobj\n4 0 obj << /Length ${ops.length} >> stream\n${ops}\nendstream endobj\n5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF`;
+      const b64 = btoa(unescape(encodeURIComponent(pdf)));
+      const fileName = `FocusFlow_${pendingPdfRole}.pdf`;
+      try {
+        if (window.FocusFlowBridge) {
+          if (mode === "share") window.FocusFlowBridge.shareFile(b64, fileName);
+          else window.FocusFlowBridge.openPdf(b64, fileName);
+          return;
+        }
+      } catch(e){}
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
+      a.download = fileName; a.click();
     }
-    function openView(name) {
-      ["study", "reports", "pdf", "sync", "admin"].forEach(v => {
-        document.getElementById("view-" + v).classList.toggle("hidden", v !== name);
-        document.getElementById("n-" + v).classList.toggle("active", v === name);
-      });
-      if (name === "pdf") {
-        if (!document.getElementById("pdfTo").value) setPdfRange("week");
-        else renderPdf();
-      }
-      render();
-    }
-    function changeRole() {
-      const r = document.getElementById("roleSelect").value;
-      document.getElementById("roleLabel").textContent = r === "admin" ? "Admin Dashboard • Local Storage" : "Student Dashboard • Offline Ready";
-      openView(r === "admin" ? "admin" : "study");
-    }
-    function fmtHM(mins) {
-      const h = Math.floor(mins / 60);
-      const m = mins % 60;
-      return `${h}h ${m}m`;
-    }
-    function render() {
-      document.body.className = app.theme || "";
-      document.getElementById("studentInput").value = app.student;
 
-      const sel = document.getElementById("subjectSelect");
-      const prev = sel.value;
-      sel.innerHTML = app.subjects.map(s => `<option value="${s}">${s}</option>`).join("");
-      if (app.subjects.includes(prev)) sel.value = prev;
-
-      document.getElementById("subjectChips").innerHTML = app.subjects
-        .map(s => `<span class="chip">${s}<button onclick="removeSubject('${s.replace(/'/g, "\\'")}')">x</button></span>`)
-        .join("");
-
-      const today = new Date().toISOString().slice(0, 10);
-      const totalMins = app.sessions.reduce((a, b) => a + b.minutes, 0);
-      const todayMins = app.sessions.filter(x => x.date === today).reduce((a, b) => a + b.minutes, 0);
-      document.getElementById("summaryBox").innerHTML =
-        `Today: <b>${fmtHM(todayMins)}</b> &nbsp;|&nbsp; All Time: <b>${fmtHM(totalMins)}</b> &nbsp;|&nbsp; Sessions: <b>${app.sessions.length}</b>`;
-
-      const bySub = {};
-      const byDate = {};
-      app.sessions.forEach(x => {
-        bySub[x.subject] = (bySub[x.subject] || 0) + x.minutes;
-        byDate[x.date] = (byDate[x.date] || 0) + x.minutes;
-      });
-
-      document.getElementById("reportSubject").innerHTML = "<b>Subject-Wise:</b><br>" +
-        (Object.keys(bySub).length ? Object.entries(bySub).map(([k, v]) => `${k}: <b>${fmtHM(v)}</b>`).join(" • ") : "No records");
-
-      document.getElementById("reportDate").innerHTML = "<b>Date-Wise:</b><br>" +
-        (Object.keys(byDate).length ? Object.entries(byDate).map(([k, v]) => `${k}: <b>${fmtHM(v)}</b>`).join(" • ") : "No records");
-
-      document.getElementById("sessionLog").innerHTML = app.sessions.length
-        ? app.sessions.slice(0, 15).map(x => `<div>• <b>${x.date}</b> — ${x.student} (${x.subject}): <b>${x.minutes}m</b></div>`).join("")
-        : "No study sessions yet.";
-
-      document.getElementById("adminRows").innerHTML = app.sessions
-        .map(x => `<tr><td>${x.student}</td><td>${x.date}</td><td>${x.subject}</td><td>${x.minutes}m</td><td><button class="warn" style="padding:4px 8px;font-size:12px;" onclick="deleteSession('${x.id}')">Del</button></td></tr>`)
-        .join("");
-    }
-    render();
+    boot();
   </script>
 </body>
 </html>
