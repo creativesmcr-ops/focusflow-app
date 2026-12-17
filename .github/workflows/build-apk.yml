@@ -28,7 +28,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Inject Raasta 1 & Raasta 2 Bridge + Permissions
+      - name: Inject Nearby & Wi-Fi :8080 Bridge + Permissions
         run: |
           python3 -c '
           import os
@@ -303,5 +303,5 @@ jobs:
       - name: Upload FocusFlow APK
         uses: actions/upload-artifact@v4
         with:
-          name: FocusFlow-DualSync-APK
+          name: FocusFlow-Complete-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
