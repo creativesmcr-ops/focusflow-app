@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>FocusFlow 3D Study</title>
+  <title>FocusFlow 3D</title>
   <style>
     :root {
       --bg: #eef3fb;
-      --surface: rgba(255, 255, 255, 0.94);
+      --surface: #ffffff;
       --surface-2: #e4ebf7;
       --ink: #131c2e;
       --muted: #556480;
@@ -16,98 +16,91 @@
       --accent-2: #0d9488;
       --danger: #e11d48;
       --amber: #d97706;
-      --radius: 20px;
+      --radius: 22px;
     }
     body[data-theme="midnight"] {
-      --bg: #0b1120; --surface: rgba(21, 30, 50, 0.94); --surface-2: #1c2842;
+      --bg: #0b1120; --surface: #151e32; --surface-2: #1c2842;
       --ink: #eef4ff; --muted: #93a5c4; --line: #293859;
       --accent: #38bdf8; --accent-2: #2dd4bf;
     }
     body[data-theme="forest"] {
-      --bg: #ebf5ef; --surface: rgba(255, 255, 255, 0.95); --surface-2: #dceee3;
+      --bg: #ebf5ef; --surface: #ffffff; --surface-2: #dceee3;
       --ink: #11291d; --muted: #476857; --line: #bdd9c8;
       --accent: #15803d; --accent-2: #0284c7;
     }
     body[data-theme="parchment"] {
-      --bg: #faf3e6; --surface: rgba(255, 252, 245, 0.95); --surface-2: #f0e4ce;
+      --bg: #faf3e6; --surface: #fffdf5; --surface-2: #f0e4ce;
       --ink: #2a2014; --muted: #705e47; --line: #dfd0b4;
       --accent: #b45309; --accent-2: #0f766e;
     }
     body[data-theme="nordic"] {
-      --bg: #e7ecf3; --surface: rgba(248, 250, 252, 0.95); --surface-2: #d8e0ec;
+      --bg: #e7ecf3; --surface: #f8fafc; --surface-2: #d8e0ec;
       --ink: #1e293b; --muted: #475569; --line: #c4cfdf;
       --accent: #4f46e5; --accent-2: #0891b2;
     }
     body[data-theme="rose"] {
-      --bg: #fdf1f4; --surface: rgba(255, 255, 255, 0.95); --surface-2: #f9e0e7;
+      --bg: #fdf1f4; --surface: #ffffff; --surface-2: #f9e0e7;
       --ink: #2c141d; --muted: #7a4c5d; --line: #eccad4;
       --accent: #db2777; --accent-2: #0d9488;
     }
     body[data-theme="mint"] {
-      --bg: #eafaf5; --surface: rgba(255, 255, 255, 0.95); --surface-2: #d5f3e9;
+      --bg: #eafaf5; --surface: #ffffff; --surface-2: #d5f3e9;
       --ink: #0f2922; --muted: #426b60; --line: #b4e4d4;
       --accent: #059669; --accent-2: #2563eb;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
     body {
-      background: var(--bg);
-      color: var(--ink);
-      min-height: 100vh;
-      padding-bottom: 100px;
-      transition: background 0.25s, color 0.25s;
-      position: relative;
-      overflow-x: hidden;
+      background: var(--bg); color: var(--ink); min-height: 100vh;
+      padding-bottom: 100px; transition: background 0.25s, color 0.25s;
+      position: relative; overflow-x: hidden;
     }
 
-    /* Subtle App Background Artwork Layer */
-    .bg-artwork {
-      position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.22;
+    .bg-3d-layer {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.16;
       background-image:
-        radial-gradient(circle at 15% 15%, var(--accent) 0, transparent 28%),
-        radial-gradient(circle at 85% 25%, var(--accent-2) 0, transparent 30%),
-        radial-gradient(circle at 50% 85%, var(--amber) 0, transparent 26%);
-    }
-    .bg-pattern-svg {
-      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0.08;
+        radial-gradient(circle at 12% 14%, var(--accent) 0, transparent 30%),
+        radial-gradient(circle at 88% 22%, var(--accent-2) 0, transparent 32%),
+        radial-gradient(circle at 50% 88%, var(--amber) 0, transparent 28%);
     }
 
-    @keyframes riseFade {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
+    @keyframes rise3D {
+      from { opacity: 0; transform: translateY(12px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    @keyframes gentleFloat {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-3px); }
+    @keyframes float3D {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-4px) rotate(1deg); }
     }
-    @keyframes activeGlow {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.26); }
-      50% { box-shadow: 0 0 0 10px rgba(13, 148, 136, 0); }
+    @keyframes pulse3D {
+      0%, 100% { box-shadow: 0 10px 24px rgba(13, 148, 136, 0.22); }
+      50% { box-shadow: 0 14px 32px rgba(13, 148, 136, 0.38); }
     }
 
     .topbar {
       position: sticky; top: 0; z-index: 30;
       padding: 13px 16px; background: var(--surface); border-bottom: 1px solid var(--line);
-      backdrop-filter: blur(12px);
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
       display: flex; justify-content: space-between; align-items: center;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .icon-3d-wrap { width: 40px; height: 40px; animation: gentleFloat 3.4s ease-in-out infinite; }
+    .icon-3d { width: 40px; height: 40px; animation: float3D 3.6s ease-in-out infinite; }
     .brand-name { font-size: 17px; font-weight: 800; }
     .brand-sub { font-size: 11px; color: var(--accent); font-weight: 700; }
     .top-actions { display: flex; gap: 7px; align-items: center; }
-    .chip {
+    .chip-3d {
       background: var(--surface-2); border: 1px solid var(--line); color: var(--ink);
-      padding: 7px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+      padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 2px 0 var(--line);
     }
+    .chip-3d:active { transform: translateY(2px); box-shadow: none; }
 
     .wrap { position: relative; z-index: 2; padding: 15px; max-width: 560px; margin: 0 auto; }
-    .card {
+    .card-3d {
       background: var(--surface); border: 1px solid var(--line);
       border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
-      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
-      backdrop-filter: blur(12px);
-      animation: riseFade 0.25s ease both;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      animation: rise3D 0.25s ease both;
     }
     .card-head {
       display: flex; justify-content: space-between; align-items: center;
@@ -115,12 +108,12 @@
       color: var(--muted); margin-bottom: 12px;
     }
 
-    .hero-banner {
+    .scene-banner {
       background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px;
       padding: 12px; margin-bottom: 12px; display: flex; align-items: center; gap: 12px;
     }
-    .hero-title { font-size: 14px; font-weight: 800; }
-    .hero-sub { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+    .scene-title { font-size: 14px; font-weight: 800; }
+    .scene-sub { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
 
     input, select {
       width: 100%; padding: 12px 14px; border-radius: 14px;
@@ -129,26 +122,27 @@
     }
     input:focus, select:focus { border-color: var(--accent); }
 
-    .btn {
-      width: 100%; padding: 13px 14px; border: none; border-radius: 14px;
+    .btn-3d {
+      width: 100%; padding: 13px 14px; border: none; border-radius: 15px;
       font-size: 14px; font-weight: 700; cursor: pointer;
       display: flex; align-items: center; justify-content: center; gap: 7px;
       transition: transform 0.1s, opacity 0.2s;
     }
-    .btn:active { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #ffffff; }
-    .btn-teal { background: var(--accent-2); color: #ffffff; }
-    .btn-start { background: var(--accent-2); color: #ffffff; font-size: 15px; }
-    .btn-stop { background: var(--danger); color: #ffffff; font-size: 15px; }
-    .btn-soft { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+    .btn-3d:active { transform: translateY(2px); }
+    .btn-3d:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+    .btn-primary { background: var(--accent); color: #ffffff; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.22); }
+    .btn-teal { background: var(--accent-2); color: #ffffff; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.22); }
+    .btn-start { background: var(--accent-2); color: #ffffff; font-size: 15px; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.22); }
+    .btn-stop { background: var(--danger); color: #ffffff; font-size: 15px; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.22); }
+    .btn-soft { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 3px 0 var(--line); }
     .btn-sm { width: auto; padding: 8px 12px; font-size: 12px; border-radius: 11px; }
 
-    .timer-box {
+    .timer-3d-box {
       background: var(--surface-2); border: 1px solid var(--line);
       border-radius: 18px; padding: 18px 12px; text-align: center; margin-bottom: 12px;
+      box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.08);
     }
-    .timer-box.live-box { border-color: var(--accent-2); animation: activeGlow 2s infinite; }
+    .timer-3d-box.live { border-color: var(--accent-2); animation: pulse3D 2.2s infinite; }
     .clock-digits { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; }
     .clock-digits.live { color: var(--accent-2); }
     .clock-sub { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 4px; }
@@ -185,7 +179,7 @@
     .dock {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
       background: var(--surface); border-top: 1px solid var(--line);
-      backdrop-filter: blur(12px);
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
       display: flex; justify-content: space-around; padding: 10px 0 14px;
     }
     .dock-btn {
@@ -198,37 +192,32 @@
   </style>
 </head>
 <body data-theme="daylight">
-  <div class="bg-artwork"></div>
-  <svg class="bg-pattern-svg" viewBox="0 0 400 800" preserveAspectRatio="none">
-    <circle cx="60" cy="120" r="90" stroke="currentColor" stroke-width="1.5" fill="none"/>
-    <circle cx="340" cy="360" r="120" stroke="currentColor" stroke-width="1.5" fill="none"/>
-    <path d="M20 620 L380 480" stroke="currentColor" stroke-width="1.2"/>
-  </svg>
+  <div class="bg-3d-layer"></div>
 
   <div class="topbar">
     <div class="brand">
-      <!-- 3D Study Emblem SVG (Zero Text) -->
-      <div class="icon-3d-wrap">
+      <!-- 3D Book + Focus Core Emblem (Zero Text) -->
+      <div class="icon-3d">
         <svg width="40" height="40" viewBox="0 0 64 64" fill="none">
           <defs>
-            <linearGradient id="d3Base" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+            <linearGradient id="g3dShell" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
               <stop offset="0" stop-color="#3b82f6"/>
               <stop offset="0.55" stop-color="#2563eb"/>
               <stop offset="1" stop-color="#0d9488"/>
             </linearGradient>
-            <linearGradient id="d3BookL" x1="16" y1="18" x2="32" y2="46" gradientUnits="userSpaceOnUse">
+            <linearGradient id="g3dPage1" x1="16" y1="16" x2="31" y2="48" gradientUnits="userSpaceOnUse">
               <stop offset="0" stop-color="#ffffff"/>
               <stop offset="1" stop-color="#dbeafe"/>
             </linearGradient>
-            <linearGradient id="d3BookR" x1="32" y1="18" x2="48" y2="46" gradientUnits="userSpaceOnUse">
+            <linearGradient id="g3dPage2" x1="33" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
               <stop offset="0" stop-color="#e0f2fe"/>
               <stop offset="1" stop-color="#99f6e4"/>
             </linearGradient>
           </defs>
-          <rect x="4" y="8" width="56" height="52" rx="16" fill="#0f172a" opacity="0.22"/>
-          <rect x="4" y="4" width="56" height="52" rx="16" fill="url(#d3Base)"/>
-          <path d="M16 20C16 17.8 17.8 16 20 16H31V46H20C17.8 46 16 44.2 16 42V20Z" fill="url(#d3BookL)"/>
-          <path d="M48 20C48 17.8 46.2 16 44 16H33V46H44C46.2 46 48 44.2 48 42V20Z" fill="url(#d3BookR)"/>
+          <rect x="4" y="8" width="56" height="52" rx="17" fill="#0f172a" opacity="0.22"/>
+          <rect x="4" y="4" width="56" height="52" rx="17" fill="url(#g3dShell)"/>
+          <path d="M16 20C16 17.8 17.8 16 20 16H31V46H20C17.8 46 16 44.2 16 42V20Z" fill="url(#g3dPage1)"/>
+          <path d="M48 20C48 17.8 46.2 16 44 16H33V46H44C46.2 46 48 44.2 48 42V20Z" fill="url(#g3dPage2)"/>
           <circle cx="32" cy="31" r="6.5" fill="#fbbf24"/>
           <circle cx="32" cy="31" r="2.8" fill="#1e293b"/>
         </svg>
@@ -239,15 +228,15 @@
       </div>
     </div>
     <div class="top-actions">
-      <button class="chip" onclick="openSettingsView()">⚙️ Settings</button>
-      <button class="chip hidden" onclick="logout()" id="logoutBtn">Logout</button>
+      <button class="chip-3d" onclick="openSettingsView()">⚙️ Settings</button>
+      <button class="chip-3d hidden" onclick="logout()" id="logoutBtn">Logout</button>
     </div>
   </div>
 
   <!-- LOGIN VIEW -->
   <div id="loginView" class="wrap">
-    <div class="card" style="margin-top: 18px;">
-      <div class="hero-banner">
+    <div class="card-3d" style="margin-top: 18px;">
+      <div class="scene-banner">
         <svg width="48" height="48" viewBox="0 0 64 64" fill="none">
           <rect width="64" height="64" rx="16" fill="#dbeafe"/>
           <rect x="14" y="40" width="36" height="6" rx="3" fill="#1e3a8a"/>
@@ -256,8 +245,8 @@
           <circle cx="48" cy="17" r="6" fill="#f59e0b"/>
         </svg>
         <div>
-          <div class="hero-title">FocusFlow Study Hub</div>
-          <div class="hero-sub">Persistent student logs, home widget control, and direct Wi-Fi/Hotspot sync with Admin.</div>
+          <div class="scene-title">FocusFlow Study Hub</div>
+          <div class="scene-sub">Auto-syncs over the same Wi-Fi with zero password, saves logs across logins, and works with your widget.</div>
         </div>
       </div>
 
@@ -267,7 +256,7 @@
       </select>
       <input type="text" id="loginName" placeholder="Enter Name or Student ID" />
       <input type="password" id="adminPin" class="hidden" placeholder="Admin PIN (Default: 1234)" />
-      <button class="btn btn-primary" onclick="loginUser()">Enter Workspace →</button>
+      <button class="btn-3d btn-primary" onclick="loginUser()">Enter Workspace →</button>
     </div>
   </div>
 
@@ -276,27 +265,26 @@
 
     <!-- TAB 1: TIMER & OVERVIEW -->
     <div id="paneTimer">
-      <div class="card">
+      <div class="card-3d">
         <div class="card-head"><span>Focus Timer</span><span id="streakBadge" style="color:var(--amber);">🔥 0d</span></div>
         <select id="subjectSelect"></select>
-        <input type="text" id="noteInput" placeholder="Topic / note for this session (optional)..." />
+        <input type="text" id="noteInput" placeholder="Topic / note (optional)..." />
 
-        <div id="timerBox" class="timer-box">
+        <div id="timerBox" class="timer-3d-box">
           <div id="clockDigits" class="clock-digits">00:00:00</div>
-          <div id="clockCaption" class="clock-sub">Ready • Synced with Home Widget</div>
+          <div id="clockCaption" class="clock-sub">Ready • Syncs with Home Widget</div>
         </div>
 
         <div class="row">
-          <button id="btnStart" class="btn btn-start" onclick="startTimer()">▶ Start</button>
-          <button id="btnStop" class="btn btn-stop" onclick="stopTimer()" disabled>⏹ Stop</button>
+          <button id="btnStart" class="btn-3d btn-start" onclick="startTimer()">▶ Start</button>
+          <button id="btnStop" class="btn-3d btn-stop" onclick="stopTimer()" disabled>⏹ Stop</button>
         </div>
       </div>
 
-      <!-- Daily Goal + Admin Directive Banner -->
-      <div class="card">
+      <div class="card-3d">
         <div class="card-head"><span>Daily Target</span><span id="goalProgressText" style="color:var(--accent);">0%</span></div>
         <div class="goal-track"><div id="goalProgressBar" class="goal-fill"></div></div>
-        <div id="adminDirectiveBox" class="item-sub" style="color:var(--accent-2); font-weight:700; margin-bottom:10px;"></div>
+        <div id="adminNoticeBanner" class="item-sub" style="color:var(--accent-2); font-weight:700; margin-bottom:10px;"></div>
 
         <div class="card-head"><span>Overview</span><span id="ovTotal" style="color:var(--accent-2);">0h 0m</span></div>
         <div class="grid-3">
@@ -321,39 +309,39 @@
 
     <!-- TAB 2: SUBJECTS -->
     <div id="paneSubjects" class="hidden">
-      <div class="card">
+      <div class="card-3d">
         <div class="card-head"><span>Add Subject</span></div>
         <div class="row">
           <input type="text" id="newSubInput" placeholder="e.g., Polity, Math, History..." style="margin-bottom:0;" />
-          <button class="btn btn-primary btn-sm" onclick="addSubject()">+ Add</button>
+          <button class="btn-3d btn-primary btn-sm" onclick="addSubject()">+ Add</button>
         </div>
       </div>
-      <div class="card">
+      <div class="card-3d">
         <div class="card-head"><span>Subjects</span></div>
         <div id="subjectsList"></div>
       </div>
     </div>
 
-    <!-- TAB 3: DASHBOARD -->
+    <!-- TAB 3: STUDENT DASHBOARD -->
     <div id="paneDashboard" class="hidden">
-      <div class="card">
-        <div class="card-head"><span>Student Dashboard & Sync</span><span id="dashTotal" style="color:var(--accent-2);">0h 0m</span></div>
-        <input type="text" id="adminTargetIp" placeholder="Admin IP from Admin screen (e.g., 192.168.1.24)" />
-        <input type="text" id="studentSyncNoteInput" placeholder="Message / status note for Admin (optional)..." />
-        <div class="row">
-          <button class="btn btn-teal" onclick="studentDirectSync()">🔄 Sync</button>
-          <button class="btn btn-primary" onclick="togglePdfDrawer('student')">📄 PDF</button>
+      <div class="card-3d">
+        <div class="card-head"><span>Same-Wi-Fi Sync & PDF</span><span id="dashTotal" style="color:var(--accent-2);">0h 0m</span></div>
+        <input type="text" id="studentNoteForAdmin" placeholder="Optional note to send with sync..." />
+        <div class="row" style="margin-bottom:8px;">
+          <button class="btn-3d btn-teal" onclick="studentAutoWifiSync()">🔄 Sync</button>
+          <button class="btn-3d btn-primary" onclick="togglePdfDrawer('student')">📄 PDF</button>
         </div>
+        <button class="btn-3d btn-soft" onclick="copyTextSummary('student')">📋 Copy Summary</button>
         <div id="studentPdfDrawer" class="drawer hidden">
           <div class="row">
-            <button class="btn btn-primary" onclick="openPdfReport('student')">👁️ Open PDF</button>
-            <button class="btn btn-soft" onclick="sharePdfReport('student')">📤 Share PDF</button>
+            <button class="btn-3d btn-primary" onclick="openPdfReport('student')">👁️ Open PDF</button>
+            <button class="btn-3d btn-soft" onclick="sharePdfReport('student')">📤 Share PDF</button>
           </div>
         </div>
         <div id="studentStatus" style="font-size:12px; color:var(--accent-2); margin-top:8px; text-align:center; font-weight:700;"></div>
       </div>
 
-      <div class="card">
+      <div class="card-3d">
         <div class="card-head"><span>Date-Wise Details</span></div>
         <table>
           <thead>
@@ -367,7 +355,7 @@
         </table>
       </div>
 
-      <div class="card">
+      <div class="card-3d">
         <div class="card-head"><span>Subject-Wise Details</span></div>
         <table>
           <thead>
@@ -381,7 +369,7 @@
         </table>
       </div>
 
-      <div class="card">
+      <div class="card-3d">
         <div class="card-head"><span>Session-Wise Details</span></div>
         <div id="dashSessionList"></div>
       </div>
@@ -390,29 +378,29 @@
 
   <!-- ADMIN VIEW -->
   <div id="adminView" class="wrap hidden">
-    <div class="card">
-      <div class="card-head"><span>Admin Sync & PDF</span><span id="adminSyncBadge" style="color:var(--accent-2);">Ready</span></div>
+    <div class="card-3d">
+      <div class="card-head"><span>Admin Wi-Fi Auto-Sync & PDF</span><span id="adminSyncBadge" style="color:var(--accent-2);">Broadcasting</span></div>
       <div id="adminNetInfo" style="font-size:12px; color:var(--muted); margin-bottom:10px; font-weight:600;"></div>
 
-      <input type="text" id="adminBroadcastInput" placeholder="Send study notice / target note to students..." />
+      <input type="text" id="adminNoticeInput" placeholder="Notice / study target message for students..." />
       <div class="row" style="margin-bottom:8px;">
-        <button class="btn btn-teal" onclick="adminSyncAction()">🔄 Sync</button>
-        <button class="btn btn-primary" onclick="togglePdfDrawer('admin')">📄 PDF</button>
+        <button class="btn-3d btn-teal" onclick="adminAutoWifiSync()">🔄 Sync</button>
+        <button class="btn-3d btn-primary" onclick="togglePdfDrawer('admin')">📄 PDF</button>
       </div>
       <div id="adminPdfDrawer" class="drawer hidden">
         <div class="row">
-          <button class="btn btn-primary" onclick="openPdfReport('admin')">👁️ Open PDF</button>
-          <button class="btn btn-soft" onclick="sharePdfReport('admin')">📤 Share PDF</button>
+          <button class="btn-3d btn-primary" onclick="openPdfReport('admin')">👁️ Open PDF</button>
+          <button class="btn-3d btn-soft" onclick="sharePdfReport('admin')">📤 Share PDF</button>
         </div>
       </div>
-      <label class="btn btn-soft" style="margin-top:8px;">
+      <label class="btn-3d btn-soft" style="margin-top:8px;">
         📥 Import Student PDF(s)
         <input type="file" id="adminPdfPicker" accept=".pdf,application/pdf,.json,.txt" multiple style="display:none;" onchange="importStudentPdfs(event)" />
       </label>
       <div id="adminStatus" style="font-size:12px; color:var(--accent-2); margin-top:8px; text-align:center; font-weight:700;"></div>
     </div>
 
-    <div class="card">
+    <div class="card-3d">
       <div class="card-head"><span>Date-Wise Multiple Students</span></div>
       <table>
         <thead>
@@ -426,7 +414,7 @@
       </table>
     </div>
 
-    <div class="card">
+    <div class="card-3d">
       <div class="card-head"><span>Student-Wise Total</span></div>
       <table>
         <thead>
@@ -440,15 +428,15 @@
       </table>
     </div>
 
-    <div class="card">
+    <div class="card-3d">
       <div class="card-head"><span>Student Records</span></div>
       <div id="adminStudentsList"></div>
     </div>
   </div>
 
-  <!-- SETTINGS VIEW (7 THEMES + WIDGET PROVISIONS + NETWORK + STUDY) -->
+  <!-- SETTINGS VIEW -->
   <div id="settingsView" class="wrap hidden">
-    <div class="card">
+    <div class="card-3d">
       <div class="card-head"><span>Themes (7 Styles)</span></div>
       <select id="themeSelect" onchange="changeTheme(this.value)">
         <option value="daylight">1. Study Daylight</option>
@@ -461,51 +449,47 @@
       </select>
     </div>
 
-    <div class="card">
+    <div class="card-3d">
       <div class="card-head"><span>Widget Provisions (Xiaomi & Android)</span></div>
       <div id="widgetProvisionStatus" class="item-sub" style="margin-bottom:8px; font-weight:700; color:var(--accent);"></div>
       <p class="item-sub" style="margin-bottom:10px; line-height:1.45;">
-        To place on Xiaomi / HyperOS: pinch home screen or tap <strong>+ / Widgets</strong> $\rightarrow$ search <strong>FocusFlow</strong> $\rightarrow$ drag widget. If hidden, allow <strong>Display pop-up windows while running in background</strong> and <strong>Autostart</strong> in App Info.
+        On Xiaomi / HyperOS: pinch home screen or open Widgets $\rightarrow$ <strong>FocusFlow</strong>. If hidden, open <strong>App Info</strong> and enable <strong>Autostart</strong> and <strong>Display pop-up windows while running in background</strong>.
       </p>
       <div class="switch-row">
         <span>Auto-Sync Widget State</span>
         <input type="checkbox" id="cfgWidgetAutoSync" style="width:auto; margin:0;" onchange="saveSettings()" />
       </div>
-      <div class="switch-row">
-        <span>Keep Timer Active Across Screens</span>
-        <input type="checkbox" id="cfgKeepLive" style="width:auto; margin:0;" onchange="saveSettings()" />
-      </div>
       <div class="row" style="margin-top:8px;">
-        <button class="btn btn-soft" onclick="refreshWidgetNow()">↻ Refresh Widget</button>
-        <button class="btn btn-teal" onclick="openAppInfoScreen()">📱 App Info</button>
+        <button class="btn-3d btn-soft" onclick="refreshWidgetNow()">↻ Refresh Widget</button>
+        <button class="btn-3d btn-teal" onclick="openAppInfoScreen()">📱 Xiaomi App Info</button>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-head"><span>Network & Sync Settings</span></div>
+    <div class="card-3d">
+      <div class="card-head"><span>Network & Battery Settings</span></div>
       <div class="switch-row">
-        <span>Enable Wi-Fi / Hotspot Direct Sync</span>
-        <input type="checkbox" id="cfgPreferWifi" style="width:auto; margin:0;" onchange="saveSettings()" />
-      </div>
-      <div class="switch-row">
-        <span>Prompt to Enable Wi-Fi / Bluetooth if Off</span>
+        <span>Prompt Wi-Fi / Bluetooth if Switched Off</span>
         <input type="checkbox" id="cfgPromptRadios" style="width:auto; margin:0;" onchange="saveSettings()" />
       </div>
+      <div class="switch-row">
+        <span>Battery Saver Mode (Slower Polling)</span>
+        <input type="checkbox" id="cfgBatterySaver" style="width:auto; margin:0;" onchange="saveSettings()" />
+      </div>
       <div class="row" style="margin-top:8px;">
-        <button class="btn btn-soft" onclick="requestPermissionsNow()">🔐 Permissions</button>
-        <button class="btn btn-soft" onclick="openWifiSettingsNow()">📶 Wi-Fi</button>
+        <button class="btn-3d btn-soft" onclick="requestPermissionsNow()">🔐 Permissions</button>
+        <button class="btn-3d btn-soft" onclick="openWifiSettingsNow()">📶 Wi-Fi</button>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-head"><span>Study & App Settings</span></div>
+    <div class="card-3d">
+      <div class="card-head"><span>Study Settings</span></div>
       <label style="font-size:12px; color:var(--muted); font-weight:700;">Daily Study Target (Hours)</label>
       <input type="number" id="cfgDailyTarget" min="1" max="18" onchange="saveSettings()" />
       <div class="switch-row">
         <span>Show Study Streak Badge</span>
         <input type="checkbox" id="cfgShowStreak" style="width:auto; margin:0;" onchange="saveSettings()" />
       </div>
-      <button class="btn btn-primary" style="margin-top:10px;" onclick="closeSettingsView()">← Done</button>
+      <button class="btn-3d btn-primary" style="margin-top:10px;" onclick="closeSettingsView()">← Done</button>
     </div>
   </div>
 
@@ -516,17 +500,16 @@
   </div>
 
   <script>
-    const KEY = "focusflow_3d_v14";
+    const KEY = "focusflow_3d_v15";
     const defaultDb = {
       theme: "daylight",
       user: null,
-      lastAdminIp: "",
-      adminNote: "",
+      discoveredAdminIp: "",
+      adminNotice: "",
       settings: {
         widgetAutoSync: true,
-        keepLive: true,
-        preferWifi: true,
         promptRadios: true,
+        batterySaver: false,
         dailyTarget: 4,
         showStreak: true
       },
@@ -543,7 +526,7 @@
 
     let tickLoop = null;
     let widgetWatcher = null;
-    let adminReceiverLoop = null;
+    let adminPollLoop = null;
     let startMs = null;
     let elapsedSec = 0;
     let previousView = "loginView";
@@ -652,23 +635,22 @@
     function syncSettingsInputs() {
       document.getElementById("themeSelect").value = db.theme || "daylight";
       document.getElementById("cfgWidgetAutoSync").checked = Boolean(db.settings.widgetAutoSync);
-      document.getElementById("cfgKeepLive").checked = Boolean(db.settings.keepLive);
-      document.getElementById("cfgPreferWifi").checked = Boolean(db.settings.preferWifi);
       document.getElementById("cfgPromptRadios").checked = Boolean(db.settings.promptRadios);
+      document.getElementById("cfgBatterySaver").checked = Boolean(db.settings.batterySaver);
       document.getElementById("cfgDailyTarget").value = db.settings.dailyTarget || 4;
       document.getElementById("cfgShowStreak").checked = Boolean(db.settings.showStreak);
       document.getElementById("widgetProvisionStatus").innerText =
-        window.FocusFlowBridge ? "Native Widget Provider: Active (4x2 Ready)" : "Widget Provider: Web Preview";
+        window.FocusFlowBridge ? "Native Widget Provider: Ready (4x2)" : "Widget Provider: Browser Mode";
     }
 
     function saveSettings() {
       db.settings.widgetAutoSync = document.getElementById("cfgWidgetAutoSync").checked;
-      db.settings.keepLive = document.getElementById("cfgKeepLive").checked;
-      db.settings.preferWifi = document.getElementById("cfgPreferWifi").checked;
       db.settings.promptRadios = document.getElementById("cfgPromptRadios").checked;
+      db.settings.batterySaver = document.getElementById("cfgBatterySaver").checked;
       db.settings.dailyTarget = parseFloat(document.getElementById("cfgDailyTarget").value) || 4;
       db.settings.showStreak = document.getElementById("cfgShowStreak").checked;
       saveDb();
+      startLoops();
       renderDashboard();
     }
 
@@ -751,14 +733,18 @@
       location.reload();
     }
 
-    function boot() {
-      applyTheme();
+    function startLoops() {
       clearInterval(widgetWatcher);
+      const pollMs = db.settings.batterySaver ? 2000 : 800;
       if (db.settings.widgetAutoSync) {
         pollWidget();
-        widgetWatcher = setInterval(pollWidget, 750);
+        widgetWatcher = setInterval(pollWidget, pollMs);
       }
+    }
 
+    function boot() {
+      applyTheme();
+      startLoops();
       if (!db.user) {
         document.getElementById("loginView").classList.remove("hidden");
         return;
@@ -769,13 +755,12 @@
 
       if (db.user.role === "admin") {
         document.getElementById("adminView").classList.remove("hidden");
-        if (db.adminNote) document.getElementById("adminBroadcastInput").value = db.adminNote;
-        startAdminListener(true);
+        if (db.adminNotice) document.getElementById("adminNoticeInput").value = db.adminNotice;
+        startAdminAutoMode(true);
         renderAdmin();
       } else {
         document.getElementById("studentView").classList.remove("hidden");
         document.getElementById("studentDock").classList.remove("hidden");
-        if (db.lastAdminIp) document.getElementById("adminTargetIp").value = db.lastAdminIp;
         renderSubjects();
         renderDashboard();
         updateTimerUi();
@@ -809,14 +794,17 @@
       if (bStart) bStart.disabled = isLive;
       if (bStop) bStop.disabled = !isLive;
       const box = document.getElementById("timerBox");
-      if (box) box.classList.toggle("live-box", isLive);
+      if (box) box.classList.toggle("live", isLive);
       const dig = document.getElementById("clockDigits");
       if (dig) {
         dig.classList.toggle("live", isLive);
         dig.innerText = fmtHMS(elapsedSec);
       }
       const cap = document.getElementById("clockCaption");
-      if (cap) cap.innerText = isLive ? "Session active • Synced with widget" : "Ready • Syncs with Home Widget";
+      if (cap) {
+        const blockNote = elapsedSec >= 3000 ? " • 50m Focus Milestone!" : (elapsedSec >= 1500 ? " • 25m Block Reached" : "");
+        cap.innerText = isLive ? `Running${blockNote}` : "Ready • Syncs with Home Widget";
+      }
     }
 
     function startInterval() {
@@ -827,6 +815,7 @@
         elapsedSec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
         const dig = document.getElementById("clockDigits");
         if (dig) dig.innerText = fmtHMS(elapsedSec);
+        if (elapsedSec === 1500 || elapsedSec === 3000) updateTimerUi();
       }, 1000);
     }
 
@@ -872,7 +861,7 @@
         list.innerHTML += `
           <div class="item-row">
             <div class="item-title">${sub}</div>
-            <button class="btn btn-sm" style="background:var(--danger);color:#fff;" onclick="delSubject(${idx})">Delete</button>
+            <button class="btn-3d btn-sm" style="background:var(--danger);color:#fff;" onclick="delSubject(${idx})">Delete</button>
           </div>`;
       });
     }
@@ -948,7 +937,7 @@
 
       document.getElementById("goalProgressBar").style.width = pct + "%";
       document.getElementById("goalProgressText").innerText = `${pct}% (${fmtHM(sum.secToday)} / ${db.settings.dailyTarget || 4}h)`;
-      document.getElementById("adminDirectiveBox").innerText = db.adminNote ? `Admin Note: ${db.adminNote}` : "";
+      document.getElementById("adminNoticeBanner").innerText = db.adminNotice ? `Admin Notice: ${db.adminNotice}` : "";
 
       document.getElementById("ovTotal").innerText = fmtHM(sum.secAll);
       document.getElementById("ovToday").innerText = fmtHM(sum.secToday);
@@ -1001,7 +990,7 @@
             </div>`).join("");
     }
 
-    function checkRadiosAndPrompt() {
+    function checkWifiAndPrompt() {
       if (!db.settings.promptRadios) return;
       try {
         if (window.FocusFlowBridge && typeof window.FocusFlowBridge.requestAllPermissions === "function") {
@@ -1009,22 +998,24 @@
         }
         if (window.FocusFlowBridge && typeof window.FocusFlowBridge.getRadioStatus === "function") {
           const st = JSON.parse(window.FocusFlowBridge.getRadioStatus());
-          if (!st.wifiOn && confirm("Wi-Fi is OFF. Turn Wi-Fi ON to sync with Admin/Student devices?")) {
+          if (!st.wifiOn && confirm("Wi-Fi is OFF. Switch Wi-Fi ON so Student and Admin can sync automatically?")) {
             window.FocusFlowBridge.openWifiSettings();
           }
-          if (!st.btOn && confirm("Bluetooth is OFF. Turn Bluetooth ON for nearby device discovery?")) {
+          if (!st.btOn && confirm("Bluetooth is OFF. Switch Bluetooth ON for nearby discovery?")) {
             window.FocusFlowBridge.promptEnableBluetooth();
           }
         }
       } catch (e) {}
     }
 
-    async function studentDirectSync() {
+    // Student auto-discovers Admin on same Wi-Fi via UDP beacon & sends data without password
+    async function studentAutoWifiSync() {
       const msg = document.getElementById("studentStatus");
-      checkRadiosAndPrompt();
+      checkWifiAndPrompt();
+      msg.innerText = "Searching for Admin on same Wi-Fi...";
 
       const sum = studentSummary(db.user.name);
-      const studentNote = (document.getElementById("studentSyncNoteInput") && document.getElementById("studentSyncNoteInput").value.trim()) || "";
+      const studentNote = (document.getElementById("studentNoteForAdmin") && document.getElementById("studentNoteForAdmin").value.trim()) || "";
       const packet = {
         student: db.user.name,
         studentNote,
@@ -1036,79 +1027,76 @@
       };
       const jsonStr = JSON.stringify(packet);
 
-      const enteredIp = (document.getElementById("adminTargetIp").value || "").trim() || db.lastAdminIp;
-      const targets = [];
-      if (enteredIp) targets.push(enteredIp);
+      let adminIp = "";
+      try {
+        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.discoverAdminIpUdp === "function") {
+          adminIp = window.FocusFlowBridge.discoverAdminIpUdp(8888, 1200) || "";
+        }
+      } catch (e) {}
 
+      if (!adminIp && db.discoveredAdminIp) adminIp = db.discoveredAdminIp;
+
+      // Fallback subnet scan if UDP packet missed
+      const candidates = [];
+      if (adminIp) candidates.push(adminIp);
       try {
         if (window.FocusFlowBridge && typeof window.FocusFlowBridge.getLocalIp === "function") {
-          const myIp = window.FocusFlowBridge.getLocalIp();
-          if (myIp && myIp.includes(".")) {
-            const parts = myIp.split(".");
-            // Common hotspot gateway IPs + same subnet scan
-            ["192.168.43.1", "172.20.10.1"].forEach(gw => {
-              if (!targets.includes(gw)) targets.push(gw);
-            });
-            for (let i = 1; i <= 40; i++) {
-              const cand = `${parts[0]}.${parts[1]}.${parts[2]}.${i}`;
-              if (!targets.includes(cand)) targets.push(cand);
+          const myIp = window.FocusFlowBridge.getLocalIp() || "";
+          if (myIp.includes(".")) {
+            const p = myIp.split(".");
+            for (let i = 1; i <= 50; i++) {
+              const c = `${p[0]}.${p[1]}.${p[2]}.${i}`;
+              if (!candidates.includes(c)) candidates.push(c);
             }
           }
         }
       } catch (e) {}
 
-      msg.innerText = "Syncing data to Admin app...";
-      let sentOk = false;
-
+      let okIp = null;
       if (window.FocusFlowBridge && typeof window.FocusFlowBridge.sendSyncPacketNative === "function") {
-        for (let i = 0; i < targets.length; i += 8) {
-          const batch = targets.slice(i, i + 8);
-          const hit = batch.find(ip => {
-            try {
-              return window.FocusFlowBridge.sendSyncPacketNative(ip, 8765, jsonStr);
-            } catch (e) {
-              return false;
-            }
+        for (let i = 0; i < candidates.length; i += 10) {
+          const batch = candidates.slice(i, i + 10);
+          const found = batch.find(ip => {
+            try { return window.FocusFlowBridge.sendSyncPacketNative(ip, 8765, jsonStr); }
+            catch (e) { return false; }
           });
-          if (hit) {
-            db.lastAdminIp = hit;
-            document.getElementById("adminTargetIp").value = hit;
-            saveDb();
-            sentOk = true;
-            break;
-          }
+          if (found) { okIp = found; break; }
         }
       }
 
-      if (sentOk) {
-        msg.innerText = `✓ Synced ${db.user.name}'s data to Admin (${db.lastAdminIp}:8765)!`;
+      if (okIp) {
+        db.discoveredAdminIp = okIp;
+        saveDb();
+        msg.innerText = `✓ Synced ${db.user.name}'s data to Admin (${okIp})!`;
       } else {
-        msg.innerText = "⚠ Could not reach Admin receiver. Check Admin IP, same Wi-Fi/Hotspot, or use PDF Share.";
+        msg.innerText = "⚠ Make sure Admin phone is on the same Wi-Fi with FocusFlow Admin open.";
       }
     }
 
-    function startAdminListener(silent) {
+    // Admin starts TCP receiver + UDP presence beacon automatically
+    function startAdminAutoMode(silent) {
       const infoEl = document.getElementById("adminNetInfo");
       const badgeEl = document.getElementById("adminSyncBadge");
       const msg = document.getElementById("adminStatus");
 
-      const noteInp = document.getElementById("adminBroadcastInput");
-      if (noteInp) {
-        db.adminNote = noteInp.value.trim();
+      const nInp = document.getElementById("adminNoticeInput");
+      if (nInp) {
+        db.adminNotice = nInp.value.trim();
         saveDb();
       }
 
       try {
-        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.startSyncServer === "function") {
-          const ip = window.FocusFlowBridge.startSyncServer(8765);
-          if (badgeEl) badgeEl.innerText = "Active :8765";
-          if (infoEl) infoEl.innerText = `Admin IP: ${ip} (Port 8765) • Ready for student sync`;
-          if (!silent && msg) msg.innerText = `✓ Listening on ${ip}:8765 for student syncs.`;
+        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.startAdminAutoDiscovery === "function") {
+          const ip = window.FocusFlowBridge.startAdminAutoDiscovery(8765, 8888);
+          if (badgeEl) badgeEl.innerText = "Wi-Fi Ready";
+          if (infoEl) infoEl.innerText = `Same Wi-Fi Auto-Sync Active • Admin IP: ${ip}`;
+          if (!silent && msg) msg.innerText = `✓ Auto-Sync active on Wi-Fi (${ip}) — no password required.`;
         }
       } catch (e) {}
 
-      clearInterval(adminReceiverLoop);
-      adminReceiverLoop = setInterval(() => {
+      clearInterval(adminPollLoop);
+      const pollEvery = db.settings.batterySaver ? 2500 : 1200;
+      adminPollLoop = setInterval(() => {
         try {
           if (window.FocusFlowBridge && typeof window.FocusFlowBridge.drainIncomingSyncs === "function") {
             const raw = window.FocusFlowBridge.drainIncomingSyncs();
@@ -1124,24 +1112,40 @@
                       subjectMap: data.subjectMap || {},
                       sessions: data.sessions || [],
                       studentNote: data.studentNote || "",
-                      source: `App Sync (${new Date().toLocaleTimeString()})`
+                      source: `Wi-Fi Auto-Sync (${new Date().toLocaleTimeString()})`
                     };
                   }
                 });
                 saveDb();
                 renderAdmin();
-                if (msg) msg.innerText = `✓ Synced ${items.length} student update(s)!`;
+                if (msg) msg.innerText = `✓ Synced data from ${items.length} student(s)!`;
               }
             }
           }
         } catch (e) {}
-      }, 1000);
+      }, pollEvery);
     }
 
-    function adminSyncAction() {
-      checkRadiosAndPrompt();
-      startAdminListener(false);
+    function adminAutoWifiSync() {
+      checkWifiAndPrompt();
+      startAdminAutoMode(false);
       renderAdmin();
+    }
+
+    function copyTextSummary(role) {
+      const msg = document.getElementById(role === "admin" ? "adminStatus" : "studentStatus");
+      let txt = "";
+      if (role === "student") {
+        const s = studentSummary(db.user.name);
+        txt = `FocusFlow Summary (${db.user.name}): Total ${fmtHM(s.secAll)} across ${s.mine.length} sessions.`;
+      } else {
+        const all = adminAggregate();
+        txt = Object.entries(all).map(([k, v]) => `${k}: ${fmtHM(v.totalSec)}`).join(" | ") || "No student records.";
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).catch(() => {});
+      }
+      msg.innerText = `✓ Copied: ${txt}`;
     }
 
     function togglePdfDrawer(role) {
@@ -1410,7 +1414,7 @@
                 <div class="item-title">${stu} — <span style="color:var(--accent-2);">${fmtHM(info.totalSec)}</span></div>
                 <div class="item-sub">${info.source || "Synced"}${info.studentNote ? " • Note: " + info.studentNote : ""}</div>
               </div>
-              <button class="btn btn-sm" style="background:var(--danger);color:#fff;" onclick="deleteStudent('${stu}')">Delete</button>
+              <button class="btn-3d btn-sm" style="background:var(--danger);color:#fff;" onclick="deleteStudent('${stu}')">Delete</button>
             </div>
             <div class="item-sub" style="margin-top:6px;"><strong>Date-Wise:</strong> ${dates}</div>
             <div class="item-sub"><strong>Sessions:</strong> ${sess}</div>
