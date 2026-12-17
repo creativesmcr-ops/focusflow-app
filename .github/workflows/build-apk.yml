@@ -34,12 +34,11 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Generate 3D Icon, Xiaomi Widget, Native Sync Bridge & Permissions
+      - name: Generate 3D Icon, Xiaomi Widget, UDP+TCP Sync Bridge & Permissions
         run: |
           python3 -c '
           import os, struct, zlib, math
 
-          # 3D-shaded book + focus core icon (zero letters/text)
           def make_3d_png(w, h, path):
               os.makedirs(os.path.dirname(path), exist_ok=True)
               raw = bytearray()
@@ -49,12 +48,9 @@ jobs:
                       nx = (x - w * 0.5) / (w * 0.5)
                       ny = (y - h * 0.5) / (h * 0.5)
                       in_card = abs(nx) < 0.84 and abs(ny) < 0.84
-                      # 3D highlight toward top-left, deeper shadow toward bottom-right
                       shade = 1.0 - (nx * 0.18 + ny * 0.22)
-                      # Open 3D book geometry
                       left_page = (-0.54 <= nx <= -0.04) and (-0.42 <= ny <= 0.44)
                       right_page = (0.04 <= nx <= 0.54) and (-0.42 <= ny <= 0.44)
-                      # Center focus dial ring
                       r_dist = math.sqrt(nx * nx + ny * ny)
                       in_ring = (0.14 <= r_dist <= 0.23)
                       in_core = (r_dist <= 0.08)
@@ -306,9 +302,9 @@ jobs:
                   views.setTextColor(R.id.btn_w_stop, running ? Color.WHITE : Color.parseColor("#93A5C4"));
                   views.setBoolean(R.id.btn_w_stop, "setEnabled", true);
 
-                  PendingIntent piStart = PendingIntent.getBroadcast(context, 501, new Intent(context, FocusFlowWidget.class).setAction(ACT_START), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  PendingIntent piStop = PendingIntent.getBroadcast(context, 502, new Intent(context, FocusFlowWidget.class).setAction(ACT_STOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  PendingIntent piRef = PendingIntent.getBroadcast(context, 503, new Intent(context, FocusFlowWidget.class).setAction(ACT_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent piStart = PendingIntent.getBroadcast(context, 601, new Intent(context, FocusFlowWidget.class).setAction(ACT_START), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent piStop = PendingIntent.getBroadcast(context, 602, new Intent(context, FocusFlowWidget.class).setAction(ACT_STOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent piRef = PendingIntent.getBroadcast(context, 603, new Intent(context, FocusFlowWidget.class).setAction(ACT_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
                   views.setOnClickPendingIntent(R.id.btn_w_start, piStart);
                   views.setOnClickPendingIntent(R.id.btn_w_stop, piStop);
@@ -348,8 +344,11 @@ jobs:
           import java.io.FileOutputStream;
           import java.io.InputStreamReader;
           import java.io.OutputStream;
+          import java.net.DatagramPacket;
+          import java.net.DatagramSocket;
           import java.net.InetAddress;
           import java.net.InetSocketAddress;
+          import java.net.InterfaceAddress;
           import java.net.NetworkInterface;
           import java.net.ServerSocket;
           import java.net.Socket;
@@ -361,6 +360,8 @@ jobs:
 
           public class MainActivity extends BridgeActivity {
               private static ServerSocket syncServer;
+              private static DatagramSocket beaconSocket;
+              private static volatile boolean beaconRunning = false;
               private static final List<String> incomingQueue = Collections.synchronizedList(new ArrayList<>());
 
               public class FocusBridge {
@@ -385,7 +386,7 @@ jobs:
                       perms.add(Manifest.permission.ACCESS_FINE_LOCATION);
                       perms.add(Manifest.permission.ACCESS_WIFI_STATE);
                       perms.add(Manifest.permission.CHANGE_WIFI_STATE);
-                      ActivityCompat.requestPermissions(MainActivity.this, perms.toArray(new String[0]), 505);
+                      ActivityCompat.requestPermissions(MainActivity.this, perms.toArray(new String[0]), 606);
                   }
 
                   @JavascriptInterface
@@ -455,11 +456,71 @@ jobs:
                       return "127.0.0.1";
                   }
 
+                  private List<InetAddress> getBroadcastTargets() {
+                      List<InetAddress> list = new ArrayList<>();
+                      try {
+                          list.add(InetAddress.getByName("255.255.255.255"));
+                          for (NetworkInterface nif : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                              if (!nif.isUp() || nif.isLoopback()) continue;
+                              for (InterfaceAddress ia : nif.getInterfaceAddresses()) {
+                                  if (ia.getBroadcast() != null && !list.contains(ia.getBroadcast())) {
+                                      list.add(ia.getBroadcast());
+                                  }
+                              }
+                          }
+                      } catch (Exception ignored) {}
+                      return list;
+                  }
+
+                  @JavascriptInterface
+                  public String startAdminAutoDiscovery(int tcpPort, int udpPort) {
+                      startSyncServer(tcpPort);
+                      if (!beaconRunning) {
+                          beaconRunning = true;
+                          new Thread(() -> {
+                              try {
+                                  beaconSocket = new DatagramSocket();
+                                  beaconSocket.setBroadcast(true);
+                                  while (beaconRunning) {
+                                      String msg = "FOCUSFLOW_ADMIN:" + getLocalIp() + ":" + tcpPort;
+                                      byte[] buf = msg.getBytes(StandardCharsets.UTF_8);
+                                      for (InetAddress target : getBroadcastTargets()) {
+                                          try {
+                                              DatagramPacket pkt = new DatagramPacket(buf, buf.length, target, udpPort);
+                                              beaconSocket.send(pkt);
+                                          } catch (Exception ignored) {}
+                                      }
+                                      Thread.sleep(3000L);
+                                  }
+                              } catch (Exception ignored) {}
+                          }).start();
+                      }
+                      return getLocalIp();
+                  }
+
+                  @JavascriptInterface
+                  public String discoverAdminIpUdp(int udpPort, int timeoutMs) {
+                      try (DatagramSocket sock = new DatagramSocket(udpPort)) {
+                          sock.setBroadcast(true);
+                          sock.setSoTimeout(timeoutMs);
+                          byte[] buf = new byte[256];
+                          DatagramPacket pkt = new DatagramPacket(buf, buf.length);
+                          sock.receive(pkt);
+                          String text = new String(pkt.getData(), 0, pkt.getLength(), StandardCharsets.UTF_8).trim();
+                          if (text.startsWith("FOCUSFLOW_ADMIN:")) {
+                              String[] parts = text.split(":");
+                              if (parts.length >= 2) return parts[1];
+                          }
+                          if (pkt.getAddress() != null) return pkt.getAddress().getHostAddress();
+                      } catch (Exception ignored) {}
+                      return "";
+                  }
+
                   @JavascriptInterface
                   public boolean sendSyncPacketNative(String host, int port, String jsonPayload) {
                       try (Socket sock = new Socket()) {
-                          sock.connect(new InetSocketAddress(host, port), 1200);
-                          sock.setSoTimeout(1200);
+                          sock.connect(new InetSocketAddress(host, port), 1000);
+                          sock.setSoTimeout(1000);
                           OutputStream os = sock.getOutputStream();
                           byte[] body = jsonPayload.getBytes(StandardCharsets.UTF_8);
                           String req = "POST /sync HTTP/1.1\\r\\nHost: " + host + "\\r\\nContent-Type: application/json\\r\\nContent-Length: " + body.length + "\\r\\nConnection: close\\r\\n\\r\\n";
