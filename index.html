@@ -1023,4 +1023,555 @@
               <td class="num">${fmtHM(sum.dateMap[d].seconds)}</td>
             </tr>`).join("");
 
-      document.getElementById("dashDateBody
+      document.getElementById("dashDateBody").innerHTML = dates.length === 0
+        ? `<tr><td colspan="3" style="color:var(--muted);">No date entries yet.</td></tr>`
+        : dates.map(d => `
+            <tr>
+              <td><strong>${d}</strong></td>
+              <td>${sum.dateMap[d].count}</td>
+              <td class="num">${fmtHM(sum.dateMap[d].seconds)}</td>
+            </tr>`).join("");
+
+      const subs = Object.keys(sum.subjectMap);
+      document.getElementById("dashSubjectBody").innerHTML = subs.length === 0
+        ? `<tr><td colspan="3" style="color:var(--muted);">No subject entries yet.</td></tr>`
+        : subs.map(sub => `
+            <tr>
+              <td><strong>${sub}</strong></td>
+              <td>${sum.subjectMap[sub].count}</td>
+              <td class="num">${fmtHM(sum.subjectMap[sub].seconds)}</td>
+            </tr>`).join("");
+
+      document.getElementById("dashSessionList").innerHTML = sum.mine.length === 0
+        ? `<p style="font-size:12px;color:var(--muted);">No sessions recorded yet.</p>`
+        : sum.mine.map((s, idx) => `
+            <div class="item-row">
+              <div>
+                <div class="item-title">#${sum.mine.length - idx} • ${s.subject}</div>
+                <div class="item-sub">${new Date(s.startISO).toLocaleString()}${s.note ? " • " + s.note : ""}</div>
+              </div>
+              <div style="font-weight:800; color:var(--accent-2);">${fmtHM(s.seconds)}</div>
+            </div>`).join("");
+    }
+
+    function createStudentSyncCode() {
+      const sum = studentSummary(db.user.name);
+      const packet = {
+        student: db.user.name,
+        totalSec: sum.secAll,
+        dateMap: sum.dateMap,
+        subjectMap: sum.subjectMap,
+        sessions: sum.mine,
+        sentAt: new Date().toISOString()
+      };
+      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(packet))));
+      return { code: `FFSYNC:${b64}`, packet };
+    }
+
+    function setStudentProgress(pct, labelText) {
+      const box = document.getElementById("studentProgBox");
+      const bar = document.getElementById("studentProgBar");
+      const lbl = document.getElementById("studentProgLabel");
+      const pEl = document.getElementById("studentProgPct");
+      if (box) box.classList.remove("hidden");
+      if (bar) bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      if (lbl) lbl.innerText = labelText;
+      if (pEl) pEl.innerText = `${pct}%`;
+    }
+
+    function setAdminProgress(pct, labelText) {
+      const box = document.getElementById("adminProgBox");
+      const bar = document.getElementById("adminProgBar");
+      const lbl = document.getElementById("adminProgLabel");
+      const pEl = document.getElementById("adminProgPct");
+      if (box) box.classList.remove("hidden");
+      if (bar) bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      if (lbl) lbl.innerText = labelText;
+      if (pEl) pEl.innerText = `${pct}%`;
+    }
+
+    // Send Sync Code via nearby Wi-Fi/hotspot and/or internet channel inside app
+    function sendStudentSyncCode() {
+      if (isCodeBusy) return;
+      isCodeBusy = true;
+      const btn = document.getElementById("btnSendSyncCode");
+      if (btn) btn.disabled = true;
+      const msg = document.getElementById("studentStatus");
+
+      const ch = (document.getElementById("syncGroupChannelInput").value || "default-room").trim() || "default-room";
+      db.syncChannel = ch;
+      const { code, packet } = createStudentSyncCode();
+      document.getElementById("studentCodeBoxWrap").classList.remove("hidden");
+      document.getElementById("studentSyncCodeText").value = code;
+      localStorage.setItem(`focusflow_code_${ch}`, code);
+      saveDb();
+
+      setStudentProgress(25, "Preparing sync code...");
+      msg.innerText = "Sending sync code (near device & internet)...";
+
+      setTimeout(async () => {
+        let nearSent = false;
+        try {
+          if (window.FocusFlowBridge && typeof window.FocusFlowBridge.discoverAdminIpUdp === "function") {
+            const adminIp = window.FocusFlowBridge.discoverAdminIpUdp(8888, 600) || "";
+            if (adminIp && typeof window.FocusFlowBridge.sendSyncPacketNative === "function") {
+              nearSent = window.FocusFlowBridge.sendSyncPacketNative(adminIp, 8765, JSON.stringify({ syncCode: code, channel: ch }));
+            }
+          }
+        } catch (e) {}
+
+        setStudentProgress(65, "Updating sync channel...");
+        let cloudSent = false;
+        if (db.settings.allowInternetSync && typeof fetch === "function") {
+          try {
+            const safeCh = encodeURIComponent(ch);
+            const resp = await fetch(`${RELAY_BASE}_${safeCh}`, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain" },
+              body: code
+            });
+            cloudSent = resp && resp.ok;
+          } catch (e) {}
+        }
+
+        setStudentProgress(100, "Sync code ready!");
+        if (nearSent || cloudSent) {
+          msg.innerText = `✓ Sync code sent (${nearSent ? "Nearby" : ""}${nearSent && cloudSent ? " + " : ""}${cloudSent ? "Internet" : ""})!`;
+        } else {
+          msg.innerText = "✓ Sync code generated & saved. Tap Fetch Code on Admin device.";
+        }
+        isCodeBusy = false;
+        if (btn) btn.disabled = false;
+      }, 150);
+    }
+
+    function copyStudentCodeOnly() {
+      const box = document.getElementById("studentSyncCodeText");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(box.value).catch(() => {});
+      }
+      document.getElementById("studentStatus").innerText = "✓ Sync code copied.";
+    }
+
+    function applyCodeStringToAdmin(rawCode) {
+      const m = String(rawCode || "").match(/FFSYNC:([A-Za-z0-9+/=]+)/);
+      if (!m || !m[1]) return null;
+      try {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+        if (!parsed || !parsed.student) return null;
+        db.syncedStudents[parsed.student] = {
+          totalSec: Number(parsed.totalSec) || 0,
+          dateMap: parsed.dateMap || {},
+          subjectMap: parsed.subjectMap || {},
+          sessions: parsed.sessions || [],
+          source: `Fetched Code (${new Date().toLocaleTimeString()})`
+        };
+        saveDb();
+        renderAdmin();
+        return parsed.student;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // Fetch Code on Admin from nearby bridge, internet channel, or local cache
+    async function fetchAdminSyncCode() {
+      const msg = document.getElementById("adminStatus");
+      const codeBox = document.getElementById("adminFetchedCodeBox");
+      const ch = (document.getElementById("adminSyncChannelInput").value || db.syncChannel || "default-room").trim() || "default-room";
+      db.syncChannel = ch;
+      saveDb();
+
+      setAdminProgress(30, "Fetching sync code...");
+      let fetched = "";
+
+      try {
+        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.drainIncomingSyncs === "function") {
+          const rawList = window.FocusFlowBridge.drainIncomingSyncs();
+          if (rawList) {
+            const items = JSON.parse(rawList);
+            if (Array.isArray(items) && items.length > 0) {
+              for (const item of items) {
+                const obj = typeof item === "string" ? JSON.parse(item) : item;
+                if (obj && obj.syncCode) fetched = obj.syncCode;
+                if (obj && obj.student) applyCodeStringToAdmin(`FFSYNC:${btoa(unescape(encodeURIComponent(JSON.stringify(obj))))}`);
+              }
+            }
+          }
+        }
+      } catch (e) {}
+
+      setAdminProgress(65, "Checking sync channel...");
+      if (!fetched && db.settings.allowInternetSync && typeof fetch === "function") {
+        try {
+          const resp = await fetch(`${RELAY_BASE}_${encodeURIComponent(ch)}`);
+          if (resp && resp.ok) {
+            const txt = (await resp.text()).trim();
+            if (txt.startsWith("FFSYNC:")) fetched = txt;
+          }
+        } catch (e) {}
+      }
+
+      if (!fetched) {
+        fetched = localStorage.getItem(`focusflow_code_${ch}`) || (codeBox.value || "").trim();
+      }
+
+      setAdminProgress(100, "Done");
+      if (fetched) {
+        codeBox.value = fetched;
+        const stu = applyCodeStringToAdmin(fetched);
+        msg.innerText = stu ? `✓ Fetched & synced ${stu}'s data!` : "✓ Fetched sync code.";
+      } else {
+        msg.innerText = "No sync code found yet. Tap Send Sync Code on Student phone first.";
+      }
+    }
+
+    function applyAdminCodeText() {
+      const raw = (document.getElementById("adminFetchedCodeBox").value || "").trim();
+      const stu = applyCodeStringToAdmin(raw);
+      document.getElementById("adminStatus").innerText = stu
+        ? `✓ Applied code for ${stu}!`
+        : "⚠ Paste or fetch a valid FFSYNC:... code first.";
+    }
+
+    function startAdminReceiver(silent) {
+      const infoEl = document.getElementById("adminNetInfo");
+      try {
+        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.startAdminAutoDiscovery === "function") {
+          const ip = window.FocusFlowBridge.startAdminAutoDiscovery(8765, 8888);
+          if (infoEl) infoEl.innerText = `Near Wi-Fi IP: ${ip}  |  Internet Channel: ${db.syncChannel}`;
+        } else if (infoEl) {
+          infoEl.innerText = `Sync Channel: ${db.syncChannel}`;
+        }
+      } catch (e) {}
+
+      clearInterval(adminPollLoop);
+      const intervalMs = db.settings.batterySaver ? 3000 : 1800;
+      adminPollLoop = setInterval(() => {
+        try {
+          if (window.FocusFlowBridge && typeof window.FocusFlowBridge.drainIncomingSyncs === "function") {
+            const raw = window.FocusFlowBridge.drainIncomingSyncs();
+            if (raw) {
+              const items = JSON.parse(raw);
+              if (Array.isArray(items) && items.length > 0) {
+                items.forEach(item => {
+                  const obj = typeof item === "string" ? JSON.parse(item) : item;
+                  if (obj && obj.syncCode) {
+                    document.getElementById("adminFetchedCodeBox").value = obj.syncCode;
+                    applyCodeStringToAdmin(obj.syncCode);
+                  }
+                });
+              }
+            }
+          }
+        } catch (e) {}
+      }, intervalMs);
+    }
+
+    function changeAdminSort(val) {
+      db.adminSortBy = val;
+      saveDb();
+      renderAdmin();
+    }
+
+    function getSortedStudentNames(allMap) {
+      const names = Object.keys(allMap);
+      const mode = db.adminSortBy || "hours_desc";
+      return names.sort((a, b) => {
+        if (mode === "hours_asc") return (allMap[a].totalSec || 0) - (allMap[b].totalSec || 0);
+        if (mode === "name_asc") return a.localeCompare(b);
+        if (mode === "date_desc") {
+          const latestA = Object.keys(allMap[a].dateMap || {}).sort().reverse()[0] || "";
+          const latestB = Object.keys(allMap[b].dateMap || {}).sort().reverse()[0] || "";
+          return latestB.localeCompare(latestA);
+        }
+        return (allMap[b].totalSec || 0) - (allMap[a].totalSec || 0);
+      });
+    }
+
+    function togglePdfPanel(role) {
+      document.getElementById(role === "admin" ? "adminPdfPanel" : "studentPdfPanel").classList.toggle("hidden");
+    }
+
+    function setPdfPreset(role, mode) {
+      const prefix = role === "admin" ? "a" : "s";
+      ["weekly", "monthly", "custom"].forEach(m => {
+        const cap = m.charAt(0).toUpperCase() + m.slice(1);
+        const btn = document.getElementById(`${prefix}Tab${cap}`);
+        if (btn) btn.classList.toggle("active-pill", m === mode);
+      });
+      const now = new Date();
+      const toStr = now.toISOString().slice(0, 10);
+      let fromStr = document.getElementById(`${prefix}FromDate`).value || toStr;
+      if (mode === "weekly") fromStr = new Date(now.getTime() - 6 * 86400000).toISOString().slice(0, 10);
+      else if (mode === "monthly") fromStr = new Date(now.getTime() - 29 * 86400000).toISOString().slice(0, 10);
+      document.getElementById(`${prefix}FromDate`).value = fromStr;
+      document.getElementById(`${prefix}ToDate`).value = toStr;
+    }
+
+    function inRange(dateStr, fromStr, toStr) {
+      if (!dateStr) return false;
+      if (fromStr && dateStr < fromStr) return false;
+      if (toStr && dateStr > toStr) return false;
+      return true;
+    }
+
+    function adminAggregate() {
+      const map = {};
+      db.sessions.forEach(s => {
+        if (!map[s.student]) map[s.student] = { totalSec: 0, dateMap: {}, subjectMap: {}, sessions: [], source: "Local" };
+        map[s.student].totalSec += s.seconds;
+        map[s.student].sessions.push(s);
+        const d = s.startISO.slice(0, 10);
+        if (!map[s.student].dateMap[d]) map[s.student].dateMap[d] = { count: 0, seconds: 0 };
+        map[s.student].dateMap[d].count++;
+        map[s.student].dateMap[d].seconds += s.seconds;
+        if (!map[s.student].subjectMap[s.subject]) map[s.student].subjectMap[s.subject] = { count: 0, seconds: 0 };
+        map[s.student].subjectMap[s.subject].count++;
+        map[s.student].subjectMap[s.subject].seconds += s.seconds;
+      });
+      Object.entries(db.syncedStudents).forEach(([stu, info]) => {
+        map[stu] = info;
+      });
+      return map;
+    }
+
+    function buildRangePdf(role) {
+      const esc = t => String(t).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      const nowStr = new Date().toLocaleString();
+      const prefix = role === "admin" ? "a" : "s";
+      const fromDate = document.getElementById(`${prefix}FromDate`).value || "";
+      const toDate = document.getElementById(`${prefix}ToDate`).value || "";
+
+      let ops = "";
+      ops += "0.11 0.17 0.36 rg\n0 722 612 70 re f\n";
+      ops += "0.05 0.58 0.53 rg\n0 717 612 5 re f\n";
+
+      if (role === "student") {
+        const sum = studentSummary(db.user.name);
+        const filteredDates = Object.keys(sum.dateMap).filter(d => inRange(d, fromDate, toDate)).sort().reverse().slice(0, 12);
+        const rangeSec = filteredDates.reduce((acc, d) => acc + (sum.dateMap[d].seconds || 0), 0);
+
+        ops += "BT /F2 16 Tf 1 1 1 rg 36 756 Td (FOCUSFLOW STUDENT REPORT) Tj ET\n";
+        ops += "BT /F1 9 Tf 0.82 0.91 1.0 rg 36 734 Td (" + esc(`Student: ${db.user.name}  |  Range: ${fromDate || "All"} to ${toDate || "All"}  |  Total: ${fmtHM(rangeSec)}`) + ") Tj ET\n";
+
+        const x0 = 36, x1 = 240, x2 = 410, x3 = 576, wAll = x3 - x0, rowH = 18;
+        const rows = filteredDates.length > 0 ? filteredDates.map(d => [d, `${sum.dateMap[d].count} sessions`, fmtHM(sum.dateMap[d].seconds)]) : [["No sessions in range", "-", "0h 0m"]];
+        const totalRows = rows.length + 2;
+        const topY = 675, bottomY = topY - (totalRows * rowH);
+
+        ops += "0.14 0.38 0.88 rg\n" + `${x0} ${topY - rowH} ${wAll} ${rowH} re f\n`;
+        ops += "BT /F2 9 Tf 1 1 1 rg " + `${x0 + 6} ${topY - rowH + 5} Td (Date) Tj ${x1 - x0} 0 Td (Sessions) Tj ${x2 - x1} 0 Td (Total Time) Tj ET\n`;
+
+        rows.forEach((r, i) => {
+          const ry = topY - ((i + 2) * rowH);
+          if (i % 2 === 1) ops += `0.95 0.97 1.0 rg\n${x0} ${ry} ${wAll} ${rowH} re f\n`;
+          ops += "BT /F1 9 Tf 0.12 0.16 0.24 rg " + `${x0 + 6} ${ry + 5} Td (${esc(r[0])}) Tj ${x1 - x0} 0 Td (${esc(r[1])}) Tj /F2 9 Tf 0.05 0.55 0.44 rg ${x2 - x1} 0 Td (${esc(r[2])}) Tj ET\n`;
+        });
+
+        const totY = topY - ((rows.length + 1) * rowH);
+        ops += `0.86 0.95 0.93 rg\n${x0} ${totY} ${wAll} ${rowH} re f\n`;
+        ops += "BT /F2 9 Tf 0.05 0.42 0.36 rg " + `${x0 + 6} ${totY + 5} Td (TOTAL) Tj ${x1 - x0} 0 Td (${rows.length} dates) Tj ${x2 - x1} 0 Td (${esc(fmtHM(rangeSec))}) Tj ET\n`;
+
+        ops += "0.68 0.74 0.84 RG 0.6 w\n" + `${x0} ${bottomY} ${wAll} ${topY - bottomY} re S\n`;
+        for (let k = 0; k <= totalRows; k++) {
+          const ly = topY - (k * rowH);
+          ops += `${x0} ${ly} m ${x3} ${ly} l S\n`;
+        }
+        ops += `${x1} ${bottomY} m ${x1} ${topY} l S\n${x2} ${bottomY} m ${x2} ${topY} l S\n`;
+      } else {
+        const all = adminAggregate();
+        const stuNames = getSortedStudentNames(all).slice(0, 4);
+        const dateSet = new Set();
+        stuNames.forEach(stu => {
+          Object.keys(all[stu].dateMap || {}).forEach(d => {
+            if (inRange(d, fromDate, toDate)) dateSet.add(d);
+          });
+        });
+        const sortedDates = Array.from(dateSet).sort().reverse().slice(0, 12);
+
+        ops += "BT /F2 16 Tf 1 1 1 rg 36 756 Td (FOCUSFLOW ADMIN MATRIX REPORT) Tj ET\n";
+        ops += "BT /F1 9 Tf 0.82 0.91 1.0 rg 36 734 Td (" + esc(`Arranged By: ${db.adminSortBy}  |  Range: ${fromDate || "All"} to ${toDate || "All"}`) + ") Tj ET\n";
+
+        const x0 = 36, xEnd = 576, dateColW = 110, colsCount = Math.max(1, stuNames.length);
+        const stuColW = (xEnd - x0 - dateColW) / colsCount, rowH = 18, topY = 675;
+        const dataRows = sortedDates.length > 0 ? sortedDates : ["No Dates"];
+        const totalRows = dataRows.length + 2, bottomY = topY - (totalRows * rowH);
+
+        ops += "0.14 0.38 0.88 rg\n" + `${x0} ${topY - rowH} ${xEnd - x0} ${rowH} re f\n`;
+        ops += "BT /F2 8.5 Tf 1 1 1 rg " + `${x0 + 5} ${topY - rowH + 5} Td (Date) Tj `;
+        for (let c = 0; c < colsCount; c++) {
+          const label = stuNames[c] ? stuNames[c].slice(0, 14) : "Student";
+          const cx = x0 + dateColW + (c * stuColW) + 5;
+          ops += `ET BT /F2 8.5 Tf 1 1 1 rg ${cx} ${topY - rowH + 5} Td (${esc(label)}) Tj `;
+        }
+        ops += "ET\n";
+
+        const colTotalsSec = new Array(colsCount).fill(0);
+        dataRows.forEach((d, rIdx) => {
+          const ry = topY - ((rIdx + 2) * rowH);
+          if (rIdx % 2 === 1) ops += `0.95 0.97 1.0 rg\n${x0} ${ry} ${xEnd - x0} ${rowH} re f\n`;
+          ops += "BT /F1 8.5 Tf 0.12 0.16 0.24 rg " + `${x0 + 5} ${ry + 5} Td (${esc(d)}) Tj ET\n`;
+          for (let c = 0; c < colsCount; c++) {
+            const stu = stuNames[c];
+            const sec = (stu && sortedDates.length > 0 && all[stu].dateMap && all[stu].dateMap[d]) ? (all[stu].dateMap[d].seconds || 0) : 0;
+            colTotalsSec[c] += sec;
+            const cx = x0 + dateColW + (c * stuColW) + 5;
+            ops += "BT /F1 8.5 Tf 0.05 0.50 0.42 rg " + `${cx} ${ry + 5} Td (${esc(fmtHM(sec))}) Tj ET\n`;
+          }
+        });
+
+        const lastY = topY - ((dataRows.length + 1) * rowH);
+        ops += "0.86 0.95 0.93 rg\n" + `${x0} ${lastY} ${xEnd - x0} ${rowH} re f\n`;
+        ops += "BT /F2 8.5 Tf 0.05 0.42 0.36 rg " + `${x0 + 5} ${lastY + 5} Td (TOTAL) Tj ET\n`;
+        for (let c = 0; c < colsCount; c++) {
+          const cx = x0 + dateColW + (c * stuColW) + 5;
+          ops += "BT /F2 8.5 Tf 0.05 0.42 0.36 rg " + `${cx} ${lastY + 5} Td (${esc(fmtHM(colTotalsSec[c]))}) Tj ET\n`;
+        }
+
+        ops += "0.68 0.74 0.84 RG 0.6 w\n" + `${x0} ${bottomY} ${xEnd - x0} ${topY - bottomY} re S\n`;
+        for (let k = 0; k <= totalRows; k++) {
+          const ly = topY - (k * rowH);
+          ops += `${x0} ${ly} m ${xEnd} ${ly} l S\n`;
+        }
+        ops += `${x0 + dateColW} ${bottomY} m ${x0 + dateColW} ${topY} l S\n`;
+        for (let c = 1; c < colsCount; c++) {
+          const vx = x0 + dateColW + (c * stuColW);
+          ops += `${vx} ${bottomY} m ${vx} ${topY} l S\n`;
+        }
+      }
+
+      ops += "0.11 0.17 0.36 rg\n0 0 612 32 re f\n";
+      ops += "0.05 0.58 0.53 rg\n0 32 612 3 re f\n";
+      ops += "BT /F1 8.5 Tf 0.85 0.91 1.0 rg 36 12 Td (FocusFlow Study Tracker  •  Formatted PDF Report  •  " + esc(nowStr.slice(0, 18)) + ") Tj 445 12 Td (Page 1 of 1) Tj ET\n";
+
+      const objs = [
+        "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+        "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >> endobj\n",
+        `4 0 obj << /Length ${ops.length} >> stream\n${ops}endstream endobj\n`,
+        "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+        "6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj\n"
+      ];
+
+      let pdf = "%PDF-1.4\n";
+      const offs = [0];
+      objs.forEach(o => { offs.push(pdf.length); pdf += o; });
+      const xref = pdf.length;
+      pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+      for (let i = 1; i <= objs.length; i++) pdf += String(offs[i]).padStart(10, "0") + " 00000 n \n";
+      pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+      const fileName = role === "student" ? `FocusFlow_${db.user.name.replace(/\s+/g, "_")}.pdf` : `FocusFlow_Admin_Matrix.pdf`;
+      return { pdfBase64: btoa(unescape(encodeURIComponent(pdf))), blob: new Blob([pdf], { type: "application/pdf" }), fileName };
+    }
+
+    function generateAndOpenPdf(role, actionMode) {
+      const msg = document.getElementById(role === "admin" ? "adminStatus" : "studentStatus");
+      const { pdfBase64, blob, fileName } = buildRangePdf(role);
+      try {
+        if (window.FocusFlowBridge) {
+          if (actionMode === "share" && typeof window.FocusFlowBridge.shareFile === "function") {
+            window.FocusFlowBridge.shareFile(pdfBase64, fileName);
+            msg.innerText = `✓ Sharing ${fileName}...`;
+            return;
+          }
+          if (typeof window.FocusFlowBridge.openPdf === "function") {
+            window.FocusFlowBridge.openPdf(pdfBase64, fileName);
+            msg.innerText = `✓ Opening ${fileName}...`;
+            return;
+          }
+        }
+      } catch (e) {}
+      window.open(URL.createObjectURL(blob), "_blank");
+      msg.innerText = `✓ Opened ${fileName}`;
+    }
+
+    function deleteStudentDate(stu, dateKey) {
+      if (!confirm(`Delete ${dateKey} data for ${stu}?`)) return;
+      db.sessions = db.sessions.filter(s => !(s.student === stu && s.startISO.slice(0, 10) === dateKey));
+      if (db.syncedStudents[stu]) {
+        const rec = db.syncedStudents[stu];
+        if (rec.dateMap && rec.dateMap[dateKey]) {
+          delete rec.dateMap[dateKey];
+        }
+        rec.sessions = (rec.sessions || []).filter(s => s.startISO.slice(0, 10) !== dateKey);
+        rec.totalSec = Object.values(rec.dateMap || {}).reduce((acc, v) => acc + (Number(v.seconds) || 0), 0);
+      }
+      saveDb();
+      renderAdmin();
+    }
+
+    function renderAdmin() {
+      const all = adminAggregate();
+      const names = getSortedStudentNames(all);
+
+      const byDate = {};
+      names.forEach(stu => {
+        Object.entries(all[stu].dateMap || {}).forEach(([d, v]) => {
+          if (!byDate[d]) byDate[d] = { students: [], sec: 0 };
+          byDate[d].students.push(`${stu} (${fmtHM(v.seconds)})`);
+          byDate[d].sec += v.seconds || 0;
+        });
+      });
+      const sortedDates = Object.keys(byDate).sort().reverse();
+      document.getElementById("adminDateMultiBody").innerHTML = sortedDates.length === 0
+        ? `<tr><td colspan="3" style="color:var(--muted);">No date records yet.</td></tr>`
+        : sortedDates.map(d => `
+            <tr>
+              <td><strong>${d}</strong></td>
+              <td>${byDate[d].students.join(", ")}</td>
+              <td class="num">${fmtHM(byDate[d].sec)}</td>
+            </tr>`).join("");
+
+      document.getElementById("adminStudentTotalBody").innerHTML = names.length === 0
+        ? `<tr><td colspan="3" style="color:var(--muted);">No student totals yet.</td></tr>`
+        : names.map(stu => `
+            <tr>
+              <td><strong>${stu}</strong></td>
+              <td>${(all[stu].sessions || []).length}</td>
+              <td class="num">${fmtHM(all[stu].totalSec || 0)}</td>
+            </tr>`).join("");
+
+      const box = document.getElementById("adminStudentsList");
+      if (names.length === 0) {
+        box.innerHTML = `<p style="font-size:12px;color:var(--muted);">No student records yet.</p>`;
+        return;
+      }
+
+      box.innerHTML = names.map(stu => {
+        const info = all[stu];
+        const dKeys = Object.keys(info.dateMap || {}).sort().reverse();
+        const chipsHtml = dKeys.length === 0
+          ? `<span class="item-sub">No date entries</span>`
+          : dKeys.map(d => `
+              <span class="date-chip">
+                ${d}: ${fmtHM(info.dateMap[d].seconds)}
+                <button class="mini-del" onclick="deleteStudentDate('${stu.replace(/'/g, "\\'")}','${d}')" title="Delete Date">✕</button>
+              </span>`).join("");
+
+        return `
+          <div class="item-row" style="flex-direction:column; align-items:stretch;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <div class="item-title">${stu} — <span style="color:var(--accent-2);">${fmtHM(info.totalSec)}</span></div>
+                <div class="item-sub">${info.source || "Synced"}</div>
+              </div>
+              <button class="btn-3d btn-sm" style="background:var(--danger);color:#fff;" onclick="deleteStudent('${stu.replace(/'/g, "\\'")}')">Delete</button>
+            </div>
+            <div class="date-chip-row">${chipsHtml}</div>
+          </div>`;
+      }).join("");
+    }
+
+    function deleteStudent(stu) {
+      if (!confirm(`Permanently delete ${stu}'s records?`)) return;
+      db.sessions = db.sessions.filter(s => s.student !== stu);
+      delete db.syncedStudents[stu];
+      saveDb();
+      renderAdmin();
+    }
+
+    boot();
+  </script>
+</body>
+</html>
