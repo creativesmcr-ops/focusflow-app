@@ -1,4 +1,4 @@
-name: Build FocusFlow Android APK
+name: Build FocusFlow APK
 
 on:
   push:
@@ -8,140 +8,182 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 24
+      - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: 24
 
-      - name: Setup Java 21
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
-          distribution: "temurin"
-          java-version: "21"
+          distribution: 'temurin'
+          java-version: '21'
 
-      - name: Prepare web directory & Capacitor
+      - name: Prepare Web Assets & Capacitor
         run: |
           mkdir -p www
-          if [ -f index.html ] && [ ! -f www/index.html ]; then
-            cp index.html www/index.html
-          fi
-          if [ ! -f package.json ]; then
-            npm init -y
-          fi
-          npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/android@latest
-          if [ ! -f capacitor.config.json ]; then
-            cat <<'EOF' > capacitor.config.json
-          {
-            "appId": "com.karamveer.focusflow",
-            "appName": "FocusFlow",
-            "webDir": "www"
-          }
-          EOF
-          fi
-
-      - name: Add or sync Android project
-        run: |
-          if [ ! -d android ]; then
-            npx cap add android
-          fi
-          npx cap copy android
+          cp index.html www/index.html
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "FocusFlow" "com.focusflow.offline" --web-dir=www
+          npx cap add android
           npx cap sync android
 
-      - name: Add Google Nearby & Same-Wi-Fi permissions and dependency
+      - name: Generate 3D Book Icon, 2x1 & 4x2 Widgets, Shortcuts & Bridge
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
+          python3 -c '
+          import os, struct, zlib, math
 
-          m_path = Path("android/app/src/main/AndroidManifest.xml")
-          if m_path.exists():
-              text = m_path.read_text(encoding="utf-8")
-              perms = [
-                  '<uses-permission android:name="android.permission.INTERNET" />',
-                  '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
-                  '<uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />',
-                  '<uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />',
-                  '<uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" android:usesPermissionFlags="neverForLocation" />',
-                  '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />',
-                  '<uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />',
-                  '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="32" />',
-                  '<uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />',
-              ]
-              insert = "\n    ".join(p for p in perms if p not in text)
-              if insert and "<application" in text:
-                  text = text.replace("<application", insert + "\n\n    <application", 1)
-                  m_path.write_text(text, encoding="utf-8")
+          # 3D App Icon with 3D Open Book inside
+          def make_3d_book_icon(w, h, path):
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              raw = bytearray()
+              for y in range(h):
+                  raw.append(0)
+                  for x in range(w):
+                      nx = (x - w * 0.5) / (w * 0.5)
+                      ny = (y - h * 0.5) / (h * 0.5)
+                      shade = 1.0 - (nx * 0.16 + ny * 0.22)
+                      in_card = abs(nx) < 0.86 and abs(ny) < 0.86
+                      # 3D angled open book covers & pages
+                      spine = abs(nx) < 0.04 and -0.40 <= ny <= 0.46
+                      left_page = (-0.58 <= nx <= -0.04) and (-0.36 + abs(nx)*0.12 <= ny <= 0.42 + abs(nx)*0.10)
+                      right_page = (0.04 <= nx <= 0.58) and (-0.36 + abs(nx)*0.12 <= ny <= 0.42 + abs(nx)*0.10)
+                      bookmark = (0.16 <= nx <= 0.28) and (-0.34 <= ny <= 0.20)
+                      shadow = (-0.60 <= nx <= 0.60) and (0.42 <= ny <= 0.54)
 
-          g_path = Path("android/app/build.gradle")
-          if g_path.exists():
-              g_text = g_path.read_text(encoding="utf-8")
-              dep = "implementation 'com.google.android.gms:play-services-nearby:19.3.0'"
-              if dep not in g_text and "dependencies {" in g_text:
-                  g_text = g_text.replace("dependencies {", f"dependencies {{\n    {dep}", 1)
-                  g_path.write_text(g_text, encoding="utf-8")
-          PY
+                      if bookmark:
+                          raw.extend([217, 164, 65, 255])
+                      elif left_page:
+                          s = 0.96 - abs(nx) * 0.12
+                          raw.extend([int(255*s), int(252*s), int(246*s), 255])
+                      elif right_page:
+                          s = 0.88 - abs(nx) * 0.10
+                          raw.extend([int(240*s), int(244*s), int(250*s), 255])
+                      elif spine:
+                          raw.extend([42, 66, 94, 255])
+                      elif shadow and in_card:
+                          raw.extend([22, 34, 52, 255])
+                      elif in_card:
+                          rr = max(0, min(255, int(61 * shade)))
+                          gg = max(0, min(255, int(90 * shade)))
+                          bb = max(0, min(255, int(128 * shade)))
+                          raw.extend([rr, gg, bb, 255])
+                      else:
+                          raw.extend([28, 38, 56, 255])
+              def chunk(tag, data):
+                  return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+              ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
+              png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw))) + chunk(b"IEND", b"")
+              with open(path, "wb") as f:
+                  f.write(png)
 
-      - name: Scaffold 4 Android Home-Screen Widget Providers
-        run: |
-          RES_XML="android/app/src/main/res/xml"
-          RES_LAY="android/app/src/main/res/layout"
-          SRC_JAVA="android/app/src/main/java/com/karamveer/focusflow"
-          mkdir -p "$RES_XML" "$RES_LAY" "$SRC_JAVA"
+          res = "android/app/src/main/res"
+          for d in ["mipmap-mdpi", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"]:
+              make_3d_book_icon(192, 192, f"{res}/{d}/ic_launcher.png")
+              make_3d_book_icon(192, 192, f"{res}/{d}/ic_launcher_round.png")
+              make_3d_book_icon(192, 192, f"{res}/{d}/ic_launcher_foreground.png")
 
-          for i in 1 2 3 4; do
-            cat <<EOF > "$RES_LAY/widget_focus_$i.xml"
-          <?xml version="1.0" encoding="utf-8"?>
+          os.makedirs(f"{res}/drawable", exist_ok=True)
+          with open(f"{res}/drawable/w_bg_idle.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#232836" />
+              <corners android:radius="18dp" />
+              <stroke android:width="1dp" android:color="#3A4256" />
+          </shape>""")
+          with open(f"{res}/drawable/w_bg_active.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#1F403A" />
+              <corners android:radius="18dp" />
+              <stroke android:width="1.5dp" android:color="#5FB0A3" />
+          </shape>""")
+          with open(f"{res}/drawable/w_btn_teal.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#2F6F62" />
+              <corners android:radius="11dp" />
+          </shape>""")
+          with open(f"{res}/drawable/w_btn_stop.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#B84A4A" />
+              <corners android:radius="11dp" />
+          </shape>""")
+
+          os.makedirs(f"{res}/layout", exist_ok=True)
+          # 2x1 Compact Widget
+          with open(f"{res}/layout/ff_widget_2x1.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:id="@+id/widget_root_$i"
+              android:id="@+id/w21_root"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               android:orientation="horizontal"
-              android:padding="12dp"
-              android:background="#EFE9DF">
-              <LinearLayout
-                  android:layout_width="0dp"
-                  android:layout_height="wrap_content"
-                  android:layout_weight="1"
-                  android:orientation="vertical">
-                  <TextView
-                      android:id="@+id/widget_status_$i"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="INACTIVE"
-                      android:textSize="11sp"
-                      android:textStyle="bold" />
-                  <TextView
-                      android:id="@+id/widget_timer_$i"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="00:00:00"
-                      android:textSize="20sp"
-                      android:textStyle="bold" />
+              android:gravity="center_vertical"
+              android:background="@drawable/w_bg_idle"
+              android:padding="10dp">
+              <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                  <TextView android:id="@+id/w21_sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Study" android:textColor="#9FB0CC" android:textSize="11sp" android:textStyle="bold" />
+                  <TextView android:id="@+id/w21_clock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="00:00:00" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" />
               </LinearLayout>
-              <Button
-                  android:id="@+id/widget_btn_$i"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="Start" />
-          </LinearLayout>
-          EOF
+              <Button android:id="@+id/w21_btn" android:layout_width="wrap_content" android:layout_height="36dp" android:text="▶" android:textColor="#FFFFFF" android:background="@drawable/w_btn_teal" />
+          </LinearLayout>""")
 
-            cat <<EOF > "$RES_XML/widget_info_$i.xml"
-          <?xml version="1.0" encoding="utf-8"?>
+          # 4x2 Rich Widget
+          with open(f"{res}/layout/ff_widget_4x2.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/w42_root"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:background="@drawable/w_bg_idle"
+              android:padding="12dp">
+              <TextView android:id="@+id/w42_badge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="FOCUSFLOW • IDLE" android:textColor="#9FB0CC" android:textSize="10sp" android:textStyle="bold" />
+              <TextView android:id="@+id/w42_clock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="00:00:00" android:textColor="#FFFFFF" android:textSize="26sp" android:textStyle="bold" />
+              <TextView android:id="@+id/w42_meta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Today: 0h 0m • Exam: --" android:textColor="#CBD5E1" android:textSize="11sp" android:layout_marginBottom="8dp" />
+              <LinearLayout android:layout_width="match_parent" android:layout_height="38dp" android:orientation="horizontal">
+                  <Button android:id="@+id/w42_start" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="Start" android:textColor="#FFFFFF" android:background="@drawable/w_btn_teal" android:layout_marginEnd="6dp" />
+                  <Button android:id="@+id/w42_stop" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="Stop" android:textColor="#FFFFFF" android:background="@drawable/w_btn_stop" android:layout_marginStart="6dp" />
+              </LinearLayout>
+          </LinearLayout>""")
+
+          os.makedirs(f"{res}/xml", exist_ok=True)
+          with open(f"{res}/xml/ff_widget_2x1_info.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-              android:minWidth="140dp"
-              android:minHeight="60dp"
-              android:updatePeriodMillis="60000"
-              android:initialLayout="@layout/widget_focus_$i"
-              android:widgetCategory="home_screen" />
-          EOF
+              android:minWidth="140dp" android:minHeight="48dp" android:targetCellWidth="2" android:targetCellHeight="1"
+              android:updatePeriodMillis="0" android:initialLayout="@layout/ff_widget_2x1" android:resizeMode="horizontal" android:widgetCategory="home_screen" />""")
+          with open(f"{res}/xml/ff_widget_4x2_info.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="240dp" android:minHeight="100dp" android:targetCellWidth="4" android:targetCellHeight="2"
+              android:updatePeriodMillis="0" android:initialLayout="@layout/ff_widget_4x2" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen" />""")
+          with open(f"{res}/xml/shortcuts.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+              <shortcut android:shortcutId="open_timer" android:enabled="true" android:shortcutShortLabel="@string/app_name">
+                  <intent android:action="android.intent.action.VIEW" android:targetPackage="com.focusflow.offline" android:targetClass="com.focusflow.offline.MainActivity" />
+              </shortcut>
+          </shortcuts>""")
+          with open(f"{res}/xml/focusflow_file_paths.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <paths xmlns:android="http://schemas.android.com/apk/res/android">
+              <cache-path name="pdf_cache" path="." />
+              <external-cache-path name="pdf_ext_cache" path="." />
+          </paths>""")
 
-            cat <<EOF > "$SRC_JAVA/FocusWidget$i.java"
-          package com.karamveer.focusflow;
-
+          java_dir = "android/app/src/main/java/com/focusflow/offline"
+          os.makedirs(java_dir, exist_ok=True)
+          with open(f"{java_dir}/FocusFlowWidget4x2.java", "w") as f:
+              f.write("""package com.focusflow.offline;
           import android.app.PendingIntent;
           import android.appwidget.AppWidgetManager;
           import android.appwidget.AppWidgetProvider;
@@ -149,69 +191,203 @@ jobs:
           import android.content.Context;
           import android.content.Intent;
           import android.content.SharedPreferences;
-          import android.graphics.Color;
           import android.widget.RemoteViews;
 
-          public class FocusWidget$i extends AppWidgetProvider {
-              public static final String ACTION_TOGGLE = "com.karamveer.focusflow.TOGGLE_WIDGET_$i";
+          public class FocusFlowWidget4x2 extends AppWidgetProvider {
+              public static final String PREFS = "ff_v21_prefs";
+              public static final String ACT_START = "com.focusflow.offline.START";
+              public static final String ACT_STOP = "com.focusflow.offline.STOP";
 
               @Override
-              public void onUpdate(Context context, AppWidgetManager mgr, int[] ids) {
-                  SharedPreferences prefs = context.getSharedPreferences("focusflow_widget_prefs", Context.MODE_PRIVATE);
-                  boolean active = prefs.getBoolean("active", false);
-                  long startTs = prefs.getLong("start_ts", 0L);
-                  long baseSec = prefs.getLong("base_sec", 0L);
-                  long sec = baseSec + (active && startTs > 0 ? Math.max(0L, (System.currentTimeMillis() - startTs) / 1000L) : 0L);
+              public void onReceive(Context ctx, Intent i) {
+                  super.onReceive(ctx, i);
+                  SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  long now = System.currentTimeMillis() / 1000L;
+                  if (ACT_START.equals(i.getAction())) {
+                      sp.edit().putBoolean("running", true).putLong("start_sec", now).apply();
+                      pushAll(ctx);
+                  } else if (ACT_STOP.equals(i.getAction())) {
+                      sp.edit().putBoolean("running", false).putLong("start_sec", 0L).apply();
+                      pushAll(ctx);
+                  }
+              }
 
-                  String hms = String.format("%02d:%02d:%02d", sec / 3600, (sec % 3600) / 60, sec % 60);
-                  for (int id : ids) {
-                      RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_focus_$i);
-                      views.setTextViewText(R.id.widget_timer_$i, hms);
-                      views.setTextViewText(R.id.widget_status_$i, active ? "ACTIVE" : "INACTIVE");
-                      views.setTextViewText(R.id.widget_btn_$i, active ? "Stop" : "Start");
-                      views.setInt(R.id.widget_root_$i, "setBackgroundColor", Color.parseColor(active ? "#D9E8F5" : "#EFE9DF"));
+              public static void pushAll(Context ctx) {
+                  AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+                  for (int id : mgr.getAppWidgetIds(new ComponentName(ctx, FocusFlowWidget4x2.class))) render(ctx, mgr, id);
+                  FocusFlowWidget2x1.pushAll(ctx);
+              }
 
-                      Intent intent = new Intent(context, FocusWidget$i.class);
-                      intent.setAction(ACTION_TOGGLE);
-                      PendingIntent pi = PendingIntent.getBroadcast(
-                          context, $i, intent,
-                          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                      );
-                      views.setOnClickPendingIntent(R.id.widget_btn_$i, pi);
-                      mgr.updateAppWidget(id, views);
+              static void render(Context ctx, AppWidgetManager mgr, int id) {
+                  SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  boolean run = sp.getBoolean("running", false);
+                  String today = sp.getString("today_hm", "0h 0m");
+                  String exam = sp.getString("exam_left", "--");
+                  RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.ff_widget_4x2);
+                  v.setInt(R.id.w42_root, "setBackgroundResource", run ? R.drawable.w_bg_active : R.drawable.w_bg_idle);
+                  v.setTextViewText(R.id.w42_badge, run ? "FOCUSFLOW • ACTIVE" : "FOCUSFLOW • IDLE");
+                  v.setTextViewText(R.id.w42_meta, "Today: " + today + " • Exam: " + exam);
+                  v.setOnClickPendingIntent(R.id.w42_start, PendingIntent.getBroadcast(ctx, 1, new Intent(ctx, FocusFlowWidget4x2.class).setAction(ACT_START), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+                  v.setOnClickPendingIntent(R.id.w42_stop, PendingIntent.getBroadcast(ctx, 2, new Intent(ctx, FocusFlowWidget4x2.class).setAction(ACT_STOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+                  mgr.updateAppWidget(id, v);
+              }
+
+              @Override
+              public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
+                  for (int id : ids) render(ctx, mgr, id);
+              }
+          }""")
+
+          with open(f"{java_dir}/FocusFlowWidget2x1.java", "w") as f:
+              f.write("""package com.focusflow.offline;
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.widget.RemoteViews;
+
+          public class FocusFlowWidget2x1 extends AppWidgetProvider {
+              public static void pushAll(Context ctx) {
+                  AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+                  for (int id : mgr.getAppWidgetIds(new ComponentName(ctx, FocusFlowWidget2x1.class))) render(ctx, mgr, id);
+              }
+
+              static void render(Context ctx, AppWidgetManager mgr, int id) {
+                  SharedPreferences sp = ctx.getSharedPreferences(FocusFlowWidget4x2.PREFS, Context.MODE_PRIVATE);
+                  boolean run = sp.getBoolean("running", false);
+                  String sub = sp.getString("subject", "Study");
+                  RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.ff_widget_2x1);
+                  v.setInt(R.id.w21_root, "setBackgroundResource", run ? R.drawable.w_bg_active : R.drawable.w_bg_idle);
+                  v.setTextViewText(R.id.w21_sub, sub);
+                  v.setTextViewText(R.id.w21_btn, run ? "■" : "▶");
+                  String act = run ? FocusFlowWidget4x2.ACT_STOP : FocusFlowWidget4x2.ACT_START;
+                  v.setOnClickPendingIntent(R.id.w21_btn, PendingIntent.getBroadcast(ctx, 3, new Intent(ctx, FocusFlowWidget4x2.class).setAction(act), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+                  mgr.updateAppWidget(id, v);
+              }
+
+              @Override
+              public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
+                  for (int id : ids) render(ctx, mgr, id);
+              }
+          }""")
+
+          with open(f"{java_dir}/MainActivity.java", "w") as f:
+              f.write("""package com.focusflow.offline;
+          import android.Manifest;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.util.Base64;
+          import android.webkit.JavascriptInterface;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.FileProvider;
+          import com.getcapacitor.BridgeActivity;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.util.ArrayList;
+          import java.util.List;
+
+          public class MainActivity extends BridgeActivity {
+              public class BridgeV21 {
+                  private final Context ctx;
+                  BridgeV21(Context ctx) { this.ctx = ctx; }
+
+                  @JavascriptInterface
+                  public void setWidgetState(boolean run, long startSec, long elapsed, String todayHm, String sub, String examLeft) {
+                      SharedPreferences sp = ctx.getSharedPreferences(FocusFlowWidget4x2.PREFS, Context.MODE_PRIVATE);
+                      sp.edit().putBoolean("running", run).putLong("start_sec", startSec).putString("today_hm", todayHm).putString("subject", sub).putString("exam_left", examLeft).apply();
+                      FocusFlowWidget4x2.pushAll(ctx);
+                  }
+
+                  private Uri saveTempPdf(String b64, String name) throws Exception {
+                      byte[] data = Base64.decode(b64, Base64.DEFAULT);
+                      File f = new File(ctx.getCacheDir(), name);
+                      try (FileOutputStream fos = new FileOutputStream(f)) { fos.write(data); }
+                      return FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", f);
+                  }
+
+                  @JavascriptInterface
+                  public void openPdf(String b64, String name) {
+                      runOnUiThread(() -> {
+                          try {
+                              Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(saveTempPdf(b64, name), "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                              startActivity(Intent.createChooser(i, "Open PDF"));
+                          } catch (Exception ignored) {}
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void shareFile(String b64, String name) {
+                      runOnUiThread(() -> {
+                          try {
+                              Intent i = new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, saveTempPdf(b64, name)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                              startActivity(Intent.createChooser(i, "Share PDF"));
+                          } catch (Exception ignored) {}
+                      });
                   }
               }
 
               @Override
-              public void onReceive(Context context, Intent intent) {
-                  super.onReceive(context, intent);
-                  if (ACTION_TOGGLE.equals(intent.getAction())) {
-                      SharedPreferences prefs = context.getSharedPreferences("focusflow_widget_prefs", Context.MODE_PRIVATE);
-                      boolean active = prefs.getBoolean("active", false);
-                      long now = System.currentTimeMillis();
-                      long baseSec = prefs.getLong("base_sec", 0L);
-                      long startTs = prefs.getLong("start_ts", 0L);
-
-                      SharedPreferences.Editor ed = prefs.edit();
-                      if (!active) {
-                          ed.putBoolean("active", true);
-                          ed.putLong("start_ts", now);
-                      } else {
-                          long total = baseSec + (startTs > 0 ? Math.max(0L, (now - startTs) / 1000L) : 0L);
-                          ed.putBoolean("active", false);
-                          ed.putLong("base_sec", total);
-                          ed.putLong("start_ts", 0L);
-                      }
-                      ed.apply();
-
-                      AppWidgetManager mgr = AppWidgetManager.getInstance(context);
-                      int[] ids = mgr.getAppWidgetIds(new ComponentName(context, FocusWidget$i.class));
-                      onUpdate(context, mgr, ids);
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  List<String> perms = new ArrayList<>();
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      perms.add(Manifest.permission.POST_NOTIFICATIONS);
+                      perms.add(Manifest.permission.NEARBY_WIFI_DEVICES);
                   }
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                      perms.add(Manifest.permission.BLUETOOTH_SCAN);
+                      perms.add(Manifest.permission.BLUETOOTH_CONNECT);
+                  }
+                  if (!perms.isEmpty()) ActivityCompat.requestPermissions(this, perms.toArray(new String[0]), 909);
+                  this.bridge.getWebView().addJavascriptInterface(new BridgeV21(this), "FocusFlowBridge");
               }
-          }
-          EOF
-          done
+          }""")
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r") as f:
+              manifest = f.read()
+          perms = """
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.BLUETOOTH" />
+              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+              <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+              <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+          """
+          recs = """
+              <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true">
+                  <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/focusflow_file_paths" />
+              </provider>
+              <receiver android:name=".FocusFlowWidget4x2" android:exported="true">
+                  <intent-filter>
+                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                      <action android:name="com.focusflow.offline.START" />
+                      <action android:name="com.focusflow.offline.STOP" />
+                  </intent-filter>
+                  <meta-data android:name="android.appwidget.provider" android:resource="@xml/ff_widget_4x2_info" />
+              </receiver>
+              <receiver android:name=".FocusFlowWidget2x1" android:exported="true">
+                  <intent-filter>
+                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                  </intent-filter>
+                  <meta-data android:name="android.appwidget.provider" android:resource="@xml/ff_widget_2x1_info" />
+              </receiver>
+          """
+          manifest = manifest.replace("<application", perms + "\n    <application")
+          manifest = manifest.replace("</application>", recs + "\n    </application>")
+          manifest = manifest.replace("</activity>", "    <meta-data android:name=\"android.app.shortcuts\" android:resource=\"@xml/shortcuts\" />\n        </activity>")
+          with open(manifest_path, "w") as f:
+              f.write(manifest)
+          '
 
       - name: Build Debug APK
         run: |
@@ -219,8 +395,8 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK artifact
+      - name: Upload FocusFlow APK
         uses: actions/upload-artifact@v4
         with:
-          name: FocusFlow-debug-apk
+          name: FocusFlow-Complete-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
