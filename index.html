@@ -7,8 +7,7 @@
   <style>
     :root {
       --bg: #f6f1e8;
-      --surface: rgba(255, 253, 249, 0.88);
-      --surface-solid: #fffdf9;
+      --surface: rgba(255, 253, 249, 0.9);
       --surface-2: #ede5d6;
       --ink: #24211c;
       --muted: #6f675a;
@@ -21,18 +20,18 @@
       --shadow: 0 12px 28px rgba(36, 33, 28, 0.08);
     }
     body[data-theme="sage"] {
-      --bg: #edf3ee; --surface: rgba(255, 255, 255, 0.88); --surface-solid: #ffffff;
+      --bg: #edf3ee; --surface: rgba(255, 255, 255, 0.9);
       --surface-2: #dfeae1; --ink: #1e2a23; --muted: #56695e; --line: #c7d9cb;
       --accent: #3b6e52; --accent-2: #2b6cb0; --danger: #b84a4a; --amber: #9c6f19;
     }
     body[data-theme="midnight"] {
-      --bg: #121726; --surface: rgba(27, 34, 54, 0.86); --surface-solid: #1b2236;
+      --bg: #121726; --surface: rgba(27, 34, 54, 0.88);
       --surface-2: #252f4a; --ink: #edf1f9; --muted: #98a4be; --line: #313d5e;
       --accent: #7da2d9; --accent-2: #5fb0a3; --danger: #d97575; --amber: #d6a756;
       --shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
     }
     body[data-theme="dusk"] {
-      --bg: #f6edf0; --surface: rgba(255, 252, 253, 0.88); --surface-solid: #fffcfd;
+      --bg: #f6edf0; --surface: rgba(255, 252, 253, 0.9);
       --surface-2: #ebd9df; --ink: #2c1e23; --muted: #765c66; --line: #ddc4cd;
       --accent: #8f4f66; --accent-2: #3d6f66; --danger: #b84242; --amber: #a87128;
     }
@@ -131,6 +130,12 @@
     .stu-head { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
     .stu-body { padding: 0 14px 12px; display: none; border-top: 1px solid var(--line); }
     .stu-card.open .stu-body { display: block; padding-top: 10px; }
+    .date-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .date-chip {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+      padding: 4px 9px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .mini-del { background: none; border: none; color: var(--danger); font-weight: 800; cursor: pointer; font-size: 12px; }
 
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--line); }
@@ -148,7 +153,7 @@
     .dock-item {
       background: none; border: none; color: var(--muted);
       font-size: 10.5px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px;
-      padding: 6px 14px; border-radius: 999px; cursor: pointer; transition: background 0.2s, color 0.2s;
+      padding: 6px 12px; border-radius: 999px; cursor: pointer; transition: background 0.2s, color 0.2s;
     }
     .dock-item.active { background: var(--surface-2); color: var(--accent); }
 
@@ -181,6 +186,7 @@
 </head>
 <body data-theme="warm">
 
+  <!-- TOP BAR -->
   <div class="topbar focus-fade">
     <div class="brand">
       <svg width="36" height="36" viewBox="0 0 64 64" fill="none">
@@ -210,9 +216,9 @@
   <!-- LOGIN VIEW -->
   <div id="loginView" class="wrap">
     <div class="card" style="margin-top: 20px;">
-      <div class="card-head"><span>Welcome to FocusFlow</span><span class="pill"><span class="dot dot-blue"></span>Offline First</span></div>
+      <div class="card-head"><span>Welcome to FocusFlow</span><span class="pill"><span class="dot dot-blue"></span>Role Dashboards</span></div>
       <p style="font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.45;">
-        Choose your role. Student logs persist across logouts; Admin Panel is protected by a 4-digit PIN.
+        Separate dashboards for <strong>Student</strong> (personal timer, goals, swipeable reports) and <strong>Administrator</strong> (batch analytics, leaderboard, student management).
       </p>
       <select id="roleSelect" onchange="togglePinField()">
         <option value="student">Student</option>
@@ -291,7 +297,7 @@
 
     <div class="card focus-fade">
       <div class="card-head">
-        <span>Progress & Exam Countdown</span>
+        <span>Student Goals & Exam Countdown</span>
         <span id="xpLevelBadge" class="pill">Lv 1 • 0 XP</span>
       </div>
       <div class="grid-3" style="margin-bottom:10px;">
@@ -322,12 +328,17 @@
     </div>
   </div>
 
-  <!-- STUDENT: REPORTS -->
-  <div id="viewReports" class="wrap hidden">
+  <!-- STUDENT PERSONAL DASHBOARD (REPORTS) -->
+  <div id="viewStudentDash" class="wrap hidden">
     <div class="card">
       <div class="card-head">
-        <span>Reports & Analytics</span>
+        <span>🎓 Student Dashboard</span>
         <button class="btn btn-primary btn-sm" onclick="openPdfPreviewModal('student')">📄 Preview PDF</button>
+      </div>
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div class="tile"><div id="sdTodayVal" class="tile-val">0h 0m</div><div class="tile-lbl">Today</div></div>
+        <div class="tile"><div id="sdWeekVal" class="tile-val">0h 0m</div><div class="tile-lbl">Week</div></div>
+        <div class="tile"><div id="sdTotalVal" class="tile-val">0h 0m</div><div class="tile-lbl">All Time</div></div>
       </div>
       <div class="chip-row">
         <button class="chip active" onclick="setReportTab(0)">Date-wise</button>
@@ -342,6 +353,41 @@
         </div>
         <div id="repTab2" class="hidden"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- ADMIN COMMAND DASHBOARD -->
+  <div id="viewAdminDash" class="wrap hidden">
+    <div class="card">
+      <div class="card-head">
+        <span>🛡️ Admin Dashboard</span>
+        <button class="btn btn-primary btn-sm" onclick="openPdfPreviewModal('admin')">📄 Matrix PDF</button>
+      </div>
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div class="tile"><div id="adStudentsCount" class="tile-val">0</div><div class="tile-lbl">Students</div></div>
+        <div class="tile"><div id="adBatchTotal" class="tile-val">0h 0m</div><div class="tile-lbl">Batch Total</div></div>
+        <div class="tile"><div id="adSessionsCount" class="tile-val">0</div><div class="tile-lbl">Sessions</div></div>
+      </div>
+      <div class="card-head" style="margin-bottom:6px;"><span>Notice Pinboard</span></div>
+      <div class="row">
+        <input type="text" id="adminNoticeInput" placeholder="Post target or announcement..." style="margin-bottom:0;" />
+        <button class="btn btn-teal btn-sm" onclick="postAdminNotice()">Post</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span>Leaderboard & Consistency</span></div>
+      <div class="chip-row">
+        <button class="chip active" onclick="setAdminSort('total', this)">Total Hrs</button>
+        <button class="chip" onclick="setAdminSort('weekly', this)">Weekly Hrs</button>
+        <button class="chip" onclick="setAdminSort('streak', this)">Streak</button>
+      </div>
+      <div id="adminLeaderboardList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span>Students (Tap Card to Expand)</span></div>
+      <div id="adminCollapsibleList"></div>
     </div>
   </div>
 
@@ -402,32 +448,6 @@
     </div>
   </div>
 
-  <!-- ADMIN PANEL -->
-  <div id="viewAdmin" class="wrap hidden">
-    <div class="card">
-      <div class="card-head"><span>Admin Notice Pinboard</span><button class="btn btn-primary btn-sm" onclick="openPdfPreviewModal('admin')">📄 Matrix PDF</button></div>
-      <div class="row">
-        <input type="text" id="adminNoticeInput" placeholder="Post target or announcement..." style="margin-bottom:0;" />
-        <button class="btn btn-teal btn-sm" onclick="postAdminNotice()">Post</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><span>Leaderboard & Consistency</span></div>
-      <div class="chip-row">
-        <button class="chip active" onclick="setAdminSort('total', this)">Total Hrs</button>
-        <button class="chip" onclick="setAdminSort('weekly', this)">Weekly Hrs</button>
-        <button class="chip" onclick="setAdminSort('streak', this)">Streak</button>
-      </div>
-      <div id="adminLeaderboardList"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><span>Students (Tap to Expand)</span></div>
-      <div id="adminCollapsibleList"></div>
-    </div>
-  </div>
-
   <!-- SETTINGS VIEW -->
   <div id="viewSettings" class="wrap hidden">
     <div class="card">
@@ -466,9 +486,9 @@
   <!-- FLOATING GLASSMORPHISM DOCK -->
   <div id="bottomDock" class="glass-dock hidden">
     <button class="dock-item active" data-v="viewTimer" onclick="openDock('viewTimer')"><span>⏱️</span>Timer</button>
-    <button class="dock-item" data-v="viewReports" onclick="openDock('viewReports')"><span>📊</span>Reports</button>
+    <button class="dock-item" id="dockStudentDashBtn" data-v="viewStudentDash" onclick="openDock('viewStudentDash')"><span>🎓</span>My Board</button>
+    <button class="dock-item hidden" id="dockAdminDashBtn" data-v="viewAdminDash" onclick="openDock('viewAdminDash')"><span>🛡️</span>Admin Board</button>
     <button class="dock-item" data-v="viewSync" onclick="openDock('viewSync')"><span>🔄</span>Sync</button>
-    <button class="dock-item" id="dockAdminBtn" data-v="viewAdmin" onclick="openAdminWithPin()"><span>🛡️</span>Admin</button>
     <button class="dock-item" data-v="viewSettings" onclick="openDock('viewSettings')"><span>⚙️</span>Settings</button>
   </div>
 
@@ -502,7 +522,7 @@
   </div>
 
   <script>
-    const KEY = "focusflow_ultimate_v22";
+    const KEY = "focusflow_ultimate_v23";
     const defaultDb = {
       theme: "warm",
       user: null,
@@ -605,26 +625,16 @@
 
     function openDock(viewId) {
       haptic();
-      ["viewTimer", "viewReports", "viewSync", "viewAdmin", "viewSettings"].forEach(id => {
+      ["viewTimer", "viewStudentDash", "viewAdminDash", "viewSync", "viewSettings"].forEach(id => {
         document.getElementById(id).classList.toggle("hidden", id !== viewId);
       });
       document.querySelectorAll(".dock-item").forEach(b => {
         b.classList.toggle("active", b.getAttribute("data-v") === viewId);
       });
-      if (viewId === "viewReports") renderReports();
+      if (viewId === "viewStudentDash") renderStudentDashboard();
+      if (viewId === "viewAdminDash") renderAdminDashboard();
       if (viewId === "viewSync") renderSyncAlerts();
-      if (viewId === "viewAdmin") renderAdmin();
       if (viewId === "viewSettings") renderSettings();
-    }
-
-    function openAdminWithPin() {
-      if (db.user && db.user.role === "admin") {
-        openDock("viewAdmin");
-        return;
-      }
-      const p = prompt("Enter 4-digit Admin PIN:");
-      if (p === (db.adminPin || "1234")) openDock("viewAdmin");
-      else if (p !== null) alert("Incorrect Admin PIN.");
     }
 
     function getExamDaysLeft() {
@@ -755,7 +765,7 @@
         pendingSessionId = null;
       }
       document.getElementById("stopNoteModal").classList.add("hidden");
-      renderReports();
+      renderStudentDashboard();
     }
 
     function toggleFocusMode() {
@@ -839,7 +849,7 @@
       saveDb();
       document.getElementById("manualEntryForm").classList.add("hidden");
       renderOverview();
-      renderReports();
+      renderStudentDashboard();
       alert("Manual session added (flagged for Admin).");
     }
 
@@ -926,11 +936,15 @@
     function setReportTab(idx) {
       reportTabIdx = idx;
       [0, 1, 2].forEach(i => document.getElementById("repTab" + i).classList.toggle("hidden", i !== idx));
-      document.querySelectorAll("#viewReports .chip-row .chip").forEach((c, i) => c.classList.toggle("active", i === idx));
+      document.querySelectorAll("#viewStudentDash .chip-row .chip").forEach((c, i) => c.classList.toggle("active", i === idx));
     }
 
-    function renderReports() {
+    function renderStudentDashboard() {
       const sum = calcSummary(db.user ? db.user.name : "Student");
+      document.getElementById("sdTodayVal").innerText = fmtHM(sum.todaySec);
+      document.getElementById("sdWeekVal").innerText = fmtHM(sum.weekSec);
+      document.getElementById("sdTotalVal").innerText = fmtHM(sum.totalSec);
+
       const emptySvg = `
         <div class="empty-state">
           <svg width="56" height="56" viewBox="0 0 64 64" fill="none" style="margin-bottom:8px;">
@@ -985,7 +999,6 @@
       }
     });
 
-    // Sync Progress Bars, Alerts & Quick/Nearby Share
     function setSyncProgress(pct, label) {
       const box = document.getElementById("syncProgBox");
       const bar = document.getElementById("syncProgBar");
@@ -1187,7 +1200,7 @@
       db.adminSort = s;
       btn.parentElement.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
       btn.classList.add("active");
-      renderAdmin();
+      renderAdminDashboard();
     }
 
     function getAdminMap() {
@@ -1201,11 +1214,19 @@
       return map;
     }
 
-    function renderAdmin() {
+    function renderAdminDashboard() {
       const map = getAdminMap();
       const names = Object.keys(map).sort((a, b) => (map[b].totalSec || 0) - (map[a].totalSec || 0));
-      document.getElementById("adminLeaderboardList").innerHTML = names.length === 0 ? `<p style="font-size:12px;color:var(--muted);">No student data yet.</p>` :
-        names.map((n, i) => `
+      const totalBatchSec = names.reduce((acc, k) => acc + (map[k].totalSec || 0), 0);
+      const totalSessCount = names.reduce((acc, k) => acc + ((map[k].sessions || []).length), 0);
+
+      document.getElementById("adStudentsCount").innerText = String(names.length);
+      document.getElementById("adBatchTotal").innerText = fmtHM(totalBatchSec);
+      document.getElementById("adSessionsCount").innerText = String(totalSessCount);
+
+      document.getElementById("adminLeaderboardList").innerHTML = names.length === 0
+        ? `<p style="font-size:12px;color:var(--muted);">No student data yet.</p>`
+        : names.map((n, i) => `
           <div class="tile" style="display:flex; justify-content:space-between; margin-bottom:6px;">
             <span style="font-weight:700;">#${i+1} ${n}</span>
             <span class="tile-val">${fmtHM(map[n].totalSec)}</span>
@@ -1213,18 +1234,41 @@
 
       document.getElementById("adminCollapsibleList").innerHTML = names.map(n => {
         const info = map[n];
+        const dMap = {};
+        (info.sessions || []).forEach(s => {
+          const dk = (s.startISO || "").slice(0, 10);
+          if (dk) dMap[dk] = (dMap[dk] || 0) + (Number(s.seconds) || 0);
+        });
+        const chips = Object.keys(dMap).sort().reverse().map(dk => `
+          <span class="date-chip">
+            ${dk}: ${fmtHM(dMap[dk])}
+            <button class="mini-del" onclick="event.stopPropagation(); deleteAdminDate('${n.replace(/'/g, "\\'")}','${dk}')">✕</button>
+          </span>`).join("");
+
         return `
           <div class="stu-card" onclick="this.classList.toggle('open')">
             <div class="stu-head">
-              <div><strong>${n}</strong><div style="font-size:11px;color:var(--muted);">${info.lastSync}</div></div>
+              <div><strong>${n}</strong><div style="font-size:11px;color:var(--muted);">${info.lastSync || "Synced"}</div></div>
               <span class="pill">${fmtHM(info.totalSec)}</span>
             </div>
             <div class="stu-body">
-              <div style="font-size:12px;margin-bottom:8px;">Sessions: ${(info.sessions || []).length}</div>
-              <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); deleteAdminStudent('${n}')">Delete Student</button>
+              <div class="date-chip-row">${chips || `<span style="font-size:11px;color:var(--muted);">No date entries</span>`}</div>
+              <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); deleteAdminStudent('${n.replace(/'/g, "\\'")}')">Delete Student</button>
             </div>
           </div>`;
       }).join("");
+    }
+
+    function deleteAdminDate(stu, dk) {
+      if (!confirm(`Delete ${dk} for ${stu}?`)) return;
+      db.sessions = db.sessions.filter(s => !(s.student === stu && (s.startISO || "").slice(0, 10) === dk));
+      if (db.syncedStudents[stu]) {
+        const rem = (db.syncedStudents[stu].sessions || []).filter(s => (s.startISO || "").slice(0, 10) !== dk);
+        db.syncedStudents[stu].sessions = rem;
+        db.syncedStudents[stu].totalSec = rem.reduce((a, b) => a + (Number(b.seconds) || 0), 0);
+      }
+      saveDb();
+      renderAdminDashboard();
     }
 
     function deleteAdminStudent(name) {
@@ -1232,7 +1276,7 @@
       db.sessions = db.sessions.filter(s => s.student !== name);
       delete db.syncedStudents[name];
       saveDb();
-      renderAdmin();
+      renderAdminDashboard();
     }
 
     function openPdfPreviewModal(role) {
@@ -1251,7 +1295,7 @@
           <h2 style="margin-bottom:4px;">FocusFlow Admin Summary</h2>
           <p style="font-size:12px;color:#5b677c;margin-bottom:12px;">${Object.keys(map).length} Student(s)</p>
           <table><thead><tr><th>Student</th><th>Last Sync</th><th class="num">Total</th></tr></thead>
-          <tbody>${Object.entries(map).map(([k,v])=>`<tr><td>${k}</td><td>${v.lastSync}</td><td class="num">${fmtHM(v.totalSec)}</td></tr>`).join("")}</tbody></table>`;
+          <tbody>${Object.entries(map).map(([k,v])=>`<tr><td>${k}</td><td>${v.lastSync || "Synced"}</td><td class="num">${fmtHM(v.totalSec)}</td></tr>`).join("")}</tbody></table>`;
       }
       document.getElementById("pdfPreviewModal").classList.remove("hidden");
     }
@@ -1329,10 +1373,15 @@
       document.getElementById("bottomDock").classList.remove("hidden");
       document.getElementById("subHeader").innerText = `${db.user.name} • ${db.user.role.toUpperCase()}`;
       document.getElementById("manDate").value = new Date().toISOString().slice(0, 10);
+
+      const isAdmin = db.user.role === "admin";
+      document.getElementById("dockStudentDashBtn").classList.toggle("hidden", isAdmin);
+      document.getElementById("dockAdminDashBtn").classList.toggle("hidden", !isAdmin);
+
       renderSubjects();
       renderOverview();
       renderSyncAlerts();
-      openDock(db.user.role === "admin" ? "viewAdmin" : "viewTimer");
+      openDock(isAdmin ? "viewAdminDash" : "viewTimer");
     }
 
     boot();
