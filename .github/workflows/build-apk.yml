@@ -34,7 +34,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Generate 3D Icon, Two Widgets, Non-Blocking Sync Bridge & Permissions
+      - name: Generate 3D Icon, Two Widgets, Accurate Timer Bridge & Permissions
         run: |
           python3 -c '
           import os, struct, zlib, math
@@ -114,7 +114,6 @@ jobs:
           </shape>""")
 
           os.makedirs(f"{res}/layout", exist_ok=True)
-          # Widget 1: FocusFlow Timer
           with open(f"{res}/layout/focusflow_widget.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -191,7 +190,6 @@ jobs:
               </LinearLayout>
           </LinearLayout>""")
 
-          # Widget 2: FocusFlow Quick Stats
           with open(f"{res}/layout/focusflow_stats_widget.xml", "w") as f:
               f.write("""<?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -314,9 +312,12 @@ jobs:
                       }
                       pushAll(context);
                   } else if (ACT_STOP.equals(action)) {
-                      long st = sp.getLong("start_sec", now);
-                      long diff = sp.getBoolean("running", false) ? Math.max(1L, now - st) : 0L;
-                      long done = sp.getLong("completed_sec", 0L) + diff;
+                      long done = sp.getLong("completed_sec", 0L);
+                      if (sp.getBoolean("running", false)) {
+                          long st = sp.getLong("start_sec", now);
+                          long diff = Math.max(1L, Math.min(86400L, now - st));
+                          done = Math.min(86400L, done + diff);
+                      }
                       sp.edit()
                           .putBoolean("running", false)
                           .putBoolean("stop_requested", true)
@@ -340,9 +341,10 @@ jobs:
               }
 
               static String fmt(long sec) {
-                  long h = sec / 3600L;
-                  long m = (sec % 3600L) / 60L;
-                  long s = sec % 60L;
+                  long safe = Math.max(0L, Math.min(86400L, sec));
+                  long h = safe / 3600L;
+                  long m = (safe % 3600L) / 60L;
+                  long s = safe % 60L;
                   return String.format("%02d:%02d:%02d", h, m, s);
               }
 
@@ -350,8 +352,9 @@ jobs:
                   SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
                   boolean running = sp.getBoolean("running", false);
                   long now = System.currentTimeMillis() / 1000L;
+                  long st = sp.getLong("start_sec", now);
                   long sec = running
-                      ? Math.max(0L, now - sp.getLong("start_sec", now))
+                      ? Math.max(0L, Math.min(86400L, now - Math.min(st, now)))
                       : sp.getLong("elapsed_sec", 0L);
 
                   RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.focusflow_widget);
@@ -367,9 +370,9 @@ jobs:
                   views.setTextColor(R.id.btn_w_stop, running ? Color.WHITE : Color.parseColor("#93A5C4"));
                   views.setBoolean(R.id.btn_w_stop, "setEnabled", true);
 
-                  PendingIntent piStart = PendingIntent.getBroadcast(context, 701, new Intent(context, FocusFlowWidget.class).setAction(ACT_START), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  PendingIntent piStop = PendingIntent.getBroadcast(context, 702, new Intent(context, FocusFlowWidget.class).setAction(ACT_STOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  PendingIntent piRef = PendingIntent.getBroadcast(context, 703, new Intent(context, FocusFlowWidget.class).setAction(ACT_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent piStart = PendingIntent.getBroadcast(context, 801, new Intent(context, FocusFlowWidget.class).setAction(ACT_START), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent piStop = PendingIntent.getBroadcast(context, 802, new Intent(context, FocusFlowWidget.class).setAction(ACT_STOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent piRef = PendingIntent.getBroadcast(context, 803, new Intent(context, FocusFlowWidget.class).setAction(ACT_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
                   views.setOnClickPendingIntent(R.id.btn_w_start, piStart);
                   views.setOnClickPendingIntent(R.id.btn_w_stop, piStop);
@@ -386,7 +389,6 @@ jobs:
               }
           }""")
 
-          # Second Widget Class: FocusFlow Quick Stats
           with open(f"{java_dir}/FocusFlowStatsWidget.java", "w") as f:
               f.write("""package com.focusflow.offline;
           import android.app.PendingIntent;
@@ -415,7 +417,7 @@ jobs:
 
                   PendingIntent piRef = PendingIntent.getBroadcast(
                       context,
-                      709,
+                      809,
                       new Intent(context, FocusFlowWidget.class).setAction(FocusFlowWidget.ACT_REFRESH),
                       PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
                   );
@@ -434,8 +436,6 @@ jobs:
           with open(f"{java_dir}/MainActivity.java", "w") as f:
               f.write("""package com.focusflow.offline;
           import android.Manifest;
-          import android.bluetooth.BluetoothAdapter;
-          import android.bluetooth.BluetoothManager;
           import android.content.Context;
           import android.content.Intent;
           import android.content.SharedPreferences;
@@ -496,15 +496,7 @@ jobs:
                       perms.add(Manifest.permission.ACCESS_FINE_LOCATION);
                       perms.add(Manifest.permission.ACCESS_WIFI_STATE);
                       perms.add(Manifest.permission.CHANGE_WIFI_STATE);
-                      ActivityCompat.requestPermissions(MainActivity.this, perms.toArray(new String[0]), 707);
-                  }
-
-                  @JavascriptInterface
-                  public void openWifiSettings() {
-                      runOnUiThread(() -> {
-                          try { startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-                          catch (Exception ignored) {}
-                      });
+                      ActivityCompat.requestPermissions(MainActivity.this, perms.toArray(new String[0]), 808);
                   }
 
                   @JavascriptInterface
@@ -602,8 +594,8 @@ jobs:
                   @JavascriptInterface
                   public boolean sendSyncPacketNative(String host, int port, String jsonPayload) {
                       try (Socket sock = new Socket()) {
-                          sock.connect(new InetSocketAddress(host, port), 550);
-                          sock.setSoTimeout(550);
+                          sock.connect(new InetSocketAddress(host, port), 500);
+                          sock.setSoTimeout(500);
                           OutputStream os = sock.getOutputStream();
                           byte[] body = jsonPayload.getBytes(StandardCharsets.UTF_8);
                           String req = "POST /sync HTTP/1.1\\r\\nHost: " + host + "\\r\\nContent-Type: application/json\\r\\nContent-Length: " + body.length + "\\r\\nConnection: close\\r\\n\\r\\n";
