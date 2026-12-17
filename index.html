@@ -55,7 +55,6 @@
       padding-bottom: 100px; transition: background 0.25s, color 0.25s;
       position: relative; overflow-x: hidden;
     }
-
     .bg-3d-layer {
       position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.16;
       background-image:
@@ -65,16 +64,16 @@
     }
 
     @keyframes rise3D {
-      from { opacity: 0; transform: translateY(12px) scale(0.99); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
     @keyframes float3D {
-      0%, 100% { transform: translateY(0px) rotate(-1deg); }
-      50% { transform: translateY(-4px) rotate(1deg); }
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
     }
     @keyframes pulse3D {
       0%, 100% { box-shadow: 0 10px 24px rgba(13, 148, 136, 0.22); }
-      50% { box-shadow: 0 14px 32px rgba(13, 148, 136, 0.38); }
+      50% { box-shadow: 0 14px 32px rgba(13, 148, 136, 0.36); }
     }
 
     .topbar {
@@ -93,13 +92,12 @@
       padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
       box-shadow: 0 2px 0 var(--line);
     }
-    .chip-3d:active { transform: translateY(2px); box-shadow: none; }
 
     .wrap { position: relative; z-index: 2; padding: 15px; max-width: 560px; margin: 0 auto; }
     .card-3d {
       background: var(--surface); border: 1px solid var(--line);
       border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
-      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
       animation: rise3D 0.25s ease both;
     }
     .card-head {
@@ -107,13 +105,6 @@
       font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px;
       color: var(--muted); margin-bottom: 12px;
     }
-
-    .scene-banner {
-      background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px;
-      padding: 12px; margin-bottom: 12px; display: flex; align-items: center; gap: 12px;
-    }
-    .scene-title { font-size: 14px; font-weight: 800; }
-    .scene-sub { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
 
     input, select {
       width: 100%; padding: 12px 14px; border-radius: 14px;
@@ -129,26 +120,26 @@
       transition: transform 0.1s, opacity 0.2s;
     }
     .btn-3d:active { transform: translateY(2px); }
-    .btn-3d:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
-    .btn-primary { background: var(--accent); color: #ffffff; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.22); }
-    .btn-teal { background: var(--accent-2); color: #ffffff; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.22); }
-    .btn-start { background: var(--accent-2); color: #ffffff; font-size: 15px; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.22); }
-    .btn-stop { background: var(--danger); color: #ffffff; font-size: 15px; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.22); }
+    .btn-3d:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #ffffff; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.2); }
+    .btn-teal { background: var(--accent-2); color: #ffffff; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.2); }
+    .btn-start { background: var(--accent-2); color: #ffffff; font-size: 15px; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.2); }
+    .btn-stop { background: var(--danger); color: #ffffff; font-size: 15px; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.2); }
     .btn-soft { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 3px 0 var(--line); }
     .btn-sm { width: auto; padding: 8px 12px; font-size: 12px; border-radius: 11px; }
 
     .timer-3d-box {
       background: var(--surface-2); border: 1px solid var(--line);
       border-radius: 18px; padding: 18px 12px; text-align: center; margin-bottom: 12px;
-      box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.08);
     }
     .timer-3d-box.live { border-color: var(--accent-2); animation: pulse3D 2.2s infinite; }
     .clock-digits { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; }
     .clock-digits.live { color: var(--accent-2); }
     .clock-sub { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 4px; }
 
-    .goal-track { width: 100%; height: 9px; background: var(--surface-2); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); margin-bottom: 12px; }
-    .goal-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 0%; transition: width 0.35s ease; }
+    /* Live Sync Progress Bar */
+    .prog-wrap { width: 100%; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); margin-top: 8px; }
+    .prog-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.25s ease; }
 
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
     .stat-tile { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 6px; text-align: center; }
@@ -169,6 +160,12 @@
     .item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
     .drawer { background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin-top: 10px; }
+    .tab-pill-row { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tab-pill {
+      flex: 1; padding: 8px; border-radius: 11px; border: 1px solid var(--line);
+      background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .tab-pill.active-pill { background: var(--accent); color: #fff; border-color: var(--accent); }
 
     .switch-row {
       display: flex; justify-content: space-between; align-items: center;
@@ -179,7 +176,6 @@
     .dock {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
       background: var(--surface); border-top: 1px solid var(--line);
-      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
       display: flex; justify-content: space-around; padding: 10px 0 14px;
     }
     .dock-btn {
@@ -196,28 +192,19 @@
 
   <div class="topbar">
     <div class="brand">
-      <!-- 3D Book + Focus Core Emblem (Zero Text) -->
       <div class="icon-3d">
         <svg width="40" height="40" viewBox="0 0 64 64" fill="none">
           <defs>
-            <linearGradient id="g3dShell" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+            <linearGradient id="g3dS" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
               <stop offset="0" stop-color="#3b82f6"/>
               <stop offset="0.55" stop-color="#2563eb"/>
               <stop offset="1" stop-color="#0d9488"/>
             </linearGradient>
-            <linearGradient id="g3dPage1" x1="16" y1="16" x2="31" y2="48" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stop-color="#ffffff"/>
-              <stop offset="1" stop-color="#dbeafe"/>
-            </linearGradient>
-            <linearGradient id="g3dPage2" x1="33" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stop-color="#e0f2fe"/>
-              <stop offset="1" stop-color="#99f6e4"/>
-            </linearGradient>
           </defs>
           <rect x="4" y="8" width="56" height="52" rx="17" fill="#0f172a" opacity="0.22"/>
-          <rect x="4" y="4" width="56" height="52" rx="17" fill="url(#g3dShell)"/>
-          <path d="M16 20C16 17.8 17.8 16 20 16H31V46H20C17.8 46 16 44.2 16 42V20Z" fill="url(#g3dPage1)"/>
-          <path d="M48 20C48 17.8 46.2 16 44 16H33V46H44C46.2 46 48 44.2 48 42V20Z" fill="url(#g3dPage2)"/>
+          <rect x="4" y="4" width="56" height="52" rx="17" fill="url(#g3dS)"/>
+          <path d="M16 20C16 17.8 17.8 16 20 16H31V46H20C17.8 46 16 44.2 16 42V20Z" fill="#ffffff"/>
+          <path d="M48 20C48 17.8 46.2 16 44 16H33V46H44C46.2 46 48 44.2 48 42V20Z" fill="#e0f2fe"/>
           <circle cx="32" cy="31" r="6.5" fill="#fbbf24"/>
           <circle cx="32" cy="31" r="2.8" fill="#1e293b"/>
         </svg>
@@ -236,20 +223,10 @@
   <!-- LOGIN VIEW -->
   <div id="loginView" class="wrap">
     <div class="card-3d" style="margin-top: 18px;">
-      <div class="scene-banner">
-        <svg width="48" height="48" viewBox="0 0 64 64" fill="none">
-          <rect width="64" height="64" rx="16" fill="#dbeafe"/>
-          <rect x="14" y="40" width="36" height="6" rx="3" fill="#1e3a8a"/>
-          <rect x="19" y="20" width="12" height="20" rx="3" fill="#2563eb"/>
-          <rect x="33" y="24" width="12" height="16" rx="3" fill="#0d9488"/>
-          <circle cx="48" cy="17" r="6" fill="#f59e0b"/>
-        </svg>
-        <div>
-          <div class="scene-title">FocusFlow Study Hub</div>
-          <div class="scene-sub">Auto-syncs over the same Wi-Fi with zero password, saves logs across logins, and works with your widget.</div>
-        </div>
-      </div>
-
+      <div class="card-head"><span>FocusFlow Sign In</span><span style="color:var(--accent-2);">Offline + Same Wi-Fi</span></div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.45;">
+        Easy same-Wi-Fi sync, persistent student records across logins, and two home-screen widgets.
+      </p>
       <select id="roleSelect" onchange="onRoleChange()">
         <option value="student">Student</option>
         <option value="admin">Administrator</option>
@@ -282,17 +259,13 @@
       </div>
 
       <div class="card-3d">
-        <div class="card-head"><span>Daily Target</span><span id="goalProgressText" style="color:var(--accent);">0%</span></div>
-        <div class="goal-track"><div id="goalProgressBar" class="goal-fill"></div></div>
-        <div id="adminNoticeBanner" class="item-sub" style="color:var(--accent-2); font-weight:700; margin-bottom:10px;"></div>
-
         <div class="card-head"><span>Overview</span><span id="ovTotal" style="color:var(--accent-2);">0h 0m</span></div>
+        <div id="adminNoticeBanner" class="item-sub" style="color:var(--accent-2); font-weight:700; margin-bottom:8px;"></div>
         <div class="grid-3">
           <div class="stat-tile"><div id="ovToday" class="stat-val">0h 0m</div><div class="stat-lbl">Today</div></div>
           <div class="stat-tile"><div id="ovWeek" class="stat-val">0h 0m</div><div class="stat-lbl">Week</div></div>
           <div class="stat-tile"><div id="ovMonth" class="stat-val">0h 0m</div><div class="stat-lbl">Month</div></div>
         </div>
-
         <div class="card-head" style="margin-top:6px; margin-bottom:6px;"><span>Recent 3 Dates</span></div>
         <table>
           <thead>
@@ -312,7 +285,7 @@
       <div class="card-3d">
         <div class="card-head"><span>Add Subject</span></div>
         <div class="row">
-          <input type="text" id="newSubInput" placeholder="e.g., Polity, Math, History..." style="margin-bottom:0;" />
+          <input type="text" id="newSubInput" placeholder="e.g., Polity, Math, GK..." style="margin-bottom:0;" />
           <button class="btn-3d btn-primary btn-sm" onclick="addSubject()">+ Add</button>
         </div>
       </div>
@@ -326,18 +299,38 @@
     <div id="paneDashboard" class="hidden">
       <div class="card-3d">
         <div class="card-head"><span>Same-Wi-Fi Sync & PDF</span><span id="dashTotal" style="color:var(--accent-2);">0h 0m</span></div>
-        <input type="text" id="studentNoteForAdmin" placeholder="Optional note to send with sync..." />
-        <div class="row" style="margin-bottom:8px;">
-          <button class="btn-3d btn-teal" onclick="studentAutoWifiSync()">🔄 Sync</button>
-          <button class="btn-3d btn-primary" onclick="togglePdfDrawer('student')">📄 PDF</button>
+        <input type="text" id="studentAdminIpInput" placeholder="Admin IP (optional if auto-found, e.g. 192.168.1.12)" />
+        <div class="row">
+          <button id="btnStudentSync" class="btn-3d btn-teal" onclick="startStudentSyncAsync()">🔄 Sync</button>
+          <button class="btn-3d btn-primary" onclick="togglePdfPanel('student')">📄 PDF</button>
         </div>
-        <button class="btn-3d btn-soft" onclick="copyTextSummary('student')">📋 Copy Summary</button>
-        <div id="studentPdfDrawer" class="drawer hidden">
+
+        <!-- Live Data Transfer Progress Bar -->
+        <div id="studentProgBox" class="hidden" style="margin-top:10px;">
+          <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; color:var(--muted);">
+            <span id="studentProgLabel">Transferring...</span>
+            <span id="studentProgPct">0%</span>
+          </div>
+          <div class="prog-wrap"><div id="studentProgBar" class="prog-bar"></div></div>
+        </div>
+
+        <!-- Student PDF Range Drawer (Custom Range + Weekly + Monthly) -->
+        <div id="studentPdfPanel" class="drawer hidden">
+          <div class="tab-pill-row">
+            <button id="sTabWeekly" class="tab-pill" onclick="setPdfPreset('student','weekly')">Weekly</button>
+            <button id="sTabMonthly" class="tab-pill" onclick="setPdfPreset('student','monthly')">Monthly</button>
+            <button id="sTabCustom" class="tab-pill active-pill" onclick="setPdfPreset('student','custom')">Custom</button>
+          </div>
           <div class="row">
-            <button class="btn-3d btn-primary" onclick="openPdfReport('student')">👁️ Open PDF</button>
-            <button class="btn-3d btn-soft" onclick="sharePdfReport('student')">📤 Share PDF</button>
+            <input type="date" id="sFromDate" style="margin-bottom:8px;" />
+            <input type="date" id="sToDate" style="margin-bottom:8px;" />
+          </div>
+          <div class="row">
+            <button class="btn-3d btn-primary" onclick="generateAndOpenPdf('student','open')">👁️ Open PDF</button>
+            <button class="btn-3d btn-soft" onclick="generateAndOpenPdf('student','share')">📤 Share PDF</button>
           </div>
         </div>
+
         <div id="studentStatus" style="font-size:12px; color:var(--accent-2); margin-top:8px; text-align:center; font-weight:700;"></div>
       </div>
 
@@ -379,24 +372,41 @@
   <!-- ADMIN VIEW -->
   <div id="adminView" class="wrap hidden">
     <div class="card-3d">
-      <div class="card-head"><span>Admin Wi-Fi Auto-Sync & PDF</span><span id="adminSyncBadge" style="color:var(--accent-2);">Broadcasting</span></div>
-      <div id="adminNetInfo" style="font-size:12px; color:var(--muted); margin-bottom:10px; font-weight:600;"></div>
+      <div class="card-head"><span>Admin Sync & PDF</span><span id="adminSyncBadge" style="color:var(--accent-2);">Ready</span></div>
+      <div id="adminNetInfo" style="font-size:12px; color:var(--muted); margin-bottom:10px; font-weight:700;"></div>
 
-      <input type="text" id="adminNoticeInput" placeholder="Notice / study target message for students..." />
+      <input type="text" id="adminNoticeInput" placeholder="Notice message for students..." />
       <div class="row" style="margin-bottom:8px;">
-        <button class="btn-3d btn-teal" onclick="adminAutoWifiSync()">🔄 Sync</button>
-        <button class="btn-3d btn-primary" onclick="togglePdfDrawer('admin')">📄 PDF</button>
+        <button class="btn-3d btn-teal" onclick="startAdminListenerAsync(false)">🔄 Sync</button>
+        <button class="btn-3d btn-primary" onclick="togglePdfPanel('admin')">📄 PDF</button>
       </div>
-      <div id="adminPdfDrawer" class="drawer hidden">
+
+      <!-- Admin Live Data Transfer Progress Bar -->
+      <div id="adminProgBox" class="hidden" style="margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; color:var(--muted);">
+          <span id="adminProgLabel">Receiving student data...</span>
+          <span id="adminProgPct">0%</span>
+        </div>
+        <div class="prog-wrap"><div id="adminProgBar" class="prog-bar"></div></div>
+      </div>
+
+      <!-- Admin PDF Range Drawer (Custom Range + Weekly + Monthly) -->
+      <div id="adminPdfPanel" class="drawer hidden">
+        <div class="tab-pill-row">
+          <button id="aTabWeekly" class="tab-pill" onclick="setPdfPreset('admin','weekly')">Weekly</button>
+          <button id="aTabMonthly" class="tab-pill" onclick="setPdfPreset('admin','monthly')">Monthly</button>
+          <button id="aTabCustom" class="tab-pill active-pill" onclick="setPdfPreset('admin','custom')">Custom</button>
+        </div>
         <div class="row">
-          <button class="btn-3d btn-primary" onclick="openPdfReport('admin')">👁️ Open PDF</button>
-          <button class="btn-3d btn-soft" onclick="sharePdfReport('admin')">📤 Share PDF</button>
+          <input type="date" id="aFromDate" style="margin-bottom:8px;" />
+          <input type="date" id="aToDate" style="margin-bottom:8px;" />
+        </div>
+        <div class="row">
+          <button class="btn-3d btn-primary" onclick="generateAndOpenPdf('admin','open')">👁️ Open PDF</button>
+          <button class="btn-3d btn-soft" onclick="generateAndOpenPdf('admin','share')">📤 Share PDF</button>
         </div>
       </div>
-      <label class="btn-3d btn-soft" style="margin-top:8px;">
-        📥 Import Student PDF(s)
-        <input type="file" id="adminPdfPicker" accept=".pdf,application/pdf,.json,.txt" multiple style="display:none;" onchange="importStudentPdfs(event)" />
-      </label>
+
       <div id="adminStatus" style="font-size:12px; color:var(--accent-2); margin-top:8px; text-align:center; font-weight:700;"></div>
     </div>
 
@@ -450,17 +460,16 @@
     </div>
 
     <div class="card-3d">
-      <div class="card-head"><span>Widget Provisions (Xiaomi & Android)</span></div>
-      <div id="widgetProvisionStatus" class="item-sub" style="margin-bottom:8px; font-weight:700; color:var(--accent);"></div>
+      <div class="card-head"><span>Multiple Widgets & Xiaomi Setup</span></div>
       <p class="item-sub" style="margin-bottom:10px; line-height:1.45;">
-        On Xiaomi / HyperOS: pinch home screen or open Widgets $\rightarrow$ <strong>FocusFlow</strong>. If hidden, open <strong>App Info</strong> and enable <strong>Autostart</strong> and <strong>Display pop-up windows while running in background</strong>.
+        Two widgets are included: <strong>FocusFlow Timer</strong> and <strong>FocusFlow Quick Stats</strong>. On Xiaomi / HyperOS, open <strong>App Info</strong> and enable <strong>Autostart</strong> and <strong>Display pop-up windows while running in background</strong> so widgets appear and update smoothly.
       </p>
       <div class="switch-row">
         <span>Auto-Sync Widget State</span>
         <input type="checkbox" id="cfgWidgetAutoSync" style="width:auto; margin:0;" onchange="saveSettings()" />
       </div>
       <div class="row" style="margin-top:8px;">
-        <button class="btn-3d btn-soft" onclick="refreshWidgetNow()">↻ Refresh Widget</button>
+        <button class="btn-3d btn-soft" onclick="refreshWidgetsNow()">↻ Refresh Widgets</button>
         <button class="btn-3d btn-teal" onclick="openAppInfoScreen()">📱 Xiaomi App Info</button>
       </div>
     </div>
@@ -468,11 +477,11 @@
     <div class="card-3d">
       <div class="card-head"><span>Network & Battery Settings</span></div>
       <div class="switch-row">
-        <span>Prompt Wi-Fi / Bluetooth if Switched Off</span>
+        <span>Prompt Wi-Fi / Bluetooth if Off</span>
         <input type="checkbox" id="cfgPromptRadios" style="width:auto; margin:0;" onchange="saveSettings()" />
       </div>
       <div class="switch-row">
-        <span>Battery Saver Mode (Slower Polling)</span>
+        <span>Battery Saver Polling</span>
         <input type="checkbox" id="cfgBatterySaver" style="width:auto; margin:0;" onchange="saveSettings()" />
       </div>
       <div class="row" style="margin-top:8px;">
@@ -483,10 +492,10 @@
 
     <div class="card-3d">
       <div class="card-head"><span>Study Settings</span></div>
-      <label style="font-size:12px; color:var(--muted); font-weight:700;">Daily Study Target (Hours)</label>
+      <label style="font-size:12px; color:var(--muted); font-weight:700;">Daily Target (Hours)</label>
       <input type="number" id="cfgDailyTarget" min="1" max="18" onchange="saveSettings()" />
       <div class="switch-row">
-        <span>Show Study Streak Badge</span>
+        <span>Show Streak Badge</span>
         <input type="checkbox" id="cfgShowStreak" style="width:auto; margin:0;" onchange="saveSettings()" />
       </div>
       <button class="btn-3d btn-primary" style="margin-top:10px;" onclick="closeSettingsView()">← Done</button>
@@ -500,11 +509,11 @@
   </div>
 
   <script>
-    const KEY = "focusflow_3d_v15";
+    const KEY = "focusflow_3d_v16";
     const defaultDb = {
       theme: "daylight",
       user: null,
-      discoveredAdminIp: "",
+      lastAdminIp: "",
       adminNotice: "",
       settings: {
         widgetAutoSync: true,
@@ -530,6 +539,7 @@
     let startMs = null;
     let elapsedSec = 0;
     let previousView = "loginView";
+    let isSyncBusy = false;
 
     function saveDb() {
       localStorage.setItem(KEY, JSON.stringify(db));
@@ -551,10 +561,12 @@
     function pushWidgetState() {
       try {
         if (window.FocusFlowBridge && typeof window.FocusFlowBridge.setWidgetState === "function") {
+          const sum = db.user && db.user.role === "student" ? studentSummary(db.user.name) : { secAll: 0 };
           window.FocusFlowBridge.setWidgetState(
             Boolean(startMs),
             startMs ? Math.floor(startMs / 1000) : 0,
-            elapsedSec
+            elapsedSec,
+            fmtHM(sum.secAll)
           );
         }
       } catch (e) {}
@@ -639,8 +651,6 @@
       document.getElementById("cfgBatterySaver").checked = Boolean(db.settings.batterySaver);
       document.getElementById("cfgDailyTarget").value = db.settings.dailyTarget || 4;
       document.getElementById("cfgShowStreak").checked = Boolean(db.settings.showStreak);
-      document.getElementById("widgetProvisionStatus").innerText =
-        window.FocusFlowBridge ? "Native Widget Provider: Ready (4x2)" : "Widget Provider: Browser Mode";
     }
 
     function saveSettings() {
@@ -654,9 +664,9 @@
       renderDashboard();
     }
 
-    function refreshWidgetNow() {
+    function refreshWidgetsNow() {
       pushWidgetState();
-      alert("Home widget refreshed.");
+      alert("Home widgets refreshed.");
     }
 
     function openAppInfoScreen() {
@@ -735,15 +745,29 @@
 
     function startLoops() {
       clearInterval(widgetWatcher);
-      const pollMs = db.settings.batterySaver ? 2000 : 800;
+      const ms = db.settings.batterySaver ? 2000 : 800;
       if (db.settings.widgetAutoSync) {
         pollWidget();
-        widgetWatcher = setInterval(pollWidget, pollMs);
+        widgetWatcher = setInterval(pollWidget, ms);
       }
+    }
+
+    function initDefaultDateRanges() {
+      const today = new Date().toISOString().slice(0, 10);
+      const weekAgo = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+      ["sFromDate", "aFromDate"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.value) el.value = weekAgo;
+      });
+      ["sToDate", "aToDate"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.value) el.value = today;
+      });
     }
 
     function boot() {
       applyTheme();
+      initDefaultDateRanges();
       startLoops();
       if (!db.user) {
         document.getElementById("loginView").classList.remove("hidden");
@@ -756,11 +780,12 @@
       if (db.user.role === "admin") {
         document.getElementById("adminView").classList.remove("hidden");
         if (db.adminNotice) document.getElementById("adminNoticeInput").value = db.adminNotice;
-        startAdminAutoMode(true);
+        startAdminListenerAsync(true);
         renderAdmin();
       } else {
         document.getElementById("studentView").classList.remove("hidden");
         document.getElementById("studentDock").classList.remove("hidden");
+        if (db.lastAdminIp) document.getElementById("studentAdminIpInput").value = db.lastAdminIp;
         renderSubjects();
         renderDashboard();
         updateTimerUi();
@@ -800,11 +825,6 @@
         dig.classList.toggle("live", isLive);
         dig.innerText = fmtHMS(elapsedSec);
       }
-      const cap = document.getElementById("clockCaption");
-      if (cap) {
-        const blockNote = elapsedSec >= 3000 ? " • 50m Focus Milestone!" : (elapsedSec >= 1500 ? " • 25m Block Reached" : "");
-        cap.innerText = isLive ? `Running${blockNote}` : "Ready • Syncs with Home Widget";
-      }
     }
 
     function startInterval() {
@@ -815,7 +835,6 @@
         elapsedSec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
         const dig = document.getElementById("clockDigits");
         if (dig) dig.innerText = fmtHMS(elapsedSec);
-        if (elapsedSec === 1500 || elapsedSec === 3000) updateTimerUi();
       }, 1000);
     }
 
@@ -932,13 +951,6 @@
     function renderDashboard() {
       if (!db.user || db.user.role !== "student") return;
       const sum = studentSummary(db.user.name);
-      const targetSec = (db.settings.dailyTarget || 4) * 3600;
-      const pct = Math.min(100, Math.round((sum.secToday / targetSec) * 100));
-
-      document.getElementById("goalProgressBar").style.width = pct + "%";
-      document.getElementById("goalProgressText").innerText = `${pct}% (${fmtHM(sum.secToday)} / ${db.settings.dailyTarget || 4}h)`;
-      document.getElementById("adminNoticeBanner").innerText = db.adminNotice ? `Admin Notice: ${db.adminNotice}` : "";
-
       document.getElementById("ovTotal").innerText = fmtHM(sum.secAll);
       document.getElementById("ovToday").innerText = fmtHM(sum.secToday);
       document.getElementById("ovWeek").innerText = fmtHM(sum.secWeek);
@@ -947,6 +959,7 @@
       badge.classList.toggle("hidden", !db.settings.showStreak);
       badge.innerText = `🔥 ${sum.streak}d`;
       document.getElementById("dashTotal").innerText = fmtHM(sum.secAll);
+      document.getElementById("adminNoticeBanner").innerText = db.adminNotice ? `Admin Notice: ${db.adminNotice}` : "";
 
       const dates = Object.keys(sum.dateMap).sort().reverse();
 
@@ -990,35 +1003,39 @@
             </div>`).join("");
     }
 
-    function checkWifiAndPrompt() {
-      if (!db.settings.promptRadios) return;
-      try {
-        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.requestAllPermissions === "function") {
-          window.FocusFlowBridge.requestAllPermissions();
-        }
-        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.getRadioStatus === "function") {
-          const st = JSON.parse(window.FocusFlowBridge.getRadioStatus());
-          if (!st.wifiOn && confirm("Wi-Fi is OFF. Switch Wi-Fi ON so Student and Admin can sync automatically?")) {
-            window.FocusFlowBridge.openWifiSettings();
-          }
-          if (!st.btOn && confirm("Bluetooth is OFF. Switch Bluetooth ON for nearby discovery?")) {
-            window.FocusFlowBridge.promptEnableBluetooth();
-          }
-        }
-      } catch (e) {}
+    function setStudentProgress(pct, labelText) {
+      const box = document.getElementById("studentProgBox");
+      const bar = document.getElementById("studentProgBar");
+      const lbl = document.getElementById("studentProgLabel");
+      const pEl = document.getElementById("studentProgPct");
+      if (box) box.classList.remove("hidden");
+      if (bar) bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      if (lbl) lbl.innerText = labelText;
+      if (pEl) pEl.innerText = `${pct}%`;
     }
 
-    // Student auto-discovers Admin on same Wi-Fi via UDP beacon & sends data without password
-    async function studentAutoWifiSync() {
+    function setAdminProgress(pct, labelText) {
+      const box = document.getElementById("adminProgBox");
+      const bar = document.getElementById("adminProgBar");
+      const lbl = document.getElementById("adminProgLabel");
+      const pEl = document.getElementById("adminProgPct");
+      if (box) box.classList.remove("hidden");
+      if (bar) bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      if (lbl) lbl.innerText = labelText;
+      if (pEl) pEl.innerText = `${pct}%`;
+    }
+
+    // Non-blocking async student sync with live progress bar (no UI freeze/hang)
+    function startStudentSyncAsync() {
+      if (isSyncBusy) return;
+      isSyncBusy = true;
+      const btn = document.getElementById("btnStudentSync");
+      if (btn) btn.disabled = true;
       const msg = document.getElementById("studentStatus");
-      checkWifiAndPrompt();
-      msg.innerText = "Searching for Admin on same Wi-Fi...";
 
       const sum = studentSummary(db.user.name);
-      const studentNote = (document.getElementById("studentNoteForAdmin") && document.getElementById("studentNoteForAdmin").value.trim()) || "";
       const packet = {
         student: db.user.name,
-        studentNote,
         totalSec: sum.secAll,
         dateMap: sum.dateMap,
         subjectMap: sum.subjectMap,
@@ -1026,76 +1043,91 @@
         sentAt: new Date().toISOString()
       };
       const jsonStr = JSON.stringify(packet);
+      const manualIp = (document.getElementById("studentAdminIpInput").value || "").trim() || db.lastAdminIp;
 
-      let adminIp = "";
-      try {
-        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.discoverAdminIpUdp === "function") {
-          adminIp = window.FocusFlowBridge.discoverAdminIpUdp(8888, 1200) || "";
-        }
-      } catch (e) {}
+      setStudentProgress(15, "Checking Wi-Fi & Admin...");
+      if (msg) msg.innerText = "Connecting to Admin on same Wi-Fi...";
 
-      if (!adminIp && db.discoveredAdminIp) adminIp = db.discoveredAdminIp;
+      setTimeout(() => {
+        setStudentProgress(45, "Discovering Admin device...");
+        let targetIp = manualIp;
+        try {
+          if (!targetIp && window.FocusFlowBridge && typeof window.FocusFlowBridge.discoverAdminIpUdp === "function") {
+            targetIp = window.FocusFlowBridge.discoverAdminIpUdp(8888, 900) || "";
+          }
+        } catch (e) {}
 
-      // Fallback subnet scan if UDP packet missed
-      const candidates = [];
-      if (adminIp) candidates.push(adminIp);
-      try {
-        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.getLocalIp === "function") {
-          const myIp = window.FocusFlowBridge.getLocalIp() || "";
-          if (myIp.includes(".")) {
-            const p = myIp.split(".");
-            for (let i = 1; i <= 50; i++) {
-              const c = `${p[0]}.${p[1]}.${p[2]}.${i}`;
-              if (!candidates.includes(c)) candidates.push(c);
+        const candidates = [];
+        if (targetIp) candidates.push(targetIp);
+        try {
+          if (window.FocusFlowBridge && typeof window.FocusFlowBridge.getLocalIp === "function") {
+            const myIp = window.FocusFlowBridge.getLocalIp() || "";
+            if (myIp.includes(".")) {
+              const p = myIp.split(".");
+              for (let i = 1; i <= 30; i++) {
+                const c = `${p[0]}.${p[1]}.${p[2]}.${i}`;
+                if (!candidates.includes(c)) candidates.push(c);
+              }
             }
           }
-        }
-      } catch (e) {}
+        } catch (e) {}
 
-      let okIp = null;
-      if (window.FocusFlowBridge && typeof window.FocusFlowBridge.sendSyncPacketNative === "function") {
-        for (let i = 0; i < candidates.length; i += 10) {
-          const batch = candidates.slice(i, i + 10);
-          const found = batch.find(ip => {
-            try { return window.FocusFlowBridge.sendSyncPacketNative(ip, 8765, jsonStr); }
-            catch (e) { return false; }
-          });
-          if (found) { okIp = found; break; }
-        }
-      }
+        setStudentProgress(75, "Sending study data to Admin...");
+        let okIp = null;
+        try {
+          if (window.FocusFlowBridge && typeof window.FocusFlowBridge.sendSyncPacketNative === "function") {
+            for (const ip of candidates) {
+              if (window.FocusFlowBridge.sendSyncPacketNative(ip, 8765, jsonStr)) {
+                okIp = ip;
+                break;
+              }
+            }
+          }
+        } catch (e) {}
 
-      if (okIp) {
-        db.discoveredAdminIp = okIp;
-        saveDb();
-        msg.innerText = `✓ Synced ${db.user.name}'s data to Admin (${okIp})!`;
-      } else {
-        msg.innerText = "⚠ Make sure Admin phone is on the same Wi-Fi with FocusFlow Admin open.";
-      }
+        setTimeout(() => {
+          if (okIp) {
+            db.lastAdminIp = okIp;
+            if (document.getElementById("studentAdminIpInput")) {
+              document.getElementById("studentAdminIpInput").value = okIp;
+            }
+            saveDb();
+            setStudentProgress(100, "Sync complete!");
+            if (msg) msg.innerText = `✓ Data synced to Admin (${okIp})!`;
+          } else {
+            setStudentProgress(100, "Could not reach Admin");
+            if (msg) msg.innerText = "Tip: Enter Admin IP shown on Admin screen, or use PDF Share.";
+          }
+          isSyncBusy = false;
+          if (btn) btn.disabled = false;
+        }, 250);
+      }, 150);
     }
 
-    // Admin starts TCP receiver + UDP presence beacon automatically
-    function startAdminAutoMode(silent) {
+    function startAdminListenerAsync(showProgress) {
       const infoEl = document.getElementById("adminNetInfo");
       const badgeEl = document.getElementById("adminSyncBadge");
       const msg = document.getElementById("adminStatus");
-
       const nInp = document.getElementById("adminNoticeInput");
       if (nInp) {
         db.adminNotice = nInp.value.trim();
         saveDb();
       }
 
+      if (showProgress) setAdminProgress(35, "Starting Wi-Fi sync receiver...");
+
       try {
         if (window.FocusFlowBridge && typeof window.FocusFlowBridge.startAdminAutoDiscovery === "function") {
           const ip = window.FocusFlowBridge.startAdminAutoDiscovery(8765, 8888);
-          if (badgeEl) badgeEl.innerText = "Wi-Fi Ready";
-          if (infoEl) infoEl.innerText = `Same Wi-Fi Auto-Sync Active • Admin IP: ${ip}`;
-          if (!silent && msg) msg.innerText = `✓ Auto-Sync active on Wi-Fi (${ip}) — no password required.`;
+          if (badgeEl) badgeEl.innerText = "Ready :8765";
+          if (infoEl) infoEl.innerText = `Admin IP: ${ip}  |  Port: 8765`;
+          if (!showProgress && msg) msg.innerText = `✓ Listening on ${ip}:8765`;
+          if (showProgress) setAdminProgress(100, "Listening for student syncs");
         }
       } catch (e) {}
 
       clearInterval(adminPollLoop);
-      const pollEvery = db.settings.batterySaver ? 2500 : 1200;
+      const intervalMs = db.settings.batterySaver ? 2500 : 1200;
       adminPollLoop = setInterval(() => {
         try {
           if (window.FocusFlowBridge && typeof window.FocusFlowBridge.drainIncomingSyncs === "function") {
@@ -1103,6 +1135,7 @@
             if (raw) {
               const items = JSON.parse(raw);
               if (Array.isArray(items) && items.length > 0) {
+                setAdminProgress(60, `Receiving ${items.length} student packet(s)...`);
                 items.forEach(item => {
                   const data = typeof item === "string" ? JSON.parse(item) : item;
                   if (data && data.student) {
@@ -1111,51 +1144,55 @@
                       dateMap: data.dateMap || {},
                       subjectMap: data.subjectMap || {},
                       sessions: data.sessions || [],
-                      studentNote: data.studentNote || "",
-                      source: `Wi-Fi Auto-Sync (${new Date().toLocaleTimeString()})`
+                      source: `Wi-Fi Sync (${new Date().toLocaleTimeString()})`
                     };
                   }
                 });
                 saveDb();
                 renderAdmin();
-                if (msg) msg.innerText = `✓ Synced data from ${items.length} student(s)!`;
+                setAdminProgress(100, "Student data updated!");
+                if (msg) msg.innerText = `✓ Received data from ${items.length} student(s)!`;
               }
             }
           }
         } catch (e) {}
-      }, pollEvery);
+      }, intervalMs);
     }
 
-    function adminAutoWifiSync() {
-      checkWifiAndPrompt();
-      startAdminAutoMode(false);
-      renderAdmin();
+    function togglePdfPanel(role) {
+      document.getElementById(role === "admin" ? "adminPdfPanel" : "studentPdfPanel").classList.toggle("hidden");
     }
 
-    function copyTextSummary(role) {
-      const msg = document.getElementById(role === "admin" ? "adminStatus" : "studentStatus");
-      let txt = "";
-      if (role === "student") {
-        const s = studentSummary(db.user.name);
-        txt = `FocusFlow Summary (${db.user.name}): Total ${fmtHM(s.secAll)} across ${s.mine.length} sessions.`;
-      } else {
-        const all = adminAggregate();
-        txt = Object.entries(all).map(([k, v]) => `${k}: ${fmtHM(v.totalSec)}`).join(" | ") || "No student records.";
+    function setPdfPreset(role, mode) {
+      const prefix = role === "admin" ? "a" : "s";
+      ["weekly", "monthly", "custom"].forEach(m => {
+        const cap = m.charAt(0).toUpperCase() + m.slice(1);
+        const btn = document.getElementById(`${prefix}Tab${cap}`);
+        if (btn) btn.classList.toggle("active-pill", m === mode);
+      });
+      const now = new Date();
+      const toStr = now.toISOString().slice(0, 10);
+      let fromStr = document.getElementById(`${prefix}FromDate`).value || toStr;
+      if (mode === "weekly") {
+        fromStr = new Date(now.getTime() - 6 * 86400000).toISOString().slice(0, 10);
+      } else if (mode === "monthly") {
+        fromStr = new Date(now.getTime() - 29 * 86400000).toISOString().slice(0, 10);
       }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).catch(() => {});
-      }
-      msg.innerText = `✓ Copied: ${txt}`;
+      document.getElementById(`${prefix}FromDate`).value = fromStr;
+      document.getElementById(`${prefix}ToDate`).value = toStr;
     }
 
-    function togglePdfDrawer(role) {
-      document.getElementById(role === "admin" ? "adminPdfDrawer" : "studentPdfDrawer").classList.toggle("hidden");
+    function inRange(dateStr, fromStr, toStr) {
+      if (!dateStr) return false;
+      if (fromStr && dateStr < fromStr) return false;
+      if (toStr && dateStr > toStr) return false;
+      return true;
     }
 
     function adminAggregate() {
       const map = {};
       db.sessions.forEach(s => {
-        if (!map[s.student]) map[s.student] = { totalSec: 0, dateMap: {}, subjectMap: {}, sessions: [], studentNote: "", source: "Local" };
+        if (!map[s.student]) map[s.student] = { totalSec: 0, dateMap: {}, subjectMap: {}, sessions: [], source: "Local" };
         map[s.student].totalSec += s.seconds;
         map[s.student].sessions.push(s);
         const d = s.startISO.slice(0, 10);
@@ -1172,117 +1209,136 @@
       return map;
     }
 
-    function buildColorfulTablePdf(role) {
+    // Colorful PDF with Header, Footer, Date Range, and Admin Matrix (Students in columns, Dates in rows, Total in last row)
+    function buildRangePdf(role) {
       const esc = t => String(t).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
       const nowStr = new Date().toLocaleString();
-      let docTitle = "FOCUSFLOW STUDY REPORT";
-      let subtitle = "";
-      let totalLabel = "0h 0m";
-      let countLabel = "0";
-      let t1Title = "DATE-WISE MULTIPLE STUDENTS TABLE", t1Cols = ["Date", "Students on Date", "Total Time"], t1Rows = [];
-      let t2Title = "STUDENT-WISE TOTAL TABLE", t2Cols = ["Student Name", "Source / Status", "Student Total"], t2Rows = [];
-      let t3Title = "SUBJECT-WISE TABLE", t3Cols = ["Subject", "Sessions", "Total Time"], t3Rows = [];
-      let payload = null;
-      let fileName = "FocusFlow_Report.pdf";
-
-      if (role === "student") {
-        const sum = studentSummary(db.user.name);
-        docTitle = "FOCUSFLOW STUDENT REPORT";
-        subtitle = `Student: ${db.user.name}  |  Streak: ${sum.streak}d`;
-        totalLabel = fmtHM(sum.secAll);
-        countLabel = `${sum.mine.length} Sessions`;
-        t1Rows = Object.entries(sum.dateMap).sort().reverse().slice(0, 6).map(([d, v]) => [d, `${v.count} sess`, fmtHM(v.seconds)]);
-        t2Rows = Object.entries(sum.subjectMap).slice(0, 6).map(([k, v]) => [k, `${v.count} sess`, fmtHM(v.seconds)]);
-        t3Rows = sum.mine.slice(0, 6).map((s, i) => [
-          `#${sum.mine.length - i} ${s.subject}`,
-          s.startISO.slice(0, 16).replace("T", " "),
-          fmtHM(s.seconds)
-        ]);
-        payload = { student: db.user.name, totalSec: sum.secAll, dateMap: sum.dateMap, subjectMap: sum.subjectMap, sessions: sum.mine };
-        fileName = `FocusFlow_${db.user.name.replace(/\s+/g, "_")}.pdf`;
-      } else {
-        const all = adminAggregate();
-        const names = Object.keys(all);
-        const grandSec = names.reduce((acc, k) => acc + (all[k].totalSec || 0), 0);
-        docTitle = "FOCUSFLOW ADMIN MASTER REPORT";
-        subtitle = `Admin: ${db.user.name}  |  Students: ${names.length}`;
-        totalLabel = fmtHM(grandSec);
-        countLabel = `${names.length} Students`;
-
-        const byDate = {};
-        names.forEach(stu => {
-          Object.entries(all[stu].dateMap || {}).forEach(([d, v]) => {
-            if (!byDate[d]) byDate[d] = { students: [], sec: 0 };
-            byDate[d].students.push(`${stu} (${fmtHM(v.seconds)})`);
-            byDate[d].sec += v.seconds || 0;
-          });
-        });
-        t1Rows = Object.keys(byDate).sort().reverse().slice(0, 6).map(d => [d, byDate[d].students.join(", ").slice(0, 36), fmtHM(byDate[d].sec)]);
-        t2Rows = names.slice(0, 6).map(stu => [stu, all[stu].source || "Synced", fmtHM(all[stu].totalSec || 0)]);
-
-        const subAgg = {};
-        names.forEach(stu => {
-          Object.entries(all[stu].subjectMap || {}).forEach(([sub, v]) => {
-            subAgg[sub] = (subAgg[sub] || 0) + (v.seconds || 0);
-          });
-        });
-        t3Title = "SUBJECT-WISE COMBINED TABLE";
-        t3Cols = ["Subject", "Scope", "Total Time"];
-        t3Rows = Object.entries(subAgg).slice(0, 6).map(([sub, sec]) => [sub, "All Students", fmtHM(sec)]);
-        fileName = `FocusFlow_Admin_Report.pdf`;
-      }
+      const prefix = role === "admin" ? "a" : "s";
+      const fromDate = document.getElementById(`${prefix}FromDate`).value || "";
+      const toDate = document.getElementById(`${prefix}ToDate`).value || "";
 
       let ops = "";
       ops += "0.11 0.17 0.36 rg\n0 722 612 70 re f\n";
       ops += "0.05 0.58 0.53 rg\n0 717 612 5 re f\n";
-      ops += "BT /F2 17 Tf 1 1 1 rg 36 755 Td (" + esc(docTitle) + ") Tj ET\n";
-      ops += "BT /F1 9.5 Tf 0.80 0.90 1.0 rg 36 734 Td (" + esc(subtitle) + ") Tj ET\n";
 
-      ops += "0.90 0.93 1.0 rg\n36 676 172 30 re f\n";
-      ops += "0.87 0.97 0.95 rg\n220 676 172 30 re f\n";
-      ops += "0.99 0.95 0.86 rg\n404 676 172 30 re f\n";
-      ops += "BT /F1 7.5 Tf 0.22 0.29 0.45 rg 44 695 Td (TOTAL STUDY TIME) Tj /F2 11 Tf 0.18 0.25 0.65 rg 44 681 Td (" + esc(totalLabel) + ") Tj ET\n";
-      ops += "BT /F1 7.5 Tf 0.04 0.42 0.38 rg 228 695 Td (COUNT) Tj /F2 11 Tf 0.05 0.58 0.53 rg 228 681 Td (" + esc(countLabel) + ") Tj ET\n";
-      ops += "BT /F1 7.5 Tf 0.58 0.36 0.05 rg 412 695 Td (REPORT DATE) Tj /F2 9.5 Tf 0.65 0.40 0.04 rg 412 682 Td (" + esc(nowStr.slice(0, 18)) + ") Tj ET\n";
+      if (role === "student") {
+        const sum = studentSummary(db.user.name);
+        const filteredDates = Object.keys(sum.dateMap)
+          .filter(d => inRange(d, fromDate, toDate))
+          .sort()
+          .reverse()
+          .slice(0, 12);
+        const rangeSec = filteredDates.reduce((acc, d) => acc + (sum.dateMap[d].seconds || 0), 0);
 
-      function drawGrid(topY, barRgb, hdrRgb, titleTxt, cols, rows) {
-        const x0 = 36, x1 = 245, x2 = 455, x3 = 576;
-        const wAll = x3 - x0, rowH = 16, barH = 18;
-        const safeRows = rows.length > 0 ? rows : [["No records yet", "-", "0h 0m"]];
-        const totalRows = safeRows.length + 1;
-        const bottomY = topY - barH - (totalRows * rowH);
-        let s = "";
-        s += `${barRgb} rg\n${x0} ${topY - barH} ${wAll} ${barH} re f\n`;
-        s += `BT /F2 9.5 Tf 1 1 1 rg ${x0 + 8} ${topY - barH + 5} Td (${esc(titleTxt)}) Tj ET\n`;
-        const colY = topY - barH - rowH;
-        s += `${hdrRgb} rg\n${x0} ${colY} ${wAll} ${rowH} re f\n`;
-        s += "BT /F2 8.5 Tf 0.12 0.18 0.30 rg ";
-        s += `${x0 + 6} ${colY + 5} Td (${esc(cols[0])}) Tj ${x1 - (x0 + 6) + 6} 0 Td (${esc(cols[1])}) Tj ${x2 - x1 + 6} 0 Td (${esc(cols[2])}) Tj ET\n`;
-        safeRows.forEach((r, idx) => {
-          const ry = colY - ((idx + 1) * rowH);
-          if (idx % 2 === 1) s += `0.95 0.97 1.0 rg\n${x0} ${ry} ${wAll} ${rowH} re f\n`;
-          s += "BT /F1 8.5 Tf 0.12 0.16 0.24 rg ";
-          s += `${x0 + 6} ${ry + 5} Td (${esc(String(r[0]).slice(0, 30))}) Tj 0.32 0.38 0.48 rg ${x1 - (x0 + 6) + 6} 0 Td (${esc(String(r[1]).slice(0, 32))}) Tj /F2 8.5 Tf 0.04 0.50 0.44 rg ${x2 - x1 + 6} 0 Td (${esc(String(r[2]).slice(0, 14))}) Tj ET\n`;
+        ops += "BT /F2 16 Tf 1 1 1 rg 36 756 Td (FOCUSFLOW STUDENT REPORT) Tj ET\n";
+        ops += "BT /F1 9 Tf 0.82 0.91 1.0 rg 36 734 Td (" + esc(`Student: ${db.user.name}  |  Range: ${fromDate || "All"} to ${toDate || "All"}  |  Total: ${fmtHM(rangeSec)}`) + ") Tj ET\n";
+
+        const x0 = 36, x1 = 240, x2 = 410, x3 = 576;
+        const wAll = x3 - x0, rowH = 18;
+        const rows = filteredDates.length > 0 ? filteredDates.map(d => [d, `${sum.dateMap[d].count} sessions`, fmtHM(sum.dateMap[d].seconds)]) : [["No sessions in range", "-", "0h 0m"]];
+        const totalRows = rows.length + 2; // header + rows + total row
+        const topY = 675, bottomY = topY - (totalRows * rowH);
+
+        ops += "0.14 0.38 0.88 rg\n" + `${x0} ${topY - rowH} ${wAll} ${rowH} re f\n`;
+        ops += "BT /F2 9 Tf 1 1 1 rg " + `${x0 + 6} ${topY - rowH + 5} Td (Date) Tj ${x1 - x0} 0 Td (Sessions) Tj ${x2 - x1} 0 Td (Total Time) Tj ET\n`;
+
+        rows.forEach((r, i) => {
+          const ry = topY - ((i + 2) * rowH);
+          if (i % 2 === 1) ops += `0.95 0.97 1.0 rg\n${x0} ${ry} ${wAll} ${rowH} re f\n`;
+          ops += "BT /F1 9 Tf 0.12 0.16 0.24 rg " + `${x0 + 6} ${ry + 5} Td (${esc(r[0])}) Tj ${x1 - x0} 0 Td (${esc(r[1])}) Tj /F2 9 Tf 0.05 0.55 0.44 rg ${x2 - x1} 0 Td (${esc(r[2])}) Tj ET\n`;
         });
-        s += "0.68 0.74 0.84 RG 0.6 w\n";
-        s += `${x0} ${bottomY} ${wAll} ${topY - barH - bottomY} re S\n`;
+
+        const totY = topY - ((rows.length + 1) * rowH);
+        ops += `0.86 0.95 0.93 rg\n${x0} ${totY} ${wAll} ${rowH} re f\n`;
+        ops += "BT /F2 9 Tf 0.05 0.42 0.36 rg " + `${x0 + 6} ${totY + 5} Td (TOTAL) Tj ${x1 - x0} 0 Td (${rows.length} dates) Tj ${x2 - x1} 0 Td (${esc(fmtHM(rangeSec))}) Tj ET\n`;
+
+        ops += "0.68 0.74 0.84 RG 0.6 w\n" + `${x0} ${bottomY} ${wAll} ${topY - bottomY} re S\n`;
         for (let k = 0; k <= totalRows; k++) {
-          const ly = (topY - barH) - (k * rowH);
-          s += `${x0} ${ly} m ${x3} ${ly} l S\n`;
+          const ly = topY - (k * rowH);
+          ops += `${x0} ${ly} m ${x3} ${ly} l S\n`;
         }
-        s += `${x1} ${bottomY} m ${x1} ${topY - barH} l S\n${x2} ${bottomY} m ${x2} ${topY - barH} l S\n`;
-        return s;
+        ops += `${x1} ${bottomY} m ${x1} ${topY} l S\n${x2} ${bottomY} m ${x2} ${topY} l S\n`;
+      } else {
+        // Admin PDF: Students in columns, Dates in rows, last row = column total per student
+        const all = adminAggregate();
+        const stuNames = Object.keys(all).slice(0, 4);
+        const dateSet = new Set();
+        stuNames.forEach(stu => {
+          Object.keys(all[stu].dateMap || {}).forEach(d => {
+            if (inRange(d, fromDate, toDate)) dateSet.add(d);
+          });
+        });
+        const sortedDates = Array.from(dateSet).sort().reverse().slice(0, 12);
+
+        ops += "BT /F2 16 Tf 1 1 1 rg 36 756 Td (FOCUSFLOW ADMIN MATRIX REPORT) Tj ET\n";
+        ops += "BT /F1 9 Tf 0.82 0.91 1.0 rg 36 734 Td (" + esc(`Range: ${fromDate || "All"} to ${toDate || "All"}  |  Generated: ${nowStr.slice(0, 18)}`) + ") Tj ET\n";
+
+        const x0 = 36, xEnd = 576;
+        const dateColW = 110;
+        const colsCount = Math.max(1, stuNames.length);
+        const stuColW = (xEnd - x0 - dateColW) / colsCount;
+        const rowH = 18;
+        const topY = 675;
+        const dataRows = sortedDates.length > 0 ? sortedDates : ["No Dates"];
+        const totalRows = dataRows.length + 2; // header + date rows + total row
+        const bottomY = topY - (totalRows * rowH);
+
+        // Header row (Date | Student1 | Student2...)
+        ops += "0.14 0.38 0.88 rg\n" + `${x0} ${topY - rowH} ${xEnd - x0} ${rowH} re f\n`;
+        ops += "BT /F2 8.5 Tf 1 1 1 rg " + `${x0 + 5} ${topY - rowH + 5} Td (Date) Tj `;
+        for (let c = 0; c < colsCount; c++) {
+          const label = stuNames[c] ? stuNames[c].slice(0, 14) : "Student";
+          const cx = x0 + dateColW + (c * stuColW) + 5;
+          ops += `ET BT /F2 8.5 Tf 1 1 1 rg ${cx} ${topY - rowH + 5} Td (${esc(label)}) Tj `;
+        }
+        ops += "ET\n";
+
+        const colTotalsSec = new Array(colsCount).fill(0);
+
+        dataRows.forEach((d, rIdx) => {
+          const ry = topY - ((rIdx + 2) * rowH);
+          if (rIdx % 2 === 1) ops += `0.95 0.97 1.0 rg\n${x0} ${ry} ${xEnd - x0} ${rowH} re f\n`;
+          ops += "BT /F1 8.5 Tf 0.12 0.16 0.24 rg " + `${x0 + 5} ${ry + 5} Td (${esc(d)}) Tj ET\n`;
+
+          for (let c = 0; c < colsCount; c++) {
+            const stu = stuNames[c];
+            const sec = (stu && sortedDates.length > 0 && all[stu].dateMap && all[stu].dateMap[d]) ? (all[stu].dateMap[d].seconds || 0) : 0;
+            colTotalsSec[c] += sec;
+            const cx = x0 + dateColW + (c * stuColW) + 5;
+            ops += "BT /F1 8.5 Tf 0.05 0.50 0.42 rg " + `${cx} ${ry + 5} Td (${esc(fmtHM(sec))}) Tj ET\n`;
+          }
+        });
+
+        // Last row: Total of column hours for each corresponding student
+        const lastY = topY - ((dataRows.length + 1) * rowH);
+        ops += "0.86 0.95 0.93 rg\n" + `${x0} ${lastY} ${xEnd - x0} ${rowH} re f\n`;
+        ops += "BT /F2 8.5 Tf 0.05 0.42 0.36 rg " + `${x0 + 5} ${lastY + 5} Td (TOTAL) Tj ET\n`;
+        for (let c = 0; c < colsCount; c++) {
+          const cx = x0 + dateColW + (c * stuColW) + 5;
+          ops += "BT /F2 8.5 Tf 0.05 0.42 0.36 rg " + `${cx} ${lastY + 5} Td (${esc(fmtHM(colTotalsSec[c]))}) Tj ET\n`;
+        }
+
+        // Grid lines
+        ops += "0.68 0.74 0.84 RG 0.6 w\n" + `${x0} ${bottomY} ${xEnd - x0} ${topY - bottomY} re S\n`;
+        for (let k = 0; k <= totalRows; k++) {
+          const ly = topY - (k * rowH);
+          ops += `${x0} ${ly} m ${xEnd} ${ly} l S\n`;
+        }
+        ops += `${x0 + dateColW} ${bottomY} m ${x0 + dateColW} ${topY} l S\n`;
+        for (let c = 1; c < colsCount; c++) {
+          const vx = x0 + dateColW + (c * stuColW);
+          ops += `${vx} ${bottomY} m ${vx} ${topY} l S\n`;
+        }
       }
 
-      ops += drawGrid(656, "0.22 0.31 0.68", "0.88 0.91 0.99", t1Title, t1Cols, t1Rows);
-      ops += drawGrid(492, "0.05 0.58 0.53", "0.85 0.96 0.94", t2Title, t2Cols, t2Rows);
-      ops += drawGrid(328, "0.08 0.48 0.72", "0.86 0.93 0.99", t3Title, t3Cols, t3Rows);
-
+      // Footer bar
       ops += "0.11 0.17 0.36 rg\n0 0 612 32 re f\n";
       ops += "0.05 0.58 0.53 rg\n0 32 612 3 re f\n";
-      ops += "BT /F1 8.5 Tf 0.85 0.91 1.0 rg 36 12 Td (FocusFlow Study Tracker  •  Formatted Report) Tj 445 12 Td (Page 1 of 1) Tj ET\n";
+      ops += "BT /F1 8.5 Tf 0.85 0.91 1.0 rg 36 12 Td (FocusFlow Study Tracker  •  Formatted PDF Report) Tj 445 12 Td (Page 1 of 1) Tj ET\n";
 
-      if (payload) {
+      if (role === "student") {
+        const sum = studentSummary(db.user.name);
+        const payload = { student: db.user.name, totalSec: sum.secAll, dateMap: sum.dateMap, subjectMap: sum.subjectMap, sessions: sum.mine };
         const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
         ops += `BT /F1 1 Tf 0 0 0 rg 1 1 Td (FF_SYNC_DATA:${b64}:FF_SYNC_END) Tj ET\n`;
       }
@@ -1303,67 +1359,29 @@
       pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
       for (let i = 1; i <= objs.length; i++) pdf += String(offs[i]).padStart(10, "0") + " 00000 n \n";
       pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+      const fileName = role === "student" ? `FocusFlow_${db.user.name.replace(/\s+/g, "_")}.pdf` : `FocusFlow_Admin_Matrix.pdf`;
       return { pdfBase64: btoa(unescape(encodeURIComponent(pdf))), blob: new Blob([pdf], { type: "application/pdf" }), fileName };
     }
 
-    function openPdfReport(role) {
+    function generateAndOpenPdf(role, actionMode) {
       const msg = document.getElementById(role === "admin" ? "adminStatus" : "studentStatus");
-      const { pdfBase64, blob, fileName } = buildColorfulTablePdf(role);
+      const { pdfBase64, blob, fileName } = buildRangePdf(role);
       try {
-        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.openPdf === "function") {
-          window.FocusFlowBridge.openPdf(pdfBase64, fileName);
-          msg.innerText = `✓ Opening ${fileName}...`;
-          return;
+        if (window.FocusFlowBridge) {
+          if (actionMode === "share" && typeof window.FocusFlowBridge.shareFile === "function") {
+            window.FocusFlowBridge.shareFile(pdfBase64, fileName);
+            msg.innerText = `✓ Sharing ${fileName}...`;
+            return;
+          }
+          if (typeof window.FocusFlowBridge.openPdf === "function") {
+            window.FocusFlowBridge.openPdf(pdfBase64, fileName);
+            msg.innerText = `✓ Opening ${fileName}...`;
+            return;
+          }
         }
       } catch (e) {}
       window.open(URL.createObjectURL(blob), "_blank");
       msg.innerText = `✓ Opened ${fileName}`;
-    }
-
-    function sharePdfReport(role) {
-      const msg = document.getElementById(role === "admin" ? "adminStatus" : "studentStatus");
-      const { pdfBase64, blob, fileName } = buildColorfulTablePdf(role);
-      try {
-        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.shareFile === "function") {
-          window.FocusFlowBridge.shareFile(pdfBase64, fileName);
-          msg.innerText = `✓ Sharing ${fileName}...`;
-          return;
-        }
-      } catch (e) {}
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = fileName;
-      a.click();
-      msg.innerText = `✓ Downloaded ${fileName}`;
-    }
-
-    async function importStudentPdfs(ev) {
-      const files = Array.from(ev.target.files || []);
-      if (files.length === 0) return;
-      const msg = document.getElementById("adminStatus");
-      let count = 0;
-      for (const f of files) {
-        const txt = await f.text();
-        const match = txt.match(/FF_SYNC_DATA:([A-Za-z0-9+/=]+):FF_SYNC_END/);
-        if (match && match[1]) {
-          try {
-            const data = JSON.parse(decodeURIComponent(escape(atob(match[1]))));
-            db.syncedStudents[data.student] = {
-              totalSec: data.totalSec || 0,
-              dateMap: data.dateMap || {},
-              subjectMap: data.subjectMap || {},
-              sessions: data.sessions || [],
-              studentNote: data.studentNote || "",
-              source: `PDF (${new Date().toLocaleTimeString()})`
-            };
-            count++;
-          } catch (e) {}
-        }
-      }
-      saveDb();
-      renderAdmin();
-      msg.innerText = count > 0 ? `✓ Synced ${count} student PDF(s)!` : "⚠ No FocusFlow sync tag found in file(s).";
-      ev.target.value = "";
     }
 
     function renderAdmin() {
@@ -1406,18 +1424,16 @@
       box.innerHTML = names.map(stu => {
         const info = all[stu];
         const dates = Object.entries(info.dateMap || {}).map(([d, v]) => `${d}: ${fmtHM(v.seconds)}`).join(" • ") || "None";
-        const sess = (info.sessions || []).slice(0, 4).map(s => `${s.subject} (${fmtHM(s.seconds)})`).join(" • ") || "None";
         return `
           <div class="item-row" style="flex-direction:column; align-items:stretch;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <div>
                 <div class="item-title">${stu} — <span style="color:var(--accent-2);">${fmtHM(info.totalSec)}</span></div>
-                <div class="item-sub">${info.source || "Synced"}${info.studentNote ? " • Note: " + info.studentNote : ""}</div>
+                <div class="item-sub">${info.source || "Synced"}</div>
               </div>
               <button class="btn-3d btn-sm" style="background:var(--danger);color:#fff;" onclick="deleteStudent('${stu}')">Delete</button>
             </div>
             <div class="item-sub" style="margin-top:6px;"><strong>Date-Wise:</strong> ${dates}</div>
-            <div class="item-sub"><strong>Sessions:</strong> ${sess}</div>
           </div>`;
       }).join("");
     }
