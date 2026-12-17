@@ -43,9 +43,7 @@
       padding-bottom: 108px; transition: background 0.28s, color 0.28s;
       font-variant-numeric: tabular-nums;
     }
-    .tabular { font-variant-numeric: tabular-nums; }
 
-    /* Top Header */
     .topbar {
       position: sticky; top: 0; z-index: 30;
       padding: 12px 16px; background: var(--surface);
@@ -58,7 +56,6 @@
     .brand-sub { font-size: 11px; color: var(--accent); font-weight: 700; }
     .top-actions { display: flex; gap: 6px; align-items: center; }
 
-    /* Status Pills */
     .pill {
       display: inline-flex; align-items: center; gap: 5px;
       padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
@@ -82,7 +79,6 @@
       color: var(--muted); margin-bottom: 10px;
     }
 
-    /* Focus Mode Fade */
     body.focus-mode .focus-fade { opacity: 0.14; pointer-events: none; filter: blur(1.5px); transform: scale(0.985); }
     body.focus-mode .focus-keep { transform: scale(1.02); box-shadow: 0 20px 48px rgba(0,0,0,0.18); z-index: 25; position: relative; }
 
@@ -93,7 +89,6 @@
     }
     input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 
-    /* Tactile 3D Buttons */
     .btn {
       width: 100%; padding: 12px 14px; border: none; border-radius: 14px;
       font-size: 13px; font-weight: 700; cursor: pointer;
@@ -108,7 +103,9 @@
     .btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; transform: none; }
     .btn-sm { width: auto; padding: 7px 11px; font-size: 11px; border-radius: 10px; }
 
-    /* Radial SVG Timer Ring */
+    .prog-wrap { width: 100%; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); margin-top: 6px; }
+    .prog-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.25s ease; }
+
     .ring-wrap { position: relative; width: 210px; height: 210px; margin: 8px auto 14px; display: flex; align-items: center; justify-content: center; }
     .ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
     .ring-bg { fill: none; stroke: var(--surface-2); stroke-width: 11; }
@@ -123,7 +120,6 @@
     .tile-val { font-size: 14px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
     .tile-lbl { font-size: 10px; color: var(--muted); font-weight: 700; margin-top: 2px; text-transform: uppercase; }
 
-    /* Mode / Tag Pills */
     .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
     .chip {
       padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line);
@@ -131,7 +127,6 @@
     }
     .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-    /* Collapsible Admin Cards */
     .stu-card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 15px; margin-bottom: 9px; overflow: hidden; }
     .stu-head { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
     .stu-body { padding: 0 14px 12px; display: none; border-top: 1px solid var(--line); }
@@ -142,7 +137,6 @@
     th { color: var(--muted); font-size: 10.5px; text-transform: uppercase; }
     td.num, th.num { text-align: right; font-weight: 800; color: var(--accent-2); }
 
-    /* Floating Glassmorphism Bottom Dock */
     .glass-dock {
       position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
       width: calc(100% - 28px); max-width: 480px; z-index: 40;
@@ -158,7 +152,6 @@
     }
     .dock-item.active { background: var(--surface-2); color: var(--accent); }
 
-    /* Card-Style PDF Sheet Preview Modal */
     .modal-bg {
       position: fixed; inset: 0; background: rgba(15, 20, 30, 0.55); backdrop-filter: blur(4px);
       z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px;
@@ -188,10 +181,8 @@
 </head>
 <body data-theme="warm">
 
-  <!-- TOP BAR -->
   <div class="topbar focus-fade">
     <div class="brand">
-      <!-- Inline 3D Book App Emblem -->
       <svg width="36" height="36" viewBox="0 0 64 64" fill="none">
         <rect x="4" y="8" width="56" height="52" rx="16" fill="#1e293b" opacity="0.22"/>
         <rect x="4" y="4" width="56" height="52" rx="16" fill="url(#tbGrad)"/>
@@ -289,7 +280,6 @@
       </div>
     </div>
 
-    <!-- Ambient Sound Selector -->
     <div class="card focus-fade">
       <div class="card-head"><span>Ambient Offline Audio</span><span class="pill">Web Audio API</span></div>
       <div class="chip-row" style="margin-bottom:0;">
@@ -299,7 +289,6 @@
       </div>
     </div>
 
-    <!-- Exam Countdown + Daily Goal & XP -->
     <div class="card focus-fade">
       <div class="card-head">
         <span>Progress & Exam Countdown</span>
@@ -313,7 +302,6 @@
       <div class="chip-row" id="badgesRow" style="margin-bottom:0;"></div>
     </div>
 
-    <!-- Manual Session Entry -->
     <div class="card focus-fade">
       <div class="card-head"><span>Manual Session Entry</span><button class="chip" onclick="toggleManualForm()">+ Log Past</button></div>
       <div id="manualEntryForm" class="hidden">
@@ -334,7 +322,7 @@
     </div>
   </div>
 
-  <!-- STUDENT: REPORTS (SWIPEABLE TABS + SVG CHARTS + PDF PREVIEW) -->
+  <!-- STUDENT: REPORTS -->
   <div id="viewReports" class="wrap hidden">
     <div class="card">
       <div class="card-head">
@@ -357,20 +345,48 @@
     </div>
   </div>
 
-  <!-- STUDENT / ADMIN: SYNC & BACKUP -->
+  <!-- SYNC, NOTIFICATIONS & BACKUP -->
   <div id="viewSync" class="wrap hidden">
     <div class="card">
-      <div class="card-head"><span>Direct Sync & Sync Codes</span><span id="syncNetBadge" class="pill"><span class="dot dot-blue"></span>Ready</span></div>
-      <input type="text" id="syncChannelInput" placeholder="Channel ID (e.g., batch-1)" />
-      <div class="row" style="margin-bottom:8px;">
-        <button class="btn btn-teal" onclick="sendSyncCode()">📤 Send Sync Code</button>
-        <button class="btn btn-primary" onclick="fetchSyncCode()">📥 Fetch Code</button>
+      <div class="card-head">
+        <span>Quick / Nearby Share & Sync Codes</span>
+        <span id="syncNetBadge" class="pill"><span class="dot dot-blue"></span>Ready</span>
       </div>
+
+      <div id="syncRequestAlert" class="tile hidden" style="text-align:left; margin-bottom:10px; border-color:var(--accent-2);">
+        <div id="syncRequestAlertText" style="font-size:12px; font-weight:700; color:var(--accent-2);"></div>
+      </div>
+
+      <input type="text" id="syncChannelInput" placeholder="Channel ID (e.g., batch-1)" />
+
+      <div class="row" style="margin-bottom:8px;">
+        <button id="btnNotifyAdmin" class="btn btn-soft" onclick="notifyCounterpart('student')">🔔 Notify Admin: Want to Send</button>
+        <button id="btnNotifyStudents" class="btn btn-soft" onclick="notifyCounterpart('admin')">📢 Notify Students: Send Data</button>
+      </div>
+
+      <div class="row" style="margin-bottom:8px;">
+        <button id="btnSendCode" class="btn btn-teal" onclick="sendSyncCodeWithProgress()">📤 Send Sync Code</button>
+        <button id="btnFetchCode" class="btn btn-primary" onclick="fetchSyncCodeWithProgress()">📥 Fetch Code</button>
+      </div>
+
+      <div class="row" style="margin-bottom:8px;">
+        <button class="btn btn-soft" onclick="shareViaQuickShare()">⚡ Quick / Nearby Share</button>
+        <button class="btn btn-soft" onclick="copySyncCode()">📋 Copy Code</button>
+      </div>
+
       <textarea id="syncCodeArea" rows="2" placeholder="FFSYNC:... code appears here" style="font-size:11px;"></textarea>
       <div class="row">
-        <button class="btn btn-soft" onclick="copySyncCode()">📋 Copy</button>
-        <button class="btn btn-soft" onclick="applySyncCodeFromBox()">✓ Apply Code</button>
+        <button class="btn btn-teal" onclick="applySyncCodeWithProgress()">✓ Apply / Update Data</button>
       </div>
+
+      <div id="syncProgBox" class="hidden" style="margin-top:10px;">
+        <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; color:var(--muted);">
+          <span id="syncProgLabel">Transferring...</span>
+          <span id="syncProgPct">0%</span>
+        </div>
+        <div class="prog-wrap"><div id="syncProgBar" class="prog-bar"></div></div>
+      </div>
+
       <div id="syncMsg" style="font-size:12px; color:var(--accent-2); font-weight:700; margin-top:8px; text-align:center;"></div>
     </div>
 
@@ -386,7 +402,7 @@
     </div>
   </div>
 
-  <!-- ADMIN PANEL (COLLAPSIBLE CARDS + LEADERBOARD + PINBOARD) -->
+  <!-- ADMIN PANEL -->
   <div id="viewAdmin" class="wrap hidden">
     <div class="card">
       <div class="card-head"><span>Admin Notice Pinboard</span><button class="btn btn-primary btn-sm" onclick="openPdfPreviewModal('admin')">📄 Matrix PDF</button></div>
@@ -486,7 +502,7 @@
   </div>
 
   <script>
-    const KEY = "focusflow_ultimate_v21";
+    const KEY = "focusflow_ultimate_v22";
     const defaultDb = {
       theme: "warm",
       user: null,
@@ -502,7 +518,7 @@
         examDate: ""
       },
       subjects: ["General Studies", "Mathematics", "Current Affairs", "Law / BNS"],
-      sessions: [], // { id, student, subject, seconds, startISO, note, tag, manual }
+      sessions: [],
       syncedStudents: {}
     };
 
@@ -513,7 +529,7 @@
     let startMs = null;
     let elapsedSec = 0;
     let mode = "free";
-    let phase = "focus"; // focus | break
+    let phase = "focus";
     let pendingSessionId = null;
     let selectedStopTag = "Revision";
     let reportTabIdx = 0;
@@ -596,6 +612,7 @@
         b.classList.toggle("active", b.getAttribute("data-v") === viewId);
       });
       if (viewId === "viewReports") renderReports();
+      if (viewId === "viewSync") renderSyncAlerts();
       if (viewId === "viewAdmin") renderAdmin();
       if (viewId === "viewSettings") renderSettings();
     }
@@ -606,11 +623,8 @@
         return;
       }
       const p = prompt("Enter 4-digit Admin PIN:");
-      if (p === (db.adminPin || "1234")) {
-        openDock("viewAdmin");
-      } else if (p !== null) {
-        alert("Incorrect Admin PIN.");
-      }
+      if (p === (db.adminPin || "1234")) openDock("viewAdmin");
+      else if (p !== null) alert("Incorrect Admin PIN.");
     }
 
     function getExamDaysLeft() {
@@ -663,7 +677,6 @@
       clearInterval(timerLoop);
       timerLoop = setInterval(() => {
         elapsedSec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
-        // Auto-pause guard
         const capSec = (db.settings.autoPauseHrs || 4) * 3600;
         if (elapsedSec >= capSec) {
           stopTimer(false);
@@ -750,7 +763,6 @@
       document.body.classList.toggle("focus-mode");
     }
 
-    // Web Audio API Ambient Noise Generator
     function selectAmbient(type, btn) {
       ambientType = type;
       btn.parentElement.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
@@ -929,13 +941,11 @@
           <button class="btn btn-primary btn-sm" style="margin:0 auto;" onclick="openDock('viewTimer')">Start your first session</button>
         </div>`;
 
-      // Date-wise
       const dates = Object.keys(sum.dateMap).sort().reverse();
       document.getElementById("repTab0").innerHTML = dates.length === 0 ? emptySvg : `
         <table><thead><tr><th>Date</th><th>Sessions</th><th class="num">Total</th></tr></thead>
         <tbody>${dates.map(d => `<tr><td>${d}</td><td>${sum.dateMap[d].count}</td><td class="num">${fmtHM(sum.dateMap[d].seconds)}</td></tr>`).join("")}</tbody></table>`;
 
-      // Subject-wise SVG Bar Chart
       const subs = Object.keys(sum.subMap);
       const maxSub = Math.max(1, ...subs.map(k => sum.subMap[k].seconds));
       document.getElementById("subjectChartBox").innerHTML = subs.length === 0 ? "" : `
@@ -950,7 +960,6 @@
         <table><thead><tr><th>Subject</th><th>Count</th><th class="num">Total</th></tr></thead>
         <tbody>${subs.map(k => `<tr><td>${k}</td><td>${sum.subMap[k].count}</td><td class="num">${fmtHM(sum.subMap[k].seconds)}</td></tr>`).join("")}</tbody></table>`;
 
-      // Session-wise
       document.getElementById("repTab2").innerHTML = sum.list.length === 0 ? emptySvg :
         sum.list.map(s => `
           <div class="tile" style="text-align:left; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
@@ -962,7 +971,6 @@
           </div>`).join("");
     }
 
-    // Swipe gesture on reports
     let touchStartX = 0;
     document.addEventListener("DOMContentLoaded", () => {
       const area = document.getElementById("reportSwipeArea");
@@ -977,7 +985,58 @@
       }
     });
 
-    // Sync Codes & Deduplicated Merge
+    // Sync Progress Bars, Alerts & Quick/Nearby Share
+    function setSyncProgress(pct, label) {
+      const box = document.getElementById("syncProgBox");
+      const bar = document.getElementById("syncProgBar");
+      const lbl = document.getElementById("syncProgLabel");
+      const pEl = document.getElementById("syncProgPct");
+      if (!box) return;
+      box.classList.remove("hidden");
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      if (bar) bar.style.width = `${clamped}%`;
+      if (lbl) lbl.innerText = label;
+      if (pEl) pEl.innerText = `${clamped}%`;
+    }
+
+    function renderSyncAlerts() {
+      const ch = (document.getElementById("syncChannelInput")?.value || db.syncChannel || "batch-1").trim();
+      const alertBox = document.getElementById("syncRequestAlert");
+      const alertTxt = document.getElementById("syncRequestAlertText");
+      if (!alertBox || !alertTxt) return;
+
+      const req = JSON.parse(localStorage.getItem(`ff_sync_req_${ch}`) || "null");
+      if (!req || !req.message) {
+        alertBox.classList.add("hidden");
+        return;
+      }
+      alertBox.classList.remove("hidden");
+      alertTxt.innerText = `🔔 ${req.message} (${new Date(req.ts).toLocaleTimeString()})`;
+    }
+
+    function notifyCounterpart(senderRole) {
+      haptic();
+      const ch = (document.getElementById("syncChannelInput")?.value || db.syncChannel || "batch-1").trim() || "batch-1";
+      db.syncChannel = ch;
+      const actor = db.user ? db.user.name : (senderRole === "admin" ? "Admin" : "Student");
+      const message = senderRole === "student"
+        ? `Student "${actor}" wants to send study data`
+        : `Admin "${actor}" wants to send/sync data — please send your sync code`;
+
+      const payload = { fromRole: senderRole, actor, message, ts: Date.now() };
+      localStorage.setItem(`ff_sync_req_${ch}`, JSON.stringify(payload));
+      if (senderRole === "admin") db.adminNotice = message;
+      saveDb();
+      renderSyncAlerts();
+      renderOverview();
+
+      setSyncProgress(40, "Sending notification...");
+      setTimeout(() => {
+        setSyncProgress(100, "Notification sent!");
+        document.getElementById("syncMsg").innerText = `✓ ${message}`;
+      }, 220);
+    }
+
     function mergeSessionsSafe(existing, incoming) {
       const map = new Map();
       (existing || []).forEach(s => map.set(s.id, s));
@@ -986,7 +1045,6 @@
     }
 
     function sendSyncCode() {
-      haptic();
       const sum = calcSummary(db.user ? db.user.name : "Student");
       const packet = {
         student: db.user ? db.user.name : "Student",
@@ -1000,11 +1058,21 @@
       db.lastSyncedAt = Date.now();
       saveDb();
       updateSyncStatusPill();
-      document.getElementById("syncMsg").innerText = "✓ Sync Code generated & saved! Tap Copy or Fetch on Admin.";
+      document.getElementById("syncMsg").innerText = "✓ Sync Code generated & saved! Tap Quick/Nearby Share or Fetch on Admin.";
+    }
+
+    function sendSyncCodeWithProgress() {
+      haptic();
+      setSyncProgress(20, "Building sync packet...");
+      document.getElementById("syncMsg").innerText = "Preparing & sending sync code...";
+      setTimeout(() => {
+        setSyncProgress(65, "Encoding & saving code...");
+        sendSyncCode();
+        setSyncProgress(100, "Sync code sent!");
+      }, 220);
     }
 
     function fetchSyncCode() {
-      haptic();
       const code = localStorage.getItem("ff_last_code") || document.getElementById("syncCodeArea").value.trim();
       if (!code) {
         document.getElementById("syncMsg").innerText = "No code found yet. Send Sync Code first.";
@@ -1012,6 +1080,18 @@
       }
       document.getElementById("syncCodeArea").value = code;
       applySyncCodeFromBox();
+    }
+
+    function fetchSyncCodeWithProgress() {
+      haptic();
+      setSyncProgress(25, "Fetching incoming sync code...");
+      document.getElementById("syncMsg").innerText = "Checking for sync code...";
+      setTimeout(() => {
+        setSyncProgress(75, "Reading sync payload...");
+        fetchSyncCode();
+        renderSyncAlerts();
+        setSyncProgress(100, "Fetch complete!");
+      }, 240);
     }
 
     function applySyncCodeFromBox() {
@@ -1036,13 +1116,45 @@
       }
     }
 
+    function applySyncCodeWithProgress() {
+      haptic();
+      setSyncProgress(30, "Validating & merging sessions...");
+      setTimeout(() => {
+        applySyncCodeFromBox();
+        setSyncProgress(100, "Data updated!");
+      }, 220);
+    }
+
+    function shareViaQuickShare() {
+      haptic();
+      let code = document.getElementById("syncCodeArea").value.trim();
+      if (!code.startsWith("FFSYNC:")) {
+        sendSyncCode();
+        code = document.getElementById("syncCodeArea").value.trim();
+      }
+      const who = db.user ? `${db.user.name} (${db.user.role})` : "FocusFlow";
+      const notice = db.adminNotice ? `\nNotice: ${db.adminNotice}` : "";
+      const shareText = `FocusFlow Sync from ${who}${notice}\n\n${code}`;
+      try {
+        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.shareSyncText === "function") {
+          window.FocusFlowBridge.shareSyncText(shareText);
+          document.getElementById("syncMsg").innerText = "✓ Opened Quick Share / Nearby Share sheet.";
+          return;
+        }
+      } catch (e) {}
+      if (navigator.share) {
+        navigator.share({ title: "FocusFlow Sync", text: shareText }).catch(() => {});
+      } else {
+        copySyncCode();
+      }
+    }
+
     function copySyncCode() {
       const v = document.getElementById("syncCodeArea").value;
       if (navigator.clipboard) navigator.clipboard.writeText(v).catch(() => {});
       document.getElementById("syncMsg").innerText = "✓ Copied Sync Code.";
     }
 
-    // JSON Backup & Restore
     function exportJsonBackup() {
       const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
@@ -1065,7 +1177,6 @@
       } catch (e) { alert("Invalid backup file."); }
     }
 
-    // Admin Controls
     function postAdminNotice() {
       db.adminNotice = document.getElementById("adminNoticeInput").value.trim();
       saveDb();
@@ -1124,7 +1235,6 @@
       renderAdmin();
     }
 
-    // Card-Style PDF Preview
     function openPdfPreviewModal(role) {
       currentPdfRole = role;
       const body = document.getElementById("pdfPaperContent");
@@ -1164,7 +1274,6 @@
       window.open(URL.createObjectURL(new Blob([pdf], { type: "application/pdf" })), "_blank");
     }
 
-    // Subjects & Settings
     function renderSubjects() {
       const sel = document.getElementById("subjectSelect");
       const mSel = document.getElementById("manSubject");
@@ -1222,6 +1331,7 @@
       document.getElementById("manDate").value = new Date().toISOString().slice(0, 10);
       renderSubjects();
       renderOverview();
+      renderSyncAlerts();
       openDock(db.user.role === "admin" ? "viewAdmin" : "viewTimer");
     }
 
