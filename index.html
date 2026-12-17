@@ -136,9 +136,7 @@
     .btn-start { background: var(--accent-2); color: #ffffff; font-size: 15px; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.2); }
     .btn-stop { background: var(--danger); color: #ffffff; font-size: 15px; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.2); }
     .btn-soft { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 3px 0 var(--line); }
-    .btn-sm { width: auto; padding: 8px 12px; font-size: 12px; border-radius: 11px; }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .btn-sm { width: auto; padding: 7px 11px; font-size: 11px; border-radius: 10px; }
 
     .timer-3d-box {
       background: var(--surface-2); border: 1px solid var(--line);
@@ -169,6 +167,14 @@
     }
     .item-title { font-weight: 700; font-size: 14px; }
     .item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .date-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .date-chip {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+      padding: 4px 9px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .mini-del {
+      background: none; border: none; color: var(--danger); font-weight: 800; cursor: pointer; font-size: 12px;
+    }
 
     .drawer { background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin-top: 10px; }
     .tab-pill-row { display: flex; gap: 6px; margin-bottom: 10px; }
@@ -234,9 +240,9 @@
   <!-- LOGIN VIEW -->
   <div id="loginView" class="wrap">
     <div class="card-3d" style="margin-top: 18px;">
-      <div class="card-head"><span>FocusFlow Sign In</span><span style="color:var(--accent-2);">Multi-Channel Sync</span></div>
+      <div class="card-head"><span>FocusFlow Sign In</span><span style="color:var(--accent-2);">Near + Internet Sync</span></div>
       <p style="font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.45;">
-        Share sync via Sync Code, Wi-Fi, Bluetooth, or Quick Share; persistent logs; accurate widget timing.
+        Send and fetch sync codes directly between nearby phones or via internet with zero external app dependency.
       </p>
       <select id="roleSelect" onchange="onRoleChange()">
         <option value="student">Student</option>
@@ -309,32 +315,23 @@
     <!-- TAB 3: STUDENT DASHBOARD -->
     <div id="paneDashboard" class="hidden">
       <div class="card-3d">
-        <div class="card-head"><span>Share Sync & PDF</span><span id="dashTotal" style="color:var(--accent-2);">0h 0m</span></div>
-        <input type="text" id="studentAdminIpInput" placeholder="Admin IP (optional for Wi-Fi Sync)" />
+        <div class="card-head"><span>Send Sync Code & PDF</span><span id="dashTotal" style="color:var(--accent-2);">0h 0m</span></div>
+        <input type="text" id="syncGroupChannelInput" placeholder="Sync Channel ID (e.g. class-a) for Near/Internet Sync" />
 
-        <div class="row" style="margin-bottom:8px;">
-          <button class="btn-3d btn-teal" onclick="toggleShareSyncHub()">📤 Share Sync</button>
+        <div class="row">
+          <button id="btnSendSyncCode" class="btn-3d btn-teal" onclick="sendStudentSyncCode()">📤 Send Sync Code</button>
           <button class="btn-3d btn-primary" onclick="togglePdfPanel('student')">📄 PDF</button>
         </div>
 
-        <!-- In-App Mechanism: Sync Code, Wi-Fi, Bluetooth, Quick Share -->
-        <div id="shareSyncHub" class="drawer hidden">
-          <div class="card-head" style="margin-bottom:8px;"><span>Choose Sync Share Method</span></div>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <button class="btn-3d btn-soft" onclick="openSyncCodePanel()">🔑 Sync Code</button>
-            <button id="btnStudentSync" class="btn-3d btn-teal" onclick="startStudentSyncAsync()">📶 Wi-Fi</button>
-            <button class="btn-3d btn-soft" onclick="shareViaBluetoothChannel()">🔵 Bluetooth</button>
-            <button class="btn-3d btn-primary" onclick="shareViaQuickShareChannel()">⚡ Quick Share</button>
-          </div>
-          <div id="syncCodeBoxWrap" class="hidden">
-            <textarea id="studentExportCodeBox" rows="2" readonly style="font-size:11px; margin-bottom:6px;"></textarea>
-            <button class="btn-3d btn-soft" onclick="copyStudentSyncCode()">📋 Copy Sync Code</button>
-          </div>
+        <div id="studentCodeBoxWrap" class="drawer hidden">
+          <div class="item-sub" style="margin-bottom:6px;">In-App Sync Code (also saved for Fetch Code):</div>
+          <textarea id="studentSyncCodeText" rows="2" readonly style="font-size:11px; margin-bottom:6px;"></textarea>
+          <button class="btn-3d btn-soft" onclick="copyStudentCodeOnly()">📋 Copy Code</button>
         </div>
 
         <div id="studentProgBox" class="hidden" style="margin-top:8px;">
           <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; color:var(--muted);">
-            <span id="studentProgLabel">Syncing...</span>
+            <span id="studentProgLabel">Sending sync code...</span>
             <span id="studentProgPct">0%</span>
           </div>
           <div class="prog-wrap"><div id="studentProgBar" class="prog-bar"></div></div>
@@ -397,24 +394,23 @@
   <!-- ADMIN VIEW -->
   <div id="adminView" class="wrap hidden">
     <div class="card-3d">
-      <div class="card-head"><span>Admin Sync & PDF</span><span id="adminSyncBadge" style="color:var(--accent-2);">Ready</span></div>
+      <div class="card-head"><span>Fetch Code & PDF</span><span id="adminSyncBadge" style="color:var(--accent-2);">Ready</span></div>
       <div id="adminNetInfo" style="font-size:12px; color:var(--muted); margin-bottom:10px; font-weight:700;"></div>
 
-      <input type="text" id="adminNoticeInput" placeholder="Notice message for students..." />
+      <input type="text" id="adminSyncChannelInput" placeholder="Sync Channel ID (e.g. class-a)" />
       <div class="row" style="margin-bottom:8px;">
-        <button class="btn-3d btn-teal" onclick="startAdminListenerAsync(false)">🔄 Wi-Fi Sync</button>
-        <button class="btn-3d btn-soft" onclick="toggleSyncCodeDrawer('admin')">🔑 Paste Code</button>
+        <button id="btnFetchCode" class="btn-3d btn-teal" onclick="fetchAdminSyncCode()">📥 Fetch Code</button>
         <button class="btn-3d btn-primary" onclick="togglePdfPanel('admin')">📄 PDF</button>
       </div>
 
-      <div id="adminCodeDrawer" class="drawer hidden">
-        <textarea id="adminPasteCodeInput" rows="2" placeholder="Paste FFSYNC:... code from student phone here..." style="font-size:11px; margin-bottom:8px;"></textarea>
-        <button class="btn-3d btn-teal" onclick="applyAdminPastedCode()">✓ Sync From Code</button>
+      <div id="adminCodeDrawer" class="drawer">
+        <textarea id="adminFetchedCodeBox" rows="2" placeholder="Tap Fetch Code to pull incoming FFSYNC:... code or paste code here" style="font-size:11px; margin-bottom:8px;"></textarea>
+        <button class="btn-3d btn-soft" onclick="applyAdminCodeText()">✓ Apply Code</button>
       </div>
 
-      <div id="adminProgBox" class="hidden" style="margin-bottom:8px;">
+      <div id="adminProgBox" class="hidden" style="margin-top:8px;">
         <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; color:var(--muted);">
-          <span id="adminProgLabel">Syncing...</span>
+          <span id="adminProgLabel">Fetching code...</span>
           <span id="adminProgPct">0%</span>
         </div>
         <div class="prog-wrap"><div id="adminProgBar" class="prog-bar"></div></div>
@@ -437,6 +433,16 @@
       </div>
 
       <div id="adminStatus" style="font-size:12px; color:var(--accent-2); margin-top:8px; text-align:center; font-weight:700;"></div>
+    </div>
+
+    <div class="card-3d">
+      <div class="card-head"><span>Arrange & Sort Data (App + PDF)</span></div>
+      <select id="adminSortSelect" onchange="changeAdminSort(this.value)">
+        <option value="hours_desc">Arrange: Total Hours (High → Low)</option>
+        <option value="hours_asc">Arrange: Total Hours (Low → High)</option>
+        <option value="name_asc">Arrange: Student Name (A → Z)</option>
+        <option value="date_desc">Arrange: Latest Date First</option>
+      </select>
     </div>
 
     <div class="card-3d">
@@ -468,7 +474,7 @@
     </div>
 
     <div class="card-3d">
-      <div class="card-head"><span>Student Records</span></div>
+      <div class="card-head"><span>Student Records (Delete Student or Date)</span></div>
       <div id="adminStudentsList"></div>
     </div>
   </div>
@@ -515,25 +521,14 @@
     </div>
 
     <div class="card-3d">
-      <div class="card-head"><span>Widgets & Xiaomi Setup</span></div>
-      <p class="item-sub" style="margin-bottom:10px; line-height:1.45;">
-        Includes <strong>FocusFlow Timer</strong> and <strong>FocusFlow Quick Stats</strong>. On Xiaomi/HyperOS, enable <strong>Autostart</strong> and <strong>Display pop-up windows while running in background</strong> in App Info.
-      </p>
+      <div class="card-head"><span>Widgets, Permissions & Sync</span></div>
       <div class="switch-row">
         <span>Auto-Sync Widget State</span>
         <input type="checkbox" id="cfgWidgetAutoSync" style="width:auto; margin:0;" onchange="saveSettings()" />
       </div>
-      <div class="row" style="margin-top:8px;">
-        <button class="btn-3d btn-soft" onclick="refreshWidgetsNow()">↻ Refresh Widgets</button>
-        <button class="btn-3d btn-teal" onclick="openAppInfoScreen()">📱 Xiaomi App Info</button>
-      </div>
-    </div>
-
-    <div class="card-3d">
-      <div class="card-head"><span>Network & Timer Accuracy</span></div>
       <div class="switch-row">
-        <span>Prompt Wi-Fi / Bluetooth if Off</span>
-        <input type="checkbox" id="cfgPromptRadios" style="width:auto; margin:0;" onchange="saveSettings()" />
+        <span>Allow Internet Sync Relay</span>
+        <input type="checkbox" id="cfgAllowInternetSync" style="width:auto; margin:0;" onchange="saveSettings()" />
       </div>
       <div class="switch-row">
         <span>Battery Saver Polling</span>
@@ -541,7 +536,10 @@
       </div>
       <label class="item-sub" style="display:block; margin-top:8px; margin-bottom:4px; font-weight:700;">Daily Target (Hours)</label>
       <input type="number" id="cfgDailyTarget" min="1" max="18" onchange="saveSettings()" />
-      <button class="btn-3d btn-primary" style="margin-top:6px;" onclick="closeSettingsView()">← Done</button>
+      <div class="row" style="margin-top:8px;">
+        <button class="btn-3d btn-soft" onclick="promptRequiredPermissions()">🔐 Grant Permissions</button>
+        <button class="btn-3d btn-primary" onclick="closeSettingsView()">← Done</button>
+      </div>
     </div>
   </div>
 
@@ -552,16 +550,17 @@
   </div>
 
   <script>
-    const KEY = "focusflow_3d_v18";
+    const KEY = "focusflow_3d_v20";
+    const RELAY_BASE = "https://kvdb.io/FocusFlowSyncV20";
     const defaultDb = {
       theme: "daylight",
       themeParts: { accent: "default", shape: "default", density: "default" },
       user: null,
-      lastAdminIp: "",
-      adminNotice: "",
+      syncChannel: "default-room",
+      adminSortBy: "hours_desc",
       settings: {
         widgetAutoSync: true,
-        promptRadios: true,
+        allowInternetSync: true,
         batterySaver: false,
         dailyTarget: 4
       },
@@ -576,6 +575,7 @@
     db.themeParts = Object.assign({}, defaultDb.themeParts, db.themeParts || {});
     db.settings = Object.assign({}, defaultDb.settings, db.settings || {});
     if (!db.subjectsByStudent) db.subjectsByStudent = defaultDb.subjectsByStudent;
+    if (!db.adminSortBy) db.adminSortBy = "hours_desc";
 
     let tickLoop = null;
     let widgetWatcher = null;
@@ -583,12 +583,21 @@
     let startMs = null;
     let elapsedSec = 0;
     let previousView = "loginView";
-    let isSyncBusy = false;
+    let isCodeBusy = false;
     let lastRecordedStampSec = 0;
+    let permissionsPromptedOnce = false;
 
     function saveDb() {
       localStorage.setItem(KEY, JSON.stringify(db));
       pushWidgetState();
+    }
+
+    function promptRequiredPermissions() {
+      try {
+        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.requestAllPermissions === "function") {
+          window.FocusFlowBridge.requestAllPermissions();
+        }
+      } catch (e) {}
     }
 
     function getStudentKey() {
@@ -717,32 +726,19 @@
     function syncSettingsInputs() {
       applyTheme();
       document.getElementById("cfgWidgetAutoSync").checked = Boolean(db.settings.widgetAutoSync);
-      document.getElementById("cfgPromptRadios").checked = Boolean(db.settings.promptRadios);
+      document.getElementById("cfgAllowInternetSync").checked = Boolean(db.settings.allowInternetSync);
       document.getElementById("cfgBatterySaver").checked = Boolean(db.settings.batterySaver);
       document.getElementById("cfgDailyTarget").value = db.settings.dailyTarget || 4;
     }
 
     function saveSettings() {
       db.settings.widgetAutoSync = document.getElementById("cfgWidgetAutoSync").checked;
-      db.settings.promptRadios = document.getElementById("cfgPromptRadios").checked;
+      db.settings.allowInternetSync = document.getElementById("cfgAllowInternetSync").checked;
       db.settings.batterySaver = document.getElementById("cfgBatterySaver").checked;
       db.settings.dailyTarget = parseFloat(document.getElementById("cfgDailyTarget").value) || 4;
       saveDb();
       startLoops();
       renderDashboard();
-    }
-
-    function refreshWidgetsNow() {
-      pushWidgetState();
-      alert("Home widgets refreshed.");
-    }
-
-    function openAppInfoScreen() {
-      try {
-        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.openAppDetails === "function") {
-          window.FocusFlowBridge.openAppDetails();
-        }
-      } catch (e) {}
     }
 
     function openSettingsView() {
@@ -774,6 +770,10 @@
       if (!name) return alert("Enter Name or Student ID.");
       if (role === "admin" && document.getElementById("adminPin").value !== "1234") {
         return alert("Wrong Admin PIN (Default: 1234).");
+      }
+      if (!permissionsPromptedOnce && confirm("Allow FocusFlow to request Wi-Fi, Bluetooth & Nearby permissions for syncing?")) {
+        permissionsPromptedOnce = true;
+        promptRequiredPermissions();
       }
       db.user = { name, role };
       getSubjects();
@@ -831,13 +831,14 @@
 
       if (db.user.role === "admin") {
         document.getElementById("adminView").classList.remove("hidden");
-        if (db.adminNotice) document.getElementById("adminNoticeInput").value = db.adminNotice;
-        startAdminListenerAsync(true);
+        document.getElementById("adminSortSelect").value = db.adminSortBy || "hours_desc";
+        document.getElementById("adminSyncChannelInput").value = db.syncChannel || "default-room";
+        startAdminReceiver(true);
         renderAdmin();
       } else {
         document.getElementById("studentView").classList.remove("hidden");
         document.getElementById("studentDock").classList.remove("hidden");
-        if (db.lastAdminIp) document.getElementById("studentAdminIpInput").value = db.lastAdminIp;
+        document.getElementById("syncGroupChannelInput").value = db.syncChannel || "default-room";
         renderSubjects();
         renderDashboard();
         updateTimerUi();
@@ -1011,7 +1012,6 @@
       document.getElementById("ovMonth").innerText = fmtHM(sum.secMonth);
       document.getElementById("streakBadge").innerText = `🔥 ${sum.streak}d`;
       document.getElementById("dashTotal").innerText = fmtHM(sum.secAll);
-      document.getElementById("adminNoticeBanner").innerText = db.adminNotice ? `Admin Notice: ${db.adminNotice}` : "";
 
       const dates = Object.keys(sum.dateMap).sort().reverse();
       document.getElementById("overviewThreeBody").innerHTML = dates.slice(0, 3).length === 0
@@ -1023,108 +1023,4 @@
               <td class="num">${fmtHM(sum.dateMap[d].seconds)}</td>
             </tr>`).join("");
 
-      document.getElementById("dashDateBody").innerHTML = dates.length === 0
-        ? `<tr><td colspan="3" style="color:var(--muted);">No date entries yet.</td></tr>`
-        : dates.map(d => `
-            <tr>
-              <td><strong>${d}</strong></td>
-              <td>${sum.dateMap[d].count}</td>
-              <td class="num">${fmtHM(sum.dateMap[d].seconds)}</td>
-            </tr>`).join("");
-
-      const subs = Object.keys(sum.subjectMap);
-      document.getElementById("dashSubjectBody").innerHTML = subs.length === 0
-        ? `<tr><td colspan="3" style="color:var(--muted);">No subject entries yet.</td></tr>`
-        : subs.map(sub => `
-            <tr>
-              <td><strong>${sub}</strong></td>
-              <td>${sum.subjectMap[sub].count}</td>
-              <td class="num">${fmtHM(sum.subjectMap[sub].seconds)}</td>
-            </tr>`).join("");
-
-      document.getElementById("dashSessionList").innerHTML = sum.mine.length === 0
-        ? `<p style="font-size:12px;color:var(--muted);">No sessions recorded yet.</p>`
-        : sum.mine.map((s, idx) => `
-            <div class="item-row">
-              <div>
-                <div class="item-title">#${sum.mine.length - idx} • ${s.subject}</div>
-                <div class="item-sub">${new Date(s.startISO).toLocaleString()}${s.note ? " • " + s.note : ""}</div>
-              </div>
-              <div style="font-weight:800; color:var(--accent-2);">${fmtHM(s.seconds)}</div>
-            </div>`).join("");
-    }
-
-    function buildSyncPacket() {
-      const sum = studentSummary(db.user.name);
-      return {
-        student: db.user.name,
-        totalSec: sum.secAll,
-        dateMap: sum.dateMap,
-        subjectMap: sum.subjectMap,
-        sessions: sum.mine,
-        sentAt: new Date().toISOString()
-      };
-    }
-
-    function getFormattedSyncCode() {
-      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(buildSyncPacket()))));
-      return `FFSYNC:${b64}`;
-    }
-
-    function toggleShareSyncHub() {
-      document.getElementById("shareSyncHub").classList.toggle("hidden");
-    }
-
-    function openSyncCodePanel() {
-      const wrap = document.getElementById("syncCodeBoxWrap");
-      wrap.classList.toggle("hidden");
-      document.getElementById("studentExportCodeBox").value = getFormattedSyncCode();
-    }
-
-    function copyStudentSyncCode() {
-      const code = getFormattedSyncCode();
-      document.getElementById("studentExportCodeBox").value = code;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).catch(() => {});
-      }
-      document.getElementById("studentStatus").innerText = "✓ Sync Code copied! Paste it in Admin -> Paste Code.";
-    }
-
-    function shareViaQuickShareChannel() {
-      const code = getFormattedSyncCode();
-      const sum = studentSummary(db.user.name);
-      const textBody = `FocusFlow Sync (${db.user.name} • ${fmtHM(sum.secAll)})\n${code}`;
-      try {
-        if (navigator.share) {
-          navigator.share({ title: "FocusFlow Quick Share Sync", text: textBody }).catch(() => {});
-          document.getElementById("studentStatus").innerText = "✓ Quick Share sheet opened.";
-          return;
-        }
-      } catch (e) {}
-      copyStudentSyncCode();
-    }
-
-    function shareViaBluetoothChannel() {
-      try {
-        if (window.FocusFlowBridge && typeof window.FocusFlowBridge.requestAllPermissions === "function") {
-          window.FocusFlowBridge.requestAllPermissions();
-        }
-      } catch (e) {}
-      shareViaQuickShareChannel();
-      document.getElementById("studentStatus").innerText = "✓ Select Bluetooth in the share menu to send Sync Code.";
-    }
-
-    function toggleSyncCodeDrawer(role) {
-      if (role === "student") {
-        openSyncCodePanel();
-      } else {
-        document.getElementById("adminCodeDrawer").classList.toggle("hidden");
-      }
-    }
-
-    function ingestStudentPacket(data, sourceLabel) {
-      if (!data || !data.student) return false;
-      db.syncedStudents[data.student] = {
-        totalSec: Number(data.totalSec) || 0,
-        dateMap: data.dateMap || {},
-        subject
+      document.getElementById("dashDateBody
